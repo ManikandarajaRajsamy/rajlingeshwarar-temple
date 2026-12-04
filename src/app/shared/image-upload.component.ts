@@ -1,0 +1,65 @@
+import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+
+/**
+ * Choose, preview and remove one image. The picture is resized in the browser and returned as a
+ * data URL so it stays small in localStorage (DEMO: a real app would upload it to a server).
+ * `square` crops to a square (portraits); `wide` keeps the shape and limits the width.
+ */
+@Component({
+  selector: 'app-image-upload',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="imgup" [class.square]="shape() === 'square'">
+      <div class="imgup-prev">
+        @if (value()) { <img [src]="value()" [alt]="label()" /> } @else { <span>No image</span> }
+      </div>
+      <div class="imgup-act">
+        <label class="btn btn-line btn-sm">
+          {{ value() ? 'Change image' : 'Upload image' }}
+          <input type="file" accept="image/*" hidden (change)="pick($event)" />
+        </label>
+        @if (value()) { <button type="button" class="btn btn-line btn-sm" (click)="changed.emit('')">Remove</button> }
+        @if (error()) { <small class="err" role="alert">{{ error() }}</small> }
+      </div>
+    </div>`,
+})
+export class ImageUploadComponent {
+  readonly value = input<string | undefined>('');
+  readonly label = input('Image');
+  readonly shape = input<'square' | 'wide'>('square');
+  readonly maxSize = input(480);
+  readonly changed = output<string>();
+  protected readonly error = signal('');
+
+  protected pick(event: Event): void {
+    const el = event.target as HTMLInputElement;
+    const file = el.files?.[0];
+    el.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { this.error.set('Please choose an image file.'); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const max = this.maxSize();
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        if (this.shape() === 'square') {
+          const side = Math.min(img.width, img.height);
+          canvas.width = canvas.height = max;
+          ctx?.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, max, max);
+        } else {
+          const scale = Math.min(1, max / img.width);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
+        }
+        this.error.set('');
+        this.changed.emit(canvas.toDataURL('image/jpeg', 0.8));
+      };
+      img.onerror = () => this.error.set('That image could not be read.');
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
+}

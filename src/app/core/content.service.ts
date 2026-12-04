@@ -1,0 +1,147 @@
+import { Injectable, computed, inject } from '@angular/core';
+import {
+  Enquiry, Family, GalleryItem, HeroSlide, NewsArticle, PoojaEvent, PoojaType, SiteContent, TempleProfile, Trustee,
+} from './models';
+import { StoreService } from './store.service';
+import { parseLines, todayIso } from './utils';
+
+/** A pooja sponsor as shown publicly: a whole family or a single family member. */
+export interface Sponsor { id: string; name: string; photo?: string; kind: string; place?: string; familyName?: string; }
+
+/** Public website content managed from the admin portal. */
+@Injectable({ providedIn: 'root' })
+export class ContentService {
+  private readonly store = inject(StoreService);
+
+  readonly temple = computed(() => this.store.state().temple);
+  readonly site = computed(() => this.store.state().site);
+  readonly hero = computed(() => this.store.state().hero);
+  readonly events = computed(() => this.store.state().events);
+  readonly trustees = computed(() => this.store.state().trustees);
+  readonly approvedTrustees = computed(() => this.trustees().filter(t => t.status === 'Approved'));
+  readonly families = computed(() => this.store.state().families);
+  readonly gallery = computed(() => this.store.state().gallery);
+  readonly news = computed(() => this.store.state().news);
+  readonly enquiries = computed(() => this.store.state().enquiries);
+  readonly timings = computed(() => parseLines(this.store.state().timingsText));
+  readonly daySchedule = computed(() => parseLines(this.store.state().dayScheduleText));
+  readonly schedule = computed(() => parseLines(this.store.state().scheduleText));
+
+  readonly upcomingEvents = computed(() => this.events()
+    .filter(e => e.status === 'Published' && e.date >= todayIso())
+    .sort((a, b) => a.date.localeCompare(b.date)));
+
+  /** Families that consented to be listed – names only, never amounts. */
+  readonly honourFamilies = computed(() => this.families().filter(f => f.consent));
+
+  // ---- profile & text blocks ----
+  saveProfile(temple: TempleProfile): void { this.store.patch({ temple }); this.store.log('save-profile', 'temple profile'); }
+  saveSite(site: SiteContent): void { this.store.patch({ site }); this.store.log('save-site', 'page text'); }
+  saveTimings(text: string): void { this.store.patch({ timingsText: text.trim() }); this.store.log('save-timings', 'darshan timings'); }
+  saveSchedule(text: string): void { this.store.patch({ scheduleText: text.trim() }); this.store.log('save-schedule', 'pooja schedule'); }
+  saveDaySchedule(text: string): void { this.store.patch({ dayScheduleText: text.trim() }); this.store.log('save-day-schedule', 'day-wise pooja schedule'); }
+  get dayScheduleText(): string { return this.store.state().dayScheduleText; }
+  get timingsText(): string { return this.store.state().timingsText; }
+  get scheduleText(): string { return this.store.state().scheduleText; }
+
+  /** Sponsor family name for public display – only families that gave consent are named. */
+  sponsorName(e: PoojaEvent): string { return this.sponsorsOf(e).map(f => f.name).join(', '); }
+  /** All sponsors of a pooja who gave permission to be shown. */
+  sponsorsOf(e: PoojaEvent): Sponsor[] { return (e.sponsorIds ?? []).map(id => this.sponsorOf(id)).filter((f): f is Sponsor => !!f); }
+  /**
+   * Sponsor for public display – only if the family gave permission. An id is either a whole family ("m1")
+   * or one member of a family ("m1#1" = second person in the family's list), shown with that person's own photo.
+   */
+  sponsorOf(id?: string): Sponsor | undefined {
+    if (!id) return undefined;
+    const [fid, idx] = id.split('#');
+    const f = this.families().find(x => x.id === fid && x.consent);
+    if (!f) return undefined;
+    if (idx === undefined) return { id, name: f.name, photo: f.photo, kind: f.kind ?? 'Family', place: f.place };
+    const p = f.people?.[+idx];
+    if (!p) return undefined;
+    return { id, name: p.name, photo: p.photo || f.photo, kind: 'Individual', place: f.place, familyName: f.name };
+  }
+  /** Name of a sponsor id for admin lists (no consent check). */
+  sponsorLabel(id: string): string {
+    const [fid, idx] = id.split('#');
+    const f = this.families().find(x => x.id === fid);
+    if (!f) return id;
+    return idx === undefined ? f.name : `${f.people?.[+idx]?.name ?? '?'} (${f.name})`;
+  }
+  /** Published, upcoming poojas sponsored by a family (keeps the donor wall and calendar in sync). */
+  sponsoredBy(familyId: string): PoojaEvent[] {
+    const today = todayIso();
+    return this.events().filter(e => e.sponsorIds?.some(s => s === familyId || s.startsWith(familyId + '#')) && e.status === 'Published' && e.date >= today)
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  // ---- events ----
+  saveEvent(input: Omit<PoojaEvent, 'id'> & { id?: string }): void {
+    const events = this.events();
+    const next = input.id
+      ? events.map(e => e.id === input.id ? { ...e, ...input, id: e.id } : e)
+      : [...events, { ...input, id: this.store.nextId('e') }];
+    this.store.patch({ events: next });
+    this.store.log('save-event', `${input.title} (${input.status})`);
+  }
+  togglePublish(id: string): void {
+    const target = this.events().find(e => e.id === id);
+    if (!target) return;
+    const status = target.status === 'Published' ? 'Draft' : 'Published';
+    this.store.patch({ events: this.events().map(e => e.id === id ? { ...e, status } : e) });
+    this.store.log(status === 'Published' ? 'publish' : 'unpublish', target.title);
+  }
+  deleteEvent(id: string): void {
+    this.store.patch({ events: this.events().filter(e => e.id !== id) });
+    this.store.log('delete-event', id);
+  }
+
+  // ---- families & trustees ----
+  saveFamily(input: Omit<Family, 'id'> & { id?: string }): void {
+    const list = this.families();
+    const next = input.id ? list.map(f => f.id === input.id ? { ...f, ...input, id: f.id } : f) : [...list, { ...input, id: this.store.nextId('m') }];
+    this.store.patch({ families: next, events: this.remapMemberSponsors(input.id, list, next) });
+    this.store.log('save-family', input.name);
+  }
+  /** Member sponsors are stored by position ("m1#1"); keep them on the same person when members are reordered or removed. */
+  private remapMemberSponsors(familyId: string | undefined, before: Family[], after: Family[]): PoojaEvent[] {
+    const events = this.events();
+    if (!familyId) return events;
+    const oldPeople = before.find(f => f.id === familyId)?.people ?? [];
+    const newPeople = after.find(f => f.id === familyId)?.people ?? [];
+    if (oldPeople.length === newPeople.length && oldPeople.every((p, i) => p.name === newPeople[i].name)) return events;
+    const remap = (id: string): string | null => {
+      const [fid, idx] = id.split('#');
+      if (fid !== familyId || idx === undefined) return id;
+      const at = newPeople.findIndex(p => p.name === oldPeople[+idx]?.name);
+      return at < 0 ? null : `${fid}#${at}`;
+    };
+    return events.map(e => e.sponsorIds?.some(s => s.startsWith(familyId + '#'))
+      ? { ...e, sponsorIds: e.sponsorIds.map(remap).filter((x): x is string => !!x) } : e);
+  }
+  setConsent(id: string, consent: boolean): void {
+    this.store.patch({ families: this.families().map(f => f.id === id ? { ...f, consent } : f) });
+    this.store.log('honour-consent', `${id} → ${consent ? 'listed' : 'not listed'}`);
+  }
+  saveTrustee(input: Omit<Trustee, 'id'> & { id?: string }): void {
+    const list = this.trustees();
+    const next = input.id ? list.map(t => t.id === input.id ? { ...t, ...input, id: t.id } : t) : [...list, { ...input, id: this.store.nextId('t') }];
+    this.store.patch({ trustees: next });
+    this.store.log('save-trustee', `${input.name} (${input.status})`);
+  }
+
+  // ---- line-based lists (news, gallery) ----
+  saveNews(items: NewsArticle[]): void { this.store.patch({ news: items }); this.store.log('save-news', `${items.length} items`); }
+  saveHero(items: HeroSlide[]): void { this.store.patch({ hero: items }); this.store.log('save-hero', `${items.length} slides`); }
+  saveGallery(items: GalleryItem[]): void { this.store.patch({ gallery: items }); this.store.log('save-gallery', `${items.length} items`); }
+  isPoojaType = (v: string): v is PoojaType => ['Daily Pooja', 'Festival Pooja', 'Abhishekam', 'Annadhanam'].includes(v);
+
+  // ---- visitor submissions (DEMO: stored locally, nothing is sent) ----
+  addEnquiry(input: Omit<Enquiry, 'id' | 'date'>): void {
+    this.store.patch({ enquiries: [{ ...input, id: this.store.nextId('q'), date: new Date().toISOString() }, ...this.enquiries()] });
+  }
+  addNewsletter(email: string): void {
+    this.store.patch({ newsletter: [...this.store.state().newsletter, email] });
+  }
+}

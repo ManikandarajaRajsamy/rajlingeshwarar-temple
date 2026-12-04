@@ -1,0 +1,155 @@
+import { ChangeDetectionStrategy, Component, HostListener, computed, inject, input, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ContentService } from '../core/content.service';
+import credits from '../core/credits.json';
+import { Family, GalleryItem, NewsArticle, Trustee } from '../core/models';
+import { Router } from '@angular/router';
+import { ModalService, ScrollService } from '../core/ui.service';
+import { foldSpelling } from '../core/utils';
+import { ShortDatePipe } from '../shared/format.pipes';
+import { PhotoComponent } from '../shared/photo.component';
+
+@Component({
+  selector: 'app-trustee-dialog',
+  imports: [],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (trustee(); as t) {
+      <h3>{{ t.name }}</h3>
+      <p><span class="tag">{{ t.designation }}</span> <span class="tag">Since {{ t.year }}</span></p>
+      <p>{{ t.bio }}</p>
+      <p class="hint">Portrait photo to be supplied by the temple.</p>
+    }`,
+})
+export class TrusteeDialogComponent { readonly trustee = input<Trustee>(); }
+
+@Component({
+  selector: 'app-news-dialog',
+  imports: [PhotoComponent, ShortDatePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (article(); as n) {
+      <span class="tag">{{ n.category }}</span>
+      <h3 class="mt">{{ n.title }}</h3>
+      <p class="hint">{{ n.date | shortDate }} · by {{ n.author }}</p>
+      <app-photo class="news-photo" [src]="n.image" [alt]="n.title" />
+      <p class="mt">{{ n.body }}</p>
+    }`,
+})
+export class NewsDialogComponent { readonly article = input<NewsArticle>(); }
+
+@Component({
+  selector: 'app-lightbox-dialog',
+  imports: [PhotoComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (current(); as item) {
+      <h3>{{ item.title }}</h3>
+      <app-photo class="lightbox-photo" [src]="item.image" [alt]="item.title" />
+      <div class="lbn">
+        <button type="button" class="btn btn-line btn-sm" (click)="step(-1)">Previous</button>
+        <span class="tag">{{ item.category }} · {{ index() + 1 }}/{{ items().length }}</span>
+        <button type="button" class="btn btn-line btn-sm" (click)="step(1)">Next</button>
+      </div>
+    }`,
+})
+export class LightboxDialogComponent {
+  readonly items = input<GalleryItem[]>([]);
+  readonly start = input(0);
+  protected readonly offset = signal(0);
+  protected readonly index = computed(() => (this.start() + this.offset() + this.items().length * 1000) % Math.max(1, this.items().length));
+  protected readonly current = computed(() => this.items()[this.index()]);
+
+  @HostListener('document:keydown.arrowright') protected next(): void { this.step(1); }
+  @HostListener('document:keydown.arrowleft') protected prev(): void { this.step(-1); }
+  protected step(delta: number): void { this.offset.update(o => o + delta); }
+}
+
+interface SearchResult { kind: string; section: string; label: string; hay: string; note?: string; family?: Family; }
+
+@Component({
+  selector: 'app-search-dialog',
+  imports: [ReactiveFormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h3>Search</h3>
+    <div class="f">
+      <label for="site-search">Search events, news, gallery and donors</label>
+      <input id="site-search" type="search" autocomplete="off" [formControl]="query" />
+    </div>
+    <div aria-live="polite">
+      @if (query.value.trim().length < 2) {
+        <p class="muted">Type at least 2 letters.</p>
+      } @else {
+        @for (r of results(); track $index) {
+          <p><button type="button" class="link" (click)="go(r)">{{ r.label }}</button> <span class="tag">{{ r.kind }}</span>@if (r.note) { <small class="muted"> · {{ r.note }}</small> }</p>
+        } @empty { <p class="muted">No results.</p> }
+      }
+    </div>`,
+})
+export class SearchDialogComponent {
+  private readonly content = inject(ContentService);
+  private readonly modal = inject(ModalService);
+  private readonly scroll = inject(ScrollService);
+  private readonly router = inject(Router);
+
+  protected readonly query = new FormControl('', { nonNullable: true });
+  private readonly text = signal('');
+
+  constructor() { this.query.valueChanges.subscribe(v => this.text.set(v.trim().toLowerCase())); }
+
+  protected readonly results = computed<SearchResult[]>(() => {
+    const q = this.text();
+    if (q.length < 2) return [];
+    const all: SearchResult[] = [
+      ...this.eventResults(),
+      ...this.content.news().map(n => ({ kind: 'News', section: 'news', label: n.title, hay: n.title })),
+      ...this.content.gallery().map(g => ({ kind: 'Puja', section: 'puja', label: g.title, hay: g.title })),
+      // Donors: only families and individuals who gave permission to be listed.
+      ...this.content.honourFamilies().map(f => ({
+        kind: 'Donor', section: 'donors', label: f.name, note: [f.kind ?? 'Family', f.place].filter(Boolean).join(' · '), family: f,
+        hay: `${f.name} ${f.place ?? ''} ${(f.people ?? []).map(p => p.name).join(' ')} ${f.member}`,
+      })),
+    ];
+    const fq = foldSpelling(q);
+    return all.filter(r => foldSpelling(r.hay).includes(fq)).slice(0, 30);
+  });
+
+  /** Recurring poojas appear once, with their next date (or the latest one if all are past). */
+  private eventResults(): SearchResult[] {
+    const today = new Date().toISOString().slice(0, 10);
+    const byTitle = new Map<string, { title: string; titleTa: string; date: string }>();
+    for (const e of this.content.events().filter(x => x.status === 'Published').sort((a, b) => a.date.localeCompare(b.date))) {
+      const seen = byTitle.get(e.title);
+      if (!seen || (seen.date < today && e.date >= today) || (seen.date < today && e.date > seen.date)) byTitle.set(e.title, e);
+    }
+    return [...byTitle.values()].map(e => ({
+      kind: 'Event', section: 'events', label: e.title, hay: `${e.title} ${e.titleTa}`,
+      note: new Date(e.date + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+    }));
+  }
+
+  /** A donor opens their details; everything else scrolls to its section. */
+  protected go(r: SearchResult): void {
+    this.modal.close();
+    if (r.family) void this.router.navigate(['/donor', r.family.id]);
+    else setTimeout(() => this.scroll.to(r.section));
+  }
+}
+
+@Component({
+  selector: 'app-credits-dialog',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h3>Photo credits</h3>
+    <p class="hint">Photographs are openly licensed images from Wikimedia Commons. Click a title for its source page and licence.</p>
+    <ul class="credits">
+      @for (c of list; track c.file) {
+        <li><a [href]="c.source" target="_blank" rel="noopener">{{ c.title }}</a> — {{ c.author || 'Unknown' }}, {{ c.license }} <small>({{ c.file }})</small></li>
+      }
+    </ul>`,
+})
+export class CreditsDialogComponent {
+  protected readonly list = Object.entries(credits as Record<string, { title: string; author: string; license: string; source: string }>)
+    .map(([file, c]) => ({ file, ...c }));
+}
