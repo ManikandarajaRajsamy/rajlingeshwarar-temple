@@ -1,5 +1,7 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+/* no sideways page scroll from decorative or animated elements; clip (not hidden) keeps sticky working */
+html, body { overflow-x: clip; }
 body {
   margin: 0; font-family: var(--font); background: var(--cream); color: var(--ink); line-height: 1.6; font-size: 16px;
 }
@@ -48,10 +50,5 @@ section.tight { padding-top: 20px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .rv { opacity: 1; transform: none; }
-}
-@media print {
-  body * { visibility: hidden; }
-  .rcpt, .rcpt * { visibility: visible; }
-  .rcpt { position: absolute; left: 0; top: 0; width: 100%; }
 }
 .skip { position: absolute; left: -999px; top: 0; background: var(--gold); color: var(--ink); padding: 0.6rem 1rem; z-index: 999; &:focus { left: 0; } }

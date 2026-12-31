@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output, signal } from '@angu
 
 /**
  * Choose, preview and remove one image. The picture is resized in the browser and returned as a
- * data URL so it stays small in localStorage (DEMO: a real app would upload it to a server).
+ * data URL so it stays small in the browser database (DEMO: a real app would upload it to a server).
  * `square` crops to a square (portraits); `wide` keeps the shape and limits the width.
  */
 @Component({
@@ -55,7 +55,9 @@ export class ImageUploadComponent {
           ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
         }
         this.error.set('');
-        this.changed.emit(canvas.toDataURL('image/jpeg', 0.8));
+        // a cut-out picture keeps its transparent background (JPEG would turn it black)
+        const transparent = file.type !== 'image/jpeg' && !!ctx && ctx.getImageData(0, 0, canvas.width, canvas.height).data.some((v, i) => i % 4 === 3 && v < 250);
+        this.changed.emit(transparent ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.8));
       };
       img.onerror = () => this.error.set('That image could not be read.');
       img.src = String(reader.result);

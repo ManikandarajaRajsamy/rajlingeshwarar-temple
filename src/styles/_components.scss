@@ -76,6 +76,12 @@ th { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; colo
   &.wide { max-width: 860px; } h3 { margin: 0 0 0.6em; color: var(--red); font-size: 1.4rem; .sub { display: block; font-size: 0.7em; color: var(--maroon); } } }
 .mclose { position: absolute; right: 12px; top: 10px; border: 0; background: var(--cream); width: 34px; height: 34px; border-radius: 50%; font-size: 1.3rem; cursor: pointer; color: var(--maroon); }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 0.7rem 1.2rem; border-radius: 999px; z-index: 200; font-size: 0.85rem; max-width: 90%; box-shadow: var(--shadow-hover); }
+.ask-bg { position: fixed; inset: 0; z-index: 199; }
+.ask { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 200; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; width: max-content; max-width: calc(100% - 24px); padding: 12px 14px 12px 20px; border-radius: 16px; background: var(--ink); color: #fff; box-shadow: 0 18px 44px rgba(43, 29, 31, .35);
+  p { flex: 1 1 240px; max-width: 420px; margin: 0; font-size: .86rem; }
+  button { height: 36px; padding: 0 16px; border-radius: 9px; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }
+  .ask-no { border: 1px solid rgba(255, 255, 255, .35); background: transparent; color: #fff; }
+  .ask-yes { border: 0; background: var(--gold); color: var(--ink); } }
 .rcpt { border: 2px dashed var(--maroon); border-radius: 12px; padding: 18px; background: var(--cream);
   dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 10px 0; font-size: 0.88rem; } dt { font-weight: 600; color: var(--maroon); } dd { margin: 0; } }
 .lightbox-photo { height: min(60vh, 460px); }

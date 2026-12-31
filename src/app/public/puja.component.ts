@@ -1,31 +1,37 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ContentService } from '../core/content.service';
 import { GalleryItem, POOJA_TYPES, PoojaType } from '../core/models';
-import { ModalService } from '../core/ui.service';
+import { ParallaxDirective } from '../shared/parallax.directive';
+import { RatesComponent } from './rates.component';
 import { PhotoComponent } from '../shared/photo.component';
 import { RevealDirective } from '../shared/reveal.directive';
 import { SectionHeadingComponent } from '../shared/section-heading.component';
-import { LightboxDialogComponent } from './dialogs';
 
 @Component({
   selector: 'app-puja',
-  imports: [PhotoComponent, RevealDirective, SectionHeadingComponent],
+  imports: [ParallaxDirective, RatesComponent, PhotoComponent, RevealDirective, SectionHeadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section id="puja">
+    <section id="puja" class="pj" appParallax>
       <div class="wrap">
         <app-section-heading [kickerTa]="v().kickerTa" [kicker]="v().kicker" [titleTa]="v().titleTa" [title]="v().title" />
+        <app-rates />
+        <h3 class="sub-h" id="gallery"><span class="ta">பூஜை படங்கள்</span> · Gallery</h3>
         <div class="tabs" role="group" aria-label="Filter gallery">
-          @for (c of categories; track c) { <button type="button" [attr.aria-pressed]="c === category()" (click)="category.set(c)">{{ c }}</button> }
+          @for (c of categories; track c) { <button type="button" [attr.aria-pressed]="c === category()" (click)="category.set(c); limit.set(8)">{{ c }}</button> }
         </div>
         <div class="grid g3">
-          @for (g of items(); track g.id; let i = $index) {
-            <button type="button" class="card gc" appReveal [attr.aria-label]="'Open ' + g.title" (click)="open(i)">
+          @for (g of shown(); track g.id) {
+            <figure class="gl-card" appReveal>
               <app-photo [src]="g.image" [alt]="g.title" />
-              <div class="b"><span>{{ g.title }}</span><span class="more">View</span></div>
-            </button>
+              <span class="gl-chip">{{ g.category }}</span>
+              <figcaption><b>{{ g.title }}</b></figcaption>
+            </figure>
           } @empty { <p class="muted">No items.</p> }
         </div>
+        @if (items().length > shown().length) {
+          <p class="center mt"><button type="button" class="btn btn-gold" (click)="more()">See more</button></p>
+        }
       </div>
     </section>`,
 })
@@ -33,10 +39,11 @@ export class PujaComponent {
   private readonly content = inject(ContentService);
   private readonly gallery = this.content.gallery;
   protected readonly v = computed(() => this.content.site().puja);
-  private readonly modal = inject(ModalService);
   protected readonly categories: ('All' | PoojaType)[] = ['All', ...POOJA_TYPES];
   protected readonly category = signal<'All' | PoojaType>('All');
+  protected readonly limit = signal(8);
+  protected more(): void { this.limit.update(n => n + 8); }
+  protected readonly shown = computed(() => this.items().slice(0, this.limit()));
   protected readonly items = computed<GalleryItem[]>(() => this.gallery().filter(g => this.category() === 'All' || g.category === this.category()));
 
-  protected open(index: number): void { this.modal.open(LightboxDialogComponent, { items: this.items(), start: index }, true); }
 }

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ContentService } from '../core/content.service';
 import { POOJA_TYPES, PoojaType } from '../core/models';
 import { toIsoDate } from '../core/utils';
-import { PoojaCalendarComponent } from './pooja-calendar.component';
 import { SponsorLineComponent } from './sponsor-line.component';
 import { RevealDirective } from '../shared/reveal.directive';
 import { SectionHeadingComponent } from '../shared/section-heading.component';
@@ -10,7 +9,7 @@ import { ScrollService } from '../core/ui.service';
 
 @Component({
   selector: 'app-events',
-  imports: [SponsorLineComponent, PoojaCalendarComponent, RevealDirective, SectionHeadingComponent],
+  imports: [SponsorLineComponent, RevealDirective, SectionHeadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section id="events" class="band">
@@ -26,13 +25,12 @@ import { ScrollService } from '../core/ui.service';
           <div class="evlist" aria-live="polite" tabindex="0" aria-label="Upcoming poojas this month">
             @for (e of events(); track e.id) {
               <article class="card evc" appReveal>
-                <div class="evd"><b>{{ day(e.date) }}</b><small>{{ month(e.date) }}</small></div>
-                <div>
-                  <span class="tag">{{ e.type }}</span>
+                <div class="evd"><b>{{ day(e.date) }}</b><small>{{ month(e.date) }}</small><span class="evt">{{ e.type }}</span></div>
+                <div class="evb">
                   <h4><span class="ta">{{ e.titleTa }}</span> · {{ e.title }}</h4>
                   <p>{{ e.description }}</p>
                   <app-sponsor-line [event]="e" />
-                  <button type="button" class="linkbtn" (click)="scroll.to('pooja-calendar', $event)">View in calendar</button>
+                  <a class="ev-book" [href]="book(e)" target="_blank" rel="noopener" [attr.aria-label]="'Book ' + e.title + ' on WhatsApp'">Book now</a>
                 </div>
               </article>
             } @empty { <p class="muted">No more poojas this month for this type.</p> }
@@ -44,7 +42,6 @@ import { ScrollService } from '../core/ui.service';
           </aside>
           </div>
         </div>
-        <app-pooja-calendar />
       </div>
     </section>`,
 })
@@ -52,6 +49,11 @@ export class EventsComponent {
   protected readonly content = inject(ContentService);
   protected readonly scroll = inject(ScrollService);
   protected readonly timings = this.content.timings;
+  protected book(e: { title: string; titleTa: string; date: string; type: string }): string {
+    const d = new Date(`${e.date}T00:00:00`).toLocaleDateString('ta-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+    return this.content.whatsappUrl(`வணக்கம் ஐயா / அம்மா\n\n${this.content.temple().nameTa}-இல் நடைபெறும் கீழ்க்கண்ட பூஜையை முன்பதிவு செய்ய விரும்புகிறேன்:\n\n${e.titleTa || e.title}\nநாள்: ${d}\n\nஅதற்கான முறையை அன்புடன் தெரிவிக்குமாறு பணிவுடன் கேட்டுக்கொள்கிறேன்.\n\nமிக்க நன்றி`);
+  }
+  protected phone = () => this.content.temple().phone.replace(/[^\d+]/g, '');
   protected readonly v = computed(() => this.content.site().events);
   protected readonly filters: ('All' | PoojaType)[] = ['All', ...POOJA_TYPES];
   protected readonly type = signal<'All' | PoojaType>('All');

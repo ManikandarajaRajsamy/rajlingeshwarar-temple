@@ -14,6 +14,13 @@ export class ContentService {
   private readonly store = inject(StoreService);
 
   readonly temple = computed(() => this.store.state().temple);
+  /** Digits of the WhatsApp number that receives messages (Admin → Page text → Connect), else the temple phone. */
+  readonly whatsappNumber = computed(() => {
+    const n = (this.store.state().site.contact.whatsapp || this.temple().phone).replace(/\D/g, '');
+    return n.length === 10 ? '91' + n : n;
+  });
+  /** wa.me link that opens WhatsApp with the text ready to send. */
+  whatsappUrl(text: string, number?: string): string { return `https://wa.me/${number || this.whatsappNumber()}?text=${encodeURIComponent(text)}`; }
   readonly site = computed(() => this.store.state().site);
   readonly hero = computed(() => this.store.state().hero);
   readonly events = computed(() => this.store.state().events);
@@ -50,7 +57,7 @@ export class ContentService {
   sponsorsOf(e: PoojaEvent): Sponsor[] { return (e.sponsorIds ?? []).map(id => this.sponsorOf(id)).filter((f): f is Sponsor => !!f); }
   /**
    * Sponsor for public display – only if the family gave permission. An id is either a whole family ("m1")
-   * or one member of a family ("m1#1" = second person in the family's list), shown with that person's own photo.
+   * or one person of it ("m1#head" = head of family, "m1#1" = second person in the family's list), shown with that person's own photo.
    */
   sponsorOf(id?: string): Sponsor | undefined {
     if (!id) return undefined;
@@ -58,7 +65,7 @@ export class ContentService {
     const f = this.families().find(x => x.id === fid && x.consent);
     if (!f) return undefined;
     if (idx === undefined) return { id, name: f.name, photo: f.photo, kind: f.kind ?? 'Family', place: f.place };
-    const p = f.people?.[+idx];
+    const p = idx === 'head' ? { name: f.member, photo: f.headPhoto } : f.people?.[+idx];
     if (!p) return undefined;
     return { id, name: p.name, photo: p.photo || f.photo, kind: 'Individual', place: f.place, familyName: f.name };
   }
@@ -67,7 +74,8 @@ export class ContentService {
     const [fid, idx] = id.split('#');
     const f = this.families().find(x => x.id === fid);
     if (!f) return id;
-    return idx === undefined ? f.name : `${f.people?.[+idx]?.name ?? '?'} (${f.name})`;
+    if (idx === undefined) return f.name;
+    return `${(idx === 'head' ? f.member : f.people?.[+idx]?.name) ?? '?'} (${f.name})`;
   }
   /** Published, upcoming poojas sponsored by a family (keeps the donor wall and calendar in sync). */
   sponsoredBy(familyId: string): PoojaEvent[] {
@@ -77,13 +85,14 @@ export class ContentService {
   }
 
   // ---- events ----
-  saveEvent(input: Omit<PoojaEvent, 'id'> & { id?: string }): void {
+  saveEvent(input: Omit<PoojaEvent, 'id'> & { id?: string }): string {
     const events = this.events();
     const next = input.id
       ? events.map(e => e.id === input.id ? { ...e, ...input, id: e.id } : e)
       : [...events, { ...input, id: this.store.nextId('e') }];
     this.store.patch({ events: next });
     this.store.log('save-event', `${input.title} (${input.status})`);
+    return input.id ?? next[next.length - 1].id;
   }
   togglePublish(id: string): void {
     const target = this.events().find(e => e.id === id);
@@ -113,7 +122,7 @@ export class ContentService {
     if (oldPeople.length === newPeople.length && oldPeople.every((p, i) => p.name === newPeople[i].name)) return events;
     const remap = (id: string): string | null => {
       const [fid, idx] = id.split('#');
-      if (fid !== familyId || idx === undefined) return id;
+      if (fid !== familyId || idx === undefined || idx === 'head') return id;
       const at = newPeople.findIndex(p => p.name === oldPeople[+idx]?.name);
       return at < 0 ? null : `${fid}#${at}`;
     };

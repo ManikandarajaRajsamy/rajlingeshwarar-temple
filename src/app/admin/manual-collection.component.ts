@@ -1,117 +1,204 @@
+import { PhoneInputComponent, phoneRequired } from '../shared/phone-input.component';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ContentService } from '../core/content.service';
-import { Family } from '../core/models';
 import { FinanceService } from '../core/finance.service';
-import { PaymentMethod } from '../core/models';
+import { Donation, Family, PaymentMethod } from '../core/models';
 import { ToastService } from '../core/ui.service';
-import { todayIso } from '../core/utils';
-import { AvatarComponent } from '../shared/avatar.component';
+import { rupeesInWords, sumBy, todayIso } from '../core/utils';
+import { ContributorComponent } from '../shared/contributor.component';
+import { DonorPickerComponent } from '../shared/donor-picker.component';
 import { FieldComponent } from '../shared/field.component';
+import { AvatarComponent } from '../shared/avatar.component';
+import { RouterLink } from '@angular/router';
 import { InrPipe, ShortDatePipe } from '../shared/format.pipes';
 
 @Component({
   selector: 'app-manual-collection',
-  imports: [ReactiveFormsModule, AvatarComponent, FieldComponent, InrPipe, ShortDatePipe],
+  imports: [PhoneInputComponent, AvatarComponent, RouterLink, ReactiveFormsModule, ContributorComponent, DonorPickerComponent, FieldComponent, InrPipe, ShortDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2><span class="ta">கைமுறை வசூல்</span>Manual collection</h2>
-    <div class="split">
-    <div class="panel">
-      <h3>Record a cash / UPI collection</h3>
-      <form [formGroup]="form" (ngSubmit)="save()" novalidate class="narrow">
-        <app-field label="Family / member name (குடும்பம்)" [control]="form.controls.family" [errors]="{ required: 'Required.' }"><div class="ac">
-            <input formControlName="family" autocomplete="off" placeholder="Type to search donors" role="combobox" aria-autocomplete="list" [attr.aria-expanded]="open() && matches().length > 0"
-              (input)="query.set(val($event)); open.set(true); active.set(0)" (focus)="open.set(true)" (blur)="open.set(false)" (keydown)="key($event)" />
-            @if (open() && matches().length) {
-              <ul class="ac-list" role="listbox">
-                @for (m of matches(); track m.id; let i = $index) {
-                  <li role="option" [class.on]="i === active()" (mousedown)="$event.preventDefault(); pickDonor(m)">
-                    <app-avatar [name]="m.name" [photo]="m.photo" />
-                    <span><b>{{ m.name }}</b><small>{{ m.kind ?? 'Family' }}@if (m.place) { · {{ m.place }} } · {{ m.tier }}</small></span>
-                  </li>
-                }
-              </ul>
-            }
+    <div class="pagebar">
+      <h2>Add donation <span class="ta">நன்கொடை</span></h2>
+      <div class="pb-tabs" role="group" aria-label="View">
+        <button type="button" [class.on]="view() === 'new'" [attr.aria-pressed]="view() === 'new'" (click)="view.set('new')">New donation</button>
+        <button type="button" [class.on]="view() === 'list'" [attr.aria-pressed]="view() === 'list'" (click)="view.set('list')">History <em>{{ recent().length }}</em></button>
+      </div>
+      <div class="todaybar">
+        <span>Today <b>{{ today().total | inr }}</b></span><span>Cash <b>{{ today().cash | inr }}</b></span><span>UPI <b>{{ today().upi | inr }}</b></span>
+      </div>
+    </div>
+
+    @if (receipt(); as r) {
+      <div class="panel rc-done" role="status">
+        <i aria-hidden="true">✓</i>
+        <span><b>Receipt {{ r.receiptNo }} saved</b><small>{{ finance.donorLabel(r) }} · {{ r.amount | inr }}</small></span>
+        <a class="btn btn-maroon btn-sm" routerLink="/admin/donations">Receipt in Donations</a>
+        <button type="button" class="btn btn-line btn-sm" (click)="receipt.set(null)">Close</button>
+      </div>
+    }
+
+    <form class="dn-layout" [hidden]="view() !== 'new'" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="panel dn-steps mc-form">
+        <section class="dn-step">
+          <h3><i>1</i>Who is donating?</h3>
+          <div class="dn-two">
+            <app-field label="Family / member name (குடும்பம்)" [control]="form.controls.family" [errors]="{ required: 'Select or type a name.' }">
+              <app-donor-picker [control]="form.controls.family" (member)="form.controls.person.setValue($event)" (picked)="pickDonor($event)" />
+            </app-field>
+            <app-phone label="Mobile number *" formControlName="mobile" [showError]="form.controls.mobile.touched" />
           </div>
-        </app-field>
-        <app-field label="Fund" [control]="form.controls.fundId">
-          <select formControlName="fundId">@for (s of finance.fundSummaries(); track s.fund.id) { <option [value]="s.fund.id">{{ s.fund.nameEn }}</option> }</select>
-        </app-field>
-        <div class="row2">
-          <app-field label="Amount (₹)" [control]="form.controls.amount" [errors]="{ required: 'Required.', min: 'Must be ₹1 or more.' }"><input type="number" min="1" formControlName="amount" /></app-field>
-          <app-field label="Mode" [control]="form.controls.method"><select formControlName="method"><option>Cash</option><option>UPI</option></select></app-field>
-        </div>
-        <div class="row2">
-          <app-field label="Date" [control]="form.controls.date" [errors]="{ required: 'Required.' }"><input type="date" formControlName="date" /></app-field>
-          <app-field label="Reference (UPI transaction ID, optional)" [control]="form.controls.reference"><input formControlName="reference" /></app-field>
-        </div>
-        <div class="row-actions"><button class="btn btn-red btn-sm">Save &amp; create receipt</button></div>
-      </form>
-    </div>
-    <div class="panel">
-      <h3>Recent manual collections</h3>
-      <div class="tw"><table>
-        <thead><tr><th>Date</th><th>Donor</th><th>Fund</th><th>Amount</th><th>Mode</th><th>Receipt</th></tr></thead>
-        <tbody>
-          @for (d of recent(); track d.id) {
-            <tr><td>{{ d.date | shortDate }}</td><td>{{ d.family || d.donorName }}</td><td>{{ finance.fundName(d.fundId) }}</td><td class="num">{{ d.amount | inr }}</td><td>{{ d.method }}</td><td>{{ d.receiptNo || 'Not issued' }}</td></tr>
-          } @empty { <tr><td colspan="6" class="muted">None yet.</td></tr> }
-        </tbody>
-      </table></div>
-    </div>
+          @if (donor(); as d) {
+            <div class="dn-donor">
+              <app-avatar [name]="d.family.name" [photo]="d.family.photo" />
+              <span><b>{{ d.family.name }}</b><small>{{ d.about }}</small></span>
+              <span class="dn-past">@if (d.count) { <b>{{ d.total | inr }}</b><small>{{ d.count }} donation{{ d.count > 1 ? 's' : '' }} · last {{ d.last | shortDate }}</small> } @else { <small>First donation</small> }</span>
+              <button type="button" (click)="form.controls.family.setValue('')">Change</button>
+            </div>
+          }
+          @if (familyName()) { <app-contributor [family]="familyName()" [control]="form.controls.person" /> }
+          @else { <p class="dn-note">After choosing a family you can pick one member, or give for the whole family.</p> }
+        </section>
+
+        <section class="dn-step">
+          <h3><i>2</i>Which fund?</h3>
+          <fieldset class="dn-funds">
+            <legend class="sr-only">Fund</legend>
+            @for (s of finance.openFunds(); track s.fund.id) {
+              <label>
+                <input type="radio" formControlName="fundId" [value]="s.fund.id" />
+                <span>
+                  <b>{{ s.fund.nameEn }}</b><small class="ta">{{ s.fund.nameTa }}</small>
+                  @if (s.fund.goal) { <em class="bar"><u [style.width.%]="s.percent < 100 ? s.percent : 100"></u></em> }
+                  <small>{{ !s.fund.goal ? (s.balance | inr) + ' in fund' : s.toCollect ? (s.toCollect | inr) + ' still needed' : 'Goal reached' }}</small>
+                </span>
+              </label>
+            }
+          </fieldset>
+        </section>
+
+        <section class="dn-step">
+          <h3><i>3</i>How much?</h3>
+          <div class="dn-amount">
+            <app-field label="Amount (₹)" [control]="form.controls.amount" [errors]="{ required: 'Enter the amount.', min: 'Must be ₹1 or more.' }">
+              <input class="bigamt" type="number" min="1" inputmode="numeric" placeholder="0" formControlName="amount" />
+            </app-field>
+            <p class="dn-words" aria-live="polite">{{ words(form.controls.amount.value) || 'Type an amount or tap one' }}</p>
+            <div class="quick" role="group" aria-label="Common amounts">
+              @for (a of amounts; track a) { <button type="button" [attr.aria-pressed]="form.controls.amount.value === a" (click)="form.controls.amount.setValue(a)">{{ a | inr }}</button> }
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="panel dn-summary mc-form">
+        <header><h3>Donation summary</h3></header>
+        <dl>
+          <dt>Donor</dt><dd>{{ form.controls.person.value || form.controls.family.value || '—' }}</dd>
+          @if (form.controls.person.value && form.controls.person.value !== form.controls.family.value) { <dt>Family</dt><dd>{{ form.controls.family.value }}</dd> }
+          <dt>Fund</dt><dd>{{ finance.fundName(form.controls.fundId.value) }}</dd>
+        </dl>
+        <fieldset class="opts">
+          <legend>Payment mode</legend>
+          @for (m of methods; track m) { <label><input type="radio" formControlName="method" [value]="m" /><span>{{ m }}</span></label> }
+        </fieldset>
+        @if (form.controls.method.value === 'UPI') {
+          <app-field label="UPI transaction ID (optional)" [control]="form.controls.reference"><input formControlName="reference" /></app-field>
+        }
+        <app-field label="Date" [control]="form.controls.date" [errors]="{ required: 'Required.' }"><input type="date" formControlName="date" /></app-field>
+        <p class="dn-total"><span>Amount</span><b>{{ (form.controls.amount.value || 0) | inr }}</b></p>
+        <button class="btn btn-maroon mc-save" [disabled]="form.invalid">Save &amp; create receipt</button>
+        @if (form.invalid) {
+          <ul class="dn-need" aria-label="Needed before saving">
+            <li [class.done]="form.controls.family.valid">Donor name</li>
+            <li [class.done]="form.controls.amount.valid">Amount</li>
+          </ul>
+        }
+      </div>
+    </form>
+
+    <div class="panel recent" [hidden]="view() !== 'list'">
+      <h3>Donation history</h3>
+      <ul>
+        @for (d of recent().slice(0, 15); track d.id) {
+          <li>
+            <i aria-hidden="true">{{ d.donorName.charAt(0) }}</i>
+            <span><b>{{ finance.donorLabel(d) }}</b><small>{{ d.date | shortDate }} · {{ finance.fundName(d.fundId) }} · {{ d.method }} · {{ d.receiptNo }}</small></span>
+            <strong>{{ d.amount | inr }}</strong>
+          </li>
+        } @empty { <li class="muted">No donations yet.</li> }
+      </ul>
+      @if (recent().length > 15) { <p class="hint">Showing the latest 15. The Donations screen has all {{ recent().length }}.</p> }
     </div>`,
 })
 export class ManualCollectionComponent {
   protected readonly finance = inject(FinanceService);
   private readonly toast = inject(ToastService);
+  private readonly content = inject(ContentService);
   private readonly fb = inject(NonNullableFormBuilder);
+
+  protected readonly amounts = [101, 501, 1001, 2001, 5001];
+  protected readonly words = rupeesInWords;
+  protected readonly methods: PaymentMethod[] = ['Cash', 'UPI'];
+  protected readonly receipt = signal<Donation | null>(null);
+  protected readonly view = signal<'new' | 'list'>('new');
 
   protected readonly form = this.fb.group({
     family: ['', [Validators.required, Validators.pattern(/\S/)]],
-    fundId: [this.finance.fundSummaries()[0]?.fund.id ?? ''],
-    amount: [0, [Validators.required, Validators.min(1)]],
+    person: [''],
+    mobile: ['', phoneRequired],
+    fundId: [this.finance.openFunds()[0]?.fund.id ?? ''],
+    amount: this.fb.control<number>(null as unknown as number, [Validators.required, Validators.min(1)]),
     method: this.fb.control<PaymentMethod>('Cash'),
     date: [todayIso(), Validators.required],
     reference: [''],
   });
-  private readonly content = inject(ContentService);
-  protected readonly query = signal('');
-  protected readonly open = signal(false);
-  protected readonly active = signal(0);
-  protected val = (e: Event) => (e.target as HTMLInputElement).value;
-  /** Existing donors (families and individuals) matching what was typed. */
-  protected readonly matches = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    if (!q) return [];
-    return this.content.families()
-      .filter(f => `${f.name} ${f.member} ${f.place ?? ''}`.toLowerCase().includes(q))
-      .slice(0, 6);
+
+  protected readonly familyName = toSignal(this.form.controls.family.valueChanges, { initialValue: '' });
+
+  /** The registered donor matching the chosen name, with what they have given before. */
+  protected readonly donor = computed(() => {
+    const name = (this.familyName() ?? '').trim().toLowerCase();
+    const family = name ? this.content.families().find(f => f.name.toLowerCase() === name) : undefined;
+    if (!family) return null;
+    const past = this.finance.gifts().filter(d => d.status === 'Registered' && d.family.toLowerCase() === name);
+    const about = [family.kind ?? 'Family', family.place].filter(Boolean).join(' · ');
+    return { family, about, count: past.length, total: sumBy(past, d => d.amount), last: past.map(d => d.date).sort().at(-1) ?? '' };
+  });
+
+  constructor() {
+    const { family, person, mobile } = this.form.controls;
+    // a member chosen for one family does not carry over to the next
+    family.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => person.setValue(''));
+    // fill the donor's saved number, without overwriting one typed by hand
+    let filled = '';
+    person.valueChanges.pipe(takeUntilDestroyed()).subscribe(name => {
+      if (mobile.value && mobile.value !== filled) return;
+      filled = this.finance.mobileFor(family.value, name);
+      mobile.setValue(filled);
+    });
+  }
+
+  protected readonly recent = computed(() => this.finance.gifts().filter(d => d.status === 'Registered').reverse().sort((a, b) => b.date.localeCompare(a.date)));
+  protected readonly today = computed(() => {
+    const list = this.finance.gifts().filter(d => d.status === 'Registered' && d.date === todayIso());
+    const by = (m: PaymentMethod) => sumBy(list.filter(d => d.method === m), d => d.amount);
+    return { total: sumBy(list, d => d.amount), cash: by('Cash'), upi: by('UPI') };
   });
 
   protected pickDonor(f: Family): void {
-    this.form.controls.family.setValue(f.name);
-    this.query.set('');
-    this.open.set(false);
-    if (f.fundId && this.finance.fundSummaries().some(s => s.fund.id === f.fundId)) this.form.controls.fundId.setValue(f.fundId);
+    if (f.fundId && this.finance.openFunds().some(s => s.fund.id === f.fundId)) this.form.controls.fundId.setValue(f.fundId);
   }
-
-  protected key(e: KeyboardEvent): void {
-    const n = this.matches().length;
-    if (!this.open() || !n) return;
-    if (e.key === 'ArrowDown') { e.preventDefault(); this.active.set((this.active() + 1) % n); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); this.active.set((this.active() + n - 1) % n); }
-    else if (e.key === 'Enter') { e.preventDefault(); this.pickDonor(this.matches()[this.active()]); }
-    else if (e.key === 'Escape') this.open.set(false);
-  }
-
-  protected readonly recent = computed(() => this.finance.donations().filter(d => d.source === 'manual').slice(-6).reverse());
 
   protected save(): void {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     const v = this.form.getRawValue();
-    const receiptNo = this.finance.recordManual({ ...v, family: v.family.trim(), reference: v.reference.trim() });
-    this.form.reset({ ...this.form.getRawValue(), family: '', amount: 0, reference: '' });
+    // a transaction ID typed before switching to Cash does not belong to this payment
+    const receiptNo = this.finance.recordManual({ ...v, family: v.family.trim(), person: v.person.trim(), mobile: v.mobile.trim(), reference: v.method === 'UPI' ? v.reference.trim() : '' });
+    this.receipt.set(this.finance.donations().find(d => d.receiptNo === receiptNo) ?? null);
+    this.form.reset({ ...v, family: '', person: '', mobile: '', amount: null as unknown as number, reference: '' });
     this.toast.show(`Saved – receipt ${receiptNo}`);
   }
+
 }

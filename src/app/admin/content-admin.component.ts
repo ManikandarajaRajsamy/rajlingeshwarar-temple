@@ -1,76 +1,128 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ContentService } from '../core/content.service';
+import { TempleProfile } from '../core/models';
 import { ToastService } from '../core/ui.service';
 import { parseLines } from '../core/utils';
-import { FieldComponent } from '../shared/field.component';
 
-interface TimingRow { label: string; time: string; }
+/** `from`/`to` are 24 hour "HH:MM". `text` holds a timing typed in another form, which is kept as written. */
+interface TimingRow { label: string; from: string; to: string; text?: string; }
 
-/** Temple profile and darshan timings. News, gallery and banner have their own screens. */
+const RANGE = /^(\d{1,2}):(\d{2})\s*(AM|PM)\s*[–-]\s*(\d{1,2}):(\d{2})\s*(AM|PM)$/i;
+const to24 = (h: string, m: string, half: string) => `${String(Number(h) % 12 + (half.toUpperCase() === 'PM' ? 12 : 0)).padStart(2, '0')}:${m}`;
+const to12 = (t: string) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+
+/** Temple profile and darshan timings, saved together. News, gallery and banner have their own screens. */
 @Component({
   selector: 'app-content-admin',
-  imports: [ReactiveFormsModule, FieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2><span class="ta">உள்ளடக்கம்</span>Content</h2>
-    <div class="split two">
-    <div class="stack">
-    <div class="panel">
-      <h3>Temple profile</h3>
-      <form [formGroup]="profile" (ngSubmit)="saveProfile()" novalidate class="narrow cols">
-        <app-field label="பெயர் (Tamil)" [control]="profile.controls.nameTa"><input formControlName="nameTa" /></app-field>
-        <app-field label="Name (English)" [control]="profile.controls.nameEn" [errors]="{ required: 'Required.' }"><input formControlName="nameEn" /></app-field>
-        <app-field label="Short name – Tamil (logo)" [control]="profile.controls.shortTa"><input formControlName="shortTa" /></app-field>
-        <app-field label="Short name – English (logo)" [control]="profile.controls.shortEn"><input formControlName="shortEn" /></app-field>
-        <app-field label="Location" [control]="profile.controls.location"><input formControlName="location" /></app-field>
-        <app-field label="Address" [control]="profile.controls.address"><input formControlName="address" /></app-field>
-        <app-field label="Phone" [control]="profile.controls.phone"><input formControlName="phone" /></app-field>
-        <app-field label="Email" [control]="profile.controls.email"><input formControlName="email" /></app-field>
-        <div class="row-actions"><button class="btn btn-red btn-sm">Save profile</button></div>
-      </form>
+    <div class="pagebar">
+      <h2>Temple &amp; timings <span class="ta">ஆலயம் &amp; நேரங்கள்</span></h2>
+      <a class="btn btn-line btn-sm" href="#/" target="_blank" rel="noopener">Open website ↗</a>
     </div>
 
-      <div class="panel">
-        <h3>தரிசன நேரம் · Darshan timings</h3>
-        @for (t of timings(); track $index) {
-          <div class="line-row">
-            <input placeholder="Label (e.g. Morning)" [value]="t.label" (input)="setTiming($index, { label: val($event) })" />
-            <input placeholder="Time (e.g. 5:30 AM – 12:00 PM)" [value]="t.time" (input)="setTiming($index, { time: val($event) })" />
-            <button type="button" class="btn btn-line btn-sm" (click)="removeTiming($index)">Remove</button>
+    @let p = profile();
+    <div class="panel pt-main tt">
+      <header><h3>Temple profile</h3><p>Shown in the website header, footer, receipts and messages.</p></header>
+      <section class="pt-group">
+        <div class="pt-gt"><h4>Full name</h4><p>The temple’s complete name.</p></div>
+        <div class="pt-gf">
+          <label>பெயர் (Tamil)<input [value]="p.nameTa" (input)="set('nameTa', $event)" /></label>
+          <label>Name (English) *<input [value]="p.nameEn" (input)="set('nameEn', $event)" [attr.aria-invalid]="!p.nameEn.trim()" />@if (!p.nameEn.trim()) { <small class="err">Required.</small> }</label>
+        </div>
+      </section>
+      <section class="pt-group">
+        <div class="pt-gt"><h4>Short name</h4><p>Used beside the logo. Leave empty to use the full name.</p></div>
+        <div class="pt-gf pt-pair">
+          <label>Tamil<input [value]="p.shortTa ?? ''" (input)="set('shortTa', $event)" /></label>
+          <label>English<input [value]="p.shortEn ?? ''" (input)="set('shortEn', $event)" /></label>
+        </div>
+      </section>
+      <section class="pt-group">
+        <div class="pt-gt"><h4>Contact</h4><p>Visitors call or write here.</p></div>
+        <div class="pt-gf pt-pair">
+          <label>Phone<input type="tel" [value]="p.phone" (input)="set('phone', $event)" /></label>
+          <label>Email<input type="email" [value]="p.email" (input)="set('email', $event)" /></label>
+        </div>
+      </section>
+      <section class="pt-group">
+        <div class="pt-gt"><h4>Where it is</h4><p>The short place name and the full postal address.</p></div>
+        <div class="pt-gf">
+          <label>Location<input [value]="p.location" (input)="set('location', $event)" /></label>
+          <label>Address<textarea rows="2" [value]="p.address" (input)="set('address', $event)"></textarea></label>
+        </div>
+      </section>
+    </div>
+
+    <div class="panel pt-main tt">
+      <header><h3>Darshan timings <span class="ta">தரிசன நேரம்</span></h3><p>When the temple is open, in the order shown on the website.</p></header>
+      <div class="tt-table">
+        @if (timings().length) { <div class="tt-row head" aria-hidden="true"><span>Name</span><span>Opens</span><span>Closes</span><span></span></div> }
+        @for (t of timings(); track $index; let i = $index) {
+          <div class="tt-row">
+            <input aria-label="Name" placeholder="Morning" [value]="t.label" (input)="row(i, { label: val($event) })" />
+            @if (t.text !== undefined) {
+              <input class="tt-text" aria-label="Timing" [value]="t.text" (input)="row(i, { text: val($event) })" />
+            } @else {
+              <input type="time" aria-label="Opens" [value]="t.from" (input)="row(i, { from: val($event) })" />
+              <input type="time" aria-label="Closes" [value]="t.to" (input)="row(i, { to: val($event) })" />
+            }
+            <button type="button" class="tt-del" [attr.aria-label]="'Remove ' + (t.label || 'timing')" title="Remove" (click)="removeRow(i)">×</button>
+            @if (backwards(t)) { <small class="err">Closing time must be after opening time.</small> }
           </div>
-        }
-        <div class="tools"><button type="button" class="btn btn-line btn-sm" (click)="addTiming()">+ Add row</button>
-          <button type="button" class="btn btn-red btn-sm" (click)="saveTimings()">Save timings</button></div>
+        } @empty { <p class="tt-none">No timings yet.</p> }
       </div>
+      <button type="button" class="df-add tt-add" (click)="addRow()">+ Add timing</button>
     </div>
 
+    <div class="pt-save" [class.dirty]="dirty()" role="status">
+      <span>@if (dirty()) { <b>Changes not saved yet.</b> They are lost if you leave this screen. } @else { Everything is saved. }</span>
+      <button type="button" class="btn btn-line btn-sm" [disabled]="!dirty()" (click)="discard()">Discard</button>
+      <button type="button" class="btn btn-maroon btn-sm" [disabled]="!dirty()" (click)="save()">Save changes</button>
     </div>`,
 })
 export class ContentAdminComponent {
   private readonly content = inject(ContentService);
   private readonly toast = inject(ToastService);
-  private readonly fb = inject(NonNullableFormBuilder);
 
-  protected readonly profile = this.fb.group({
-    nameTa: [this.content.temple().nameTa], nameEn: [this.content.temple().nameEn, Validators.required],
-    location: [this.content.temple().location], phone: [this.content.temple().phone],
-    email: [this.content.temple().email], shortTa: [this.content.temple().shortTa ?? ''], shortEn: [this.content.temple().shortEn ?? ''], address: [this.content.temple().address],
-  });
-  protected readonly timings = signal<TimingRow[]>(parseLines(this.content.timingsText).map(p => ({ label: p[0] ?? '', time: p[1] ?? '' })));
+  protected readonly profile = signal<TempleProfile>({ ...this.content.temple() });
+  protected readonly timings = signal<TimingRow[]>(this.stored());
+  private readonly saved = signal(this.snapshot());
+  protected readonly dirty = computed(() => this.snapshot() !== this.saved());
   protected val = (e: Event) => (e.target as HTMLInputElement).value;
 
-  protected addTiming(): void { this.timings.update(l => [...l, { label: '', time: '' }]); }
-  protected removeTiming(i: number): void { this.timings.update(l => l.filter((_, j) => j !== i)); }
-  protected setTiming(i: number, patch: Partial<TimingRow>): void { this.timings.update(l => l.map((x, j) => j === i ? { ...x, ...patch } : x)); }
+  protected set(key: keyof TempleProfile, e: Event): void { this.profile.update(p => ({ ...p, [key]: this.val(e) })); }
+  protected row(i: number, patch: Partial<TimingRow>): void { this.timings.update(l => l.map((x, j) => j === i ? { ...x, ...patch } : x)); }
+  protected addRow(): void { this.timings.update(l => [...l, { label: '', from: '', to: '' }]); }
+  protected removeRow(i: number): void { this.timings.update(l => l.filter((_, j) => j !== i)); }
+  protected backwards = (t: TimingRow) => t.text === undefined && !!t.from && !!t.to && t.to <= t.from;
 
-  protected saveProfile(): void {
-    if (this.profile.invalid) { this.profile.markAllAsTouched(); return; }
-    this.content.saveProfile(this.profile.getRawValue());
-    this.toast.show('Profile saved');
+  protected discard(): void {
+    this.toast.ask('Discard all changes that are not saved?', 'Discard', () => {
+      this.profile.set({ ...this.content.temple() });
+      this.timings.set(this.stored());
+    });
   }
-  protected saveTimings(): void {
-    this.content.saveTimings(this.timings().filter(t => t.label.trim() && t.time.trim()).map(t => `${t.label.trim()} | ${t.time.trim()}`).join('\n'));
-    this.toast.show('Timings saved');
+
+  protected save(): void {
+    const p = this.profile();
+    if (!p.nameEn.trim()) { this.toast.show('Enter the temple name in English'); return; }
+    // a row left completely empty is dropped; a half filled one must be finished
+    const rows = this.timings().filter(t => t.label.trim() || t.from || t.to || t.text?.trim());
+    const bad = rows.find(t => !t.label.trim() || (t.text === undefined ? !t.from || !t.to || this.backwards(t) : !t.text.trim()));
+    if (bad) { this.toast.show(`Check the timing${bad.label.trim() ? ' “' + bad.label.trim() + '”' : ''}: it needs a name, opening and closing time`); return; }
+    this.content.saveProfile(p);
+    this.content.saveTimings(rows.map(t => `${t.label.trim()} | ${t.text?.trim() ?? `${to12(t.from)} – ${to12(t.to)}`}`).join('\n'));
+    this.timings.set(this.stored());
+    this.saved.set(this.snapshot());
+    this.toast.show('Temple details saved');
   }
+
+  private stored(): TimingRow[] {
+    return parseLines(this.content.timingsText).map(([label = '', time = '']) => {
+      const m = RANGE.exec(time.trim());
+      return m ? { label, from: to24(m[1], m[2], m[3]), to: to24(m[4], m[5], m[6]) } : { label, from: '', to: '', text: time };
+    });
+  }
+  private snapshot(): string { return JSON.stringify([this.profile(), this.timings()]); }
 }

@@ -1,5 +1,5 @@
 import { createSiteContent } from './site-defaults';
-import { AppState, Donation, STORAGE_VERSION } from './models';
+import { AppState, Celebration, Donation, Family, STORAGE_VERSION, EVENT_FUND, POOJA_FUND } from './models';
 import { createCalendarEvents } from './sample-calendar';
 import { offsetIso } from './utils';
 
@@ -34,6 +34,21 @@ const dayScheduleText = (): string => Object.entries(FESTIVAL_DAY).flatMap(([mon
     .map(r => [month, 'Day ' + r[0], r[1], r[2]].join(' | '));
 }).join('\n');
 
+/** Demo wishes dated around today so the public section always has something to show. */
+export const sampleCelebrations = (): Record<string, Celebration[]> => {
+  const md = (n: number) => offsetIso(n).slice(5);
+  return {
+    m11: [{ who: 'Maheswari Ammal', kind: 'Birthday', md: md(0), phone: '9363117418' }],
+    m12: [{ who: 'Sanjay & Family', kind: 'Wedding Anniversary', md: md(2) }],
+    m13: [{ who: 'Sivan Raju', kind: 'Birthday', md: md(5) }],
+    m14: [{ who: 'Mutami & Arasan', kind: 'Wedding Anniversary', md: md(9) }],
+    m17: [{ who: 'Vassu Supramaniam', kind: 'Birthday', md: md(14) }],
+    m19: [{ who: 'Ramani & Magalingam', kind: 'Wedding Anniversary', md: md(21) }],
+  };
+};
+
+const attachCelebrations = (list: Family[]): Family[] => { const c = sampleCelebrations(); return list.map(f => c[f.id] ? { ...f, celebrations: c[f.id] } : f); };
+
 export const createSampleState = (): AppState => ({
   version: STORAGE_VERSION,
   sequence: { id: 100, receipt: 12 },
@@ -41,7 +56,7 @@ export const createSampleState = (): AppState => ({
     nameTa: 'ஸ்ரீ ராஜ் மீனாம்பிகை உடனுறை ஸ்ரீ ராஜ் லிங்கேஸ்வரர் ஆலயம்',
     nameEn: 'Sri Raj Meenambigai Udanurai Sri Raj Lingeshwarar Aalayam',
     location: 'Alanganallur, Madurai District, Tamil Nadu',
-    phone: '+91 90000 00000',
+    phone: '+91 99424 21611',
     email: 'info@example.org',
     shortTa: 'ஸ்ரீ ராஜ் லிங்கேஸ்வரர் ஆலயம்',
     shortEn: 'Sri Raj Lingeshwarar Aalayam',
@@ -49,8 +64,8 @@ export const createSampleState = (): AppState => ({
   },
   site: createSiteContent(),
   hero: [
-    { titleTa: 'தினசரி பூஜைகள்', titleEn: 'Temple Name · Daily Poojas', image: 'images/hero-1.jpg',
-      text: 'Join the daily poojas of Sri Raj Lingeshwarar Aalayam, Alanganallur.' },
+    { titleTa: 'ஸ்ரீ ராஜ் மீனாம்பிகை உடனுறை ஸ்ரீ ராஜ் லிங்கேஸ்வரர் ஆலயம்', titleEn: 'Sri Raj Meenambigai Udanurai Sri Raj Lingeshwarar Aalayam', image: 'images/hero-1.jpg',
+      text: 'Join the daily poojas of the temple at Alanganallur, Madurai.' },
     { titleTa: 'திருவிழாக்கள்', titleEn: 'Festivals & Abhishekam', image: 'images/hero-2.jpg',
       text: 'Celebrate Maha Shivaratri, Pradosham and Karthigai Deepam with the whole community.' },
     { titleTa: 'அன்னதானம்', titleEn: 'Karthigai Deepam & Seva', image: 'images/hero-3.jpg',
@@ -75,49 +90,79 @@ export const createSampleState = (): AppState => ({
   ].join('\n'),
   dayScheduleText: dayScheduleText(),
   events: [
-    ...createCalendarEvents(new Date(), ['m1', 'm2#1', 'm3', 'm1#2', 'm4', 'm5', 'm3#1', 'm6', 'm7', 'm2']),
+    {
+      id: 'c-pradosham-annadhanam', title: 'Pradosham Annadhanam', titleTa: 'பிரதோஷ அன்னதானம்', date: '2026-12-18', type: 'Annadhanam', status: 'Published',
+      time: '6:00 PM', description: 'Starts 6:00 PM. Annadhanam on the day of Pradosham.', special: true, sponsorIds: ['m37'],
+    },
+    {
+      id: 'c-pitru-tarpanam', title: 'Pitru Tarpanam (Amavasai)', titleTa: 'பித்ரு தர்ப்பணம் (அமாவாசை)', date: '2027-01-17', type: 'Festival Pooja', status: 'Published',
+      time: '8:00 AM – 12:00 PM', special: true,
+      description: 'Aadi Punya Amavasai Pitru Tarpanam, Sunday 17 Jan 2027, 8:00 AM – 12:00 PM. Also offered on Puratasi and Thai Amavasai. All pooja items are available at the temple. Contact: Sri Sri K. Rajsamy – 99424 21611, 80727 24070. Landmarks: Ayyappan Kovil, Alanganallur bus stop, Mettupatti Road.',
+    },
+    ...createCalendarEvents(new Date(), ['m10', 'm11', 'm12', 'm13', 'm13#1', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm19#1', 'm20', 'm21', 'm22', 'm22#1', 'm23', 'm24', 'm25', 'm25#1', 'm26', 'm27', 'm28', 'm28#1', 'm29', 'm30', 'm31', 'm31#1', 'm32', 'm33', 'm34', 'm34#1', 'm35', 'm36']),
   ],
   funds: [
-    { id: 'f1', tiers: ['Major Donor', 'Regular Donor', 'Well-wisher'], nameEn: 'Annadhanam', nameTa: 'அன்னதானம்', goal: 200000, opening: 15000, transfersIn: 0, transfersOut: 0, image: 'images/fund-annadhanam.jpg', description: 'Feed devotees every month at the temple.' },
-    { id: 'f2', tiers: ['Major Donor'], nameEn: 'Renovation', nameTa: 'திருப்பணி', goal: 500000, opening: 50000, transfersIn: 0, transfersOut: 0, image: 'images/fund-renovation.jpg', description: 'Repair and renovation of the temple structure.' },
-    { id: 'f4', tiers: ['Regular Donor', 'Well-wisher'], nameEn: 'General', nameTa: 'பொது நிதி', goal: 100000, opening: 10000, transfersIn: 0, transfersOut: 0, image: 'images/fund-general.jpg', description: 'Daily upkeep, oil, flowers and lighting.' },
+    { id: 'f1', nameEn: 'Annadhanam', nameTa: 'அன்னதானம்', goal: 200000, opening: 15000, transfersIn: 0, transfersOut: 0, image: 'images/fund-annadhanam.jpg', description: 'Feed devotees every month at the temple.' },
+    { id: 'f2', nameEn: 'Renovation', nameTa: 'திருப்பணி', goal: 500000, opening: 50000, transfersIn: 0, transfersOut: 0, image: 'images/fund-renovation.jpg', description: 'Repair and renovation of the temple structure.' },
+    { id: 'f4', nameEn: 'General', nameTa: 'பொது நிதி', goal: 100000, opening: 10000, transfersIn: 0, transfersOut: 0, image: 'images/fund-general.jpg', description: 'Daily upkeep, oil, flowers and lighting.' },
+    { ...POOJA_FUND },
+    { ...EVENT_FUND }
   ],
   donations: [
-    seedDonation(1, 40, 'f1', 'Murugesan Family', 100000, 'UPI'),
-    seedDonation(2, 25, 'f1', 'Subramanian Family', 50000, 'UPI'),
-    seedDonation(3, 10, 'f1', 'Annamalai Family', 10000, 'Cash'),
-    seedDonation(4, 35, 'f2', 'Selvaraj Family', 250000, 'UPI'),
-    seedDonation(5, 20, 'f2', 'Murugesan Family', 100000, 'UPI'),
-    seedDonation(6, 3, 'f4', 'Karuppiah Family', 30000, 'Cash'),
-    seedDonation(7, 30, 'f4', 'Meenakshi Sundaram', 75000, 'UPI'),
-    seedDonation(8, 8, 'f4', 'Velusamy Family', 35000, 'UPI'),
-    seedDonation(9, 15, 'f4', 'Lakshmi Narayanan', 50000, 'Cash'),
-    seedDonation(10, 2, 'f4', 'Chellappa Family', 11000, 'UPI'),
-    seedDonation(11, 0, 'f4', 'Muthuraman Family', 1000, 'Cash'),
-    { id: 'd12', date: offsetIso(0), fundId: 'f4', donorName: 'Kannan Ramanathan', family: '', mobile: '9000000012', amount: 501, method: 'UPI', status: 'Pending', reference: 'DEMO-SEED-12', receiptNo: '', source: 'manual' },
-    { id: 'd13', date: offsetIso(-1), fundId: 'f1', donorName: 'Saraswathi Kumar', family: '', mobile: '9000000013', amount: 2001, method: 'UPI', status: 'Pending', reference: 'DEMO-SEED-13', receiptNo: '', source: 'manual' },
+    seedDonation(1, 40, 'f1', 'Sanjay Nadar Family', 100000, 'UPI'),
+    seedDonation(2, 25, 'f1', 'Sivan Raju Parameswaran Family', 50000, 'UPI'),
+    seedDonation(3, 10, 'f1', 'Mutami Arasan Govindasamy Family', 10000, 'Cash'),
+    seedDonation(4, 35, 'f2', 'Vassu Supramaniam Family', 250000, 'UPI'),
+    seedDonation(5, 20, 'f2', 'Chinnaiya Raman Family', 100000, 'UPI'),
+    seedDonation(6, 3, 'f4', 'Ramani Magalingam Family', 30000, 'Cash'),
+    seedDonation(7, 30, 'f4', 'Saravanan Balasubramaniam Family', 75000, 'UPI'),
+    seedDonation(8, 8, 'f4', 'Sivan Raman Family', 35000, 'UPI'),
+    seedDonation(9, 15, 'f4', 'Kaliappan Suppiah Family', 50000, 'Cash'),
+    seedDonation(10, 2, 'f4', 'Sanjay Nadar Family', 11000, 'UPI'),
+    seedDonation(11, 0, 'f4', 'Sivan Raju Parameswaran Family', 1000, 'Cash'),
   ],
+  salaryChoicesAdded: true,
+  maheswariNumberAdded: true,
+  expenseCategories: ['Iyer salary', 'Pooja materials', 'Annadhanam groceries', 'Repair work', 'Electricity & water', 'Flowers & decoration'],
   expenses: [
-    { id: 'x1', date: offsetIso(-6), category: 'Pooja materials', amount: 4500, fundId: 'f4', vendor: 'Sri Murugan Stores', billRef: 'B-101', status: 'Approved', createdBy: 'admin' },
-    { id: 'x2', date: offsetIso(-2), category: 'Annadhanam groceries', amount: 12000, fundId: 'f1', vendor: 'Annapoorani Provisions', billRef: 'B-102', status: 'Pending', createdBy: 'admin' },
-    { id: 'x3', date: offsetIso(-1), category: 'Repair work', amount: 30000, fundId: 'f2', vendor: 'Madurai Builders', billRef: 'B-103', status: 'Pending', createdBy: 'admin' },
+    { id: 'x1', date: offsetIso(-6), category: 'Pooja materials', amount: 4500, fundId: 'f4', status: 'Approved', createdBy: 'admin' },
+    { id: 'x2', date: offsetIso(-2), category: 'Annadhanam groceries', amount: 12000, fundId: 'f1', status: 'Pending', createdBy: 'admin' },
+    { id: 'x3', date: offsetIso(-1), category: 'Repair work', amount: 30000, fundId: 'f2', status: 'Pending', createdBy: 'admin' },
   ],
-  families: [
-    { id: 'm1', name: 'Murugesan Family', photo: 'images/pooja-1.jpg', kind: 'Family', member: 'Murugesan M', tier: 'Major Donor', year: 2026, consent: true, place: 'Alanganallur', people: [{ name: 'Murugesan M', photo: 'images/pooja-2.jpg' }, { name: 'Valliammai M', photo: 'images/pooja-3.jpg' }, { name: 'Karthik M', photo: 'images/pooja-4.jpg' }], dedication: 'Offered in memory of our elders.', fundId: 'f2' },
-    { id: 'm2', name: 'Selvaraj Family', photo: 'images/gallery-1.jpg', kind: 'Family', member: 'Selvaraj S', tier: 'Major Donor', year: 2026, consent: true, place: 'Madurai', people: [{ name: 'Selvaraj S', photo: 'images/pooja-5.jpg' }, { name: 'Tamilselvi S', photo: 'images/pooja-6.jpg' }], dedication: 'With gratitude for the blessings of the Lord.', fundId: 'f2' },
-    { id: 'm3', name: 'Subramanian Family', photo: 'images/pooja-6.jpg', kind: 'Family', member: 'Subramanian S', tier: 'Regular Donor', year: 2026, consent: true, place: 'Vadipatti', people: [{ name: 'Subramanian S', photo: 'images/gallery-1.jpg' }, { name: 'Revathi S', photo: 'images/gallery-3.jpg' }, { name: 'Arun S', photo: 'images/hero-3.jpg' }, { name: 'Divya S', photo: 'images/pooja-1.jpg' }], dedication: 'For the annadhanam seva.', fundId: 'f1' },
-    { id: 'm4', name: 'Pandian Family', photo: 'images/hero-3.jpg', kind: 'Family', member: 'Pandian P', tier: 'Regular Donor', year: 2026, consent: true, place: 'Sholavandan', people: [{ name: 'Pandian P', photo: 'images/pooja-2.jpg' }, { name: 'Sudha P', photo: 'images/pooja-3.jpg' }], dedication: 'May the temple always shine.', fundId: 'f4' },
-    { id: 'm5', name: 'Meenakshi Sundaram', photo: 'images/pooja-3.jpg', kind: 'Individual', member: 'Meenakshi Sundaram', tier: 'Regular Donor', year: 2025, consent: true, place: 'Alanganallur', people: [], dedication: 'For the daily upkeep of the temple.', fundId: 'f4' },
-    { id: 'm6', name: 'Annamalai Family', photo: 'images/pooja-2.jpg', kind: 'Family', member: 'Annamalai A', tier: 'Well-wisher', year: 2026, consent: true, place: 'Madurai', people: [{ name: 'Annamalai A', photo: 'images/pooja-4.jpg' }, { name: 'Parvathi A', photo: 'images/pooja-5.jpg' }], dedication: 'A humble offering.', fundId: 'f1' },
-    { id: 'm7', name: 'Lakshmi Narayanan', photo: 'images/gallery-3.jpg', kind: 'Individual', member: 'Lakshmi Narayanan', tier: 'Well-wisher', year: 2025, consent: true, place: 'Melur', people: [], dedication: 'For daily pooja expenses.', fundId: 'f4' },
-    { id: 'm8', name: 'Karuppiah Family', photo: 'images/pooja-4.jpg', kind: 'Family', member: 'Karuppiah K', tier: 'Regular Donor', year: 2026, consent: false, place: 'Madurai', people: [{ name: 'Karuppiah K', photo: 'images/pooja-6.jpg' }, { name: 'Gomathi K', photo: 'images/gallery-1.jpg' }], dedication: '', fundId: '' },
-    { id: 'm9', name: 'Velusamy Family', photo: 'images/pooja-5.jpg', kind: 'Family', member: 'Velusamy V', tier: 'Well-wisher', year: 2026, consent: false, place: 'Usilampatti', people: [{ name: 'Velusamy V', photo: 'images/gallery-3.jpg' }], dedication: '', fundId: '' },
-  ],
+  families: attachCelebrations([
+    { id: 'm10', name: 'Bathra Kaliamman Sri Sanggili Karuppar Swami', photo: 'images/pooja-2.jpg', kind: 'Individual', member: 'Bathra Kaliamman Sri Sanggili Karuppar Swami', year: 2026, consent: true, place: 'Batu Pahat, Johor', people: [], dedication: 'பத்திரகாளியம்மன் - ஸ்ரீ சங்கிலி கருப்பர் சுவாமி', fundId: 'f4' },
+    { id: 'm11', mobile: '9363117418', name: 'Teacher Maheswari Ammal Family', photo: 'images/pooja-3.jpg', kind: 'Family', member: 'Maheswari Ammal', year: 2026, consent: true, place: 'Malaysia - Kluang', people: [], dedication: 'ஆசிரியர் ஆசீர்வாதம் - ஆசிரியர் மகேஸ்வரி அம்மாள் குடும்பம்', fundId: 'f4' },
+    { id: 'm12', name: 'Sanjay Nadar Family', photo: 'images/pooja-6.jpg', kind: 'Family', member: 'Sanjay Nadar', year: 2026, consent: true, place: 'Malaysia', people: [{ name: 'Sanjay Nadar', photo: 'images/pooja-4.jpg' }, { name: 'Suresh Soundra Pandian', photo: 'images/pooja-5.jpg' }], dedication: 'சஞ்சய் நாடார் - சுரேஷ் சௌந்தரபாண்டியன்', fundId: 'f4' },
+    { id: 'm13', name: 'Sivan Raju Parameswaran Family', photo: 'images/gallery-3.jpg', kind: 'Family', member: 'Sivan Raju Parameswaran', year: 2026, consent: true, place: 'Kluang', people: [{ name: 'Sivan Raju Parameswaran', photo: 'images/gallery-1.jpg' }, { name: 'Pachiappan Sangari', photo: 'images/gallery-2.jpg' }], dedication: 'சிவன்ராஜ் பரமேஸ்வரன் - பச்சையப்பன் சங்கரி', fundId: 'f4' },
+    { id: 'm14', name: 'Mutami Arasan Govindasamy Family', photo: 'images/hero-3.jpg', kind: 'Family', member: 'Mutami Arasan Govindasamy', year: 2026, consent: true, place: 'KL', people: [{ name: 'Mutami Arasan Govindasamy', photo: 'images/hero-1.jpg' }, { name: 'Lechumi Sinnappan Govindasamy Appoo', photo: 'images/hero-2.jpg' }], dedication: 'முத்தமிழ் அரசன் கோவிந்தசாமி - லெட்சுமி சின்னப்பன் கோவிந்தசாமி', fundId: 'f4' },
+    { id: 'm15', name: 'Lechumi Sinnappan Govindasamy Appoo', photo: 'images/pooja-1.jpg', kind: 'Individual', member: 'Lechumi Sinnappan Govindasamy Appoo', year: 2026, consent: true, place: 'KL', people: [], dedication: 'லெட்சுமி சின்னப்பன் - கோவிந்தசாமி', fundId: 'f4' },
+    { id: 'm16', name: 'Mithran', photo: 'images/pooja-2.jpg', kind: 'Individual', member: 'Mithran', year: 2026, consent: true, place: 'Kluang', people: [], dedication: 'மித்ரன்', fundId: 'f4' },
+    { id: 'm17', name: 'Vassu Supramaniam Family', photo: 'images/pooja-5.jpg', kind: 'Family', member: 'Vassu Supramaniam', year: 2026, consent: true, place: 'Sri Lalang, Kluang', people: [{ name: 'Vassu Supramaniam', photo: 'images/pooja-3.jpg' }, { name: 'Lisa ST Matthew', photo: 'images/pooja-4.jpg' }], dedication: 'வாசு சுப்பிரமணியம் - லிசா ST மேத்திவ்', fundId: 'f4' },
+    { id: 'm18', name: 'Chinnaiya Raman Family', photo: 'images/gallery-2.jpg', kind: 'Family', member: 'Chinnaiya Raman', year: 2026, consent: true, place: 'Taman Desa, Kluang', people: [{ name: 'Chinnaiya Raman', photo: 'images/pooja-6.jpg' }, { name: 'Dhanalakshmi Muthu', photo: 'images/gallery-1.jpg' }], dedication: 'சின்னையா ராமன் - தனலெட்சுமி முத்து', fundId: 'f4' },
+    { id: 'm19', name: 'Ramani Magalingam Family', photo: 'images/hero-2.jpg', kind: 'Family', member: 'Ramani Magalingam', year: 2026, consent: true, place: 'Puchong, Malaysia', people: [{ name: 'Ramani Magalingam', photo: 'images/gallery-3.jpg' }, { name: 'Nantini Moorthy', photo: 'images/hero-1.jpg' }], dedication: 'ரமணி மகாலிங்கம், நந்தினி மூர்த்தி', fundId: 'f4' },
+    { id: 'm20', name: 'Saravanan Balasubramaniam Family', photo: 'images/pooja-2.jpg', kind: 'Family', member: 'Saravanan Balasubramaniam', year: 2026, consent: true, place: 'Banting, Selangor', people: [{ name: 'Saravanan Balasubramaniam', photo: 'images/hero-3.jpg' }, { name: 'Sathiavani Shanmugam', photo: 'images/pooja-1.jpg' }], dedication: 'சரவணன் பாலசுப்பிரமணியம் - சத்தியவாணி சண்முகம்', fundId: 'f4' },
+    { id: 'm21', name: 'Sivan Raman Family', photo: 'images/pooja-5.jpg', kind: 'Family', member: 'Sivan Raman', year: 2026, consent: true, place: 'Rengam, Johor', people: [{ name: 'Sivan Raman', photo: 'images/pooja-3.jpg' }, { name: 'Rajeswary Pandian', photo: 'images/pooja-4.jpg' }], dedication: 'சிவன் ராமன் - ராஜேஸ்வரி பாண்டியன்', fundId: 'f4' },
+    { id: 'm22', name: 'Kaliappan Suppiah Family', photo: 'images/gallery-2.jpg', kind: 'Family', member: 'Kaliappan Suppiah', year: 2026, consent: true, place: 'Paloh, Kluang', people: [{ name: 'Kaliappan Suppiah', photo: 'images/pooja-6.jpg' }, { name: 'Sagunthala Arumugam', photo: 'images/gallery-1.jpg' }], dedication: 'காளியப்பன் சுப்பையா - சகுந்தலா ஆறுமுகம்', fundId: 'f4' },
+    { id: 'm23', name: 'Maran Muniyandi Family', photo: 'images/hero-2.jpg', kind: 'Family', member: 'Maran Muniyandi', year: 2026, consent: true, place: 'Jalan Angerimelan, Taman Kluang', people: [{ name: 'Maran Muniyandi', photo: 'images/gallery-3.jpg' }, { name: 'Nirmala Govindhan', photo: 'images/hero-1.jpg' }], dedication: 'மாறன் முனியாண்டி - நிர்மலா கோவிந்தன்', fundId: 'f4' },
+    { id: 'm24', name: 'Sasidharan Chandran Family', photo: 'images/pooja-2.jpg', kind: 'Family', member: 'Sasidharan Chandran', year: 2026, consent: true, place: 'Taman Desa, Kluang', people: [{ name: 'Sasidharan Chandran', photo: 'images/hero-3.jpg' }, { name: 'Gayathri Chinnaya', photo: 'images/pooja-1.jpg' }], dedication: 'காயத்ரி சின்னையா - சசிதரன் சந்திரன்', fundId: 'f4' },
+    { id: 'm25', name: 'Mohan Siva Family', photo: 'images/pooja-5.jpg', kind: 'Family', member: 'Mohan Siva', year: 2026, consent: true, place: 'Kota Tinggi, Johor', people: [{ name: 'Mohan Siva', photo: 'images/pooja-3.jpg' }, { name: 'Sri Vidhaya Haridas', photo: 'images/pooja-4.jpg' }], dedication: 'மோகன் சிவா - ஸ்ரீ வித்யா ஹரிதாஸ்', fundId: 'f4' },
+    { id: 'm26', name: 'Muthukrishnan Durairasu Family', photo: 'images/gallery-2.jpg', kind: 'Family', member: 'Muthukrishnan Durairasu', year: 2026, consent: true, place: 'Seremban', people: [{ name: 'Muthukrishnan Durairasu', photo: 'images/pooja-6.jpg' }, { name: 'Kalpanah Letchumy Kurusamy', photo: 'images/gallery-1.jpg' }], dedication: 'முத்துகிருஷ்ணன் துரைராசு - கல்பனா லெட்சுமிகுருசாமி', fundId: 'f4' },
+    { id: 'm27', name: 'Nadaraja Sadayin Family', photo: 'images/hero-2.jpg', kind: 'Family', member: 'Nadaraja Sadayin', year: 2026, consent: true, place: 'Kluang', people: [{ name: 'Nadaraja Sadayin', photo: 'images/gallery-3.jpg' }, { name: 'Thanalekshimi Ramiah', photo: 'images/hero-1.jpg' }], dedication: 'நடராஜன் சடையன் - தனலெட்சுமி ரமேஷ்', fundId: 'f4' },
+    { id: 'm28', name: 'Sandrasakaran Munian Family', photo: 'images/pooja-2.jpg', kind: 'Family', member: 'Sandrasakaran Munian', year: 2026, consent: true, place: 'Taman Bukit Kuda, Klang, Selangor', people: [{ name: 'Sandrasakaran Munian', photo: 'images/hero-3.jpg' }, { name: 'Neelahambhai Vellu Pillai', photo: 'images/pooja-1.jpg' }], dedication: 'சந்திரசேகரன் முனியன் - நீலம்பிகை வேலுப்பிள்ளை', fundId: 'f4' },
+    { id: 'm29', name: 'Sooria Narayanan Krishnan Naidu Family', photo: 'images/pooja-5.jpg', kind: 'Family', member: 'Sooria Narayanan Krishnan Naidu', year: 2026, consent: true, place: 'Bandar Putra, Kulai, Johor', people: [{ name: 'Sooria Narayanan Krishnan Naidu', photo: 'images/pooja-3.jpg' }, { name: 'Vally Nadaraja', photo: 'images/pooja-4.jpg' }], dedication: 'சூர்யா நாராயணன் கிருஷ்ணன் நாயுடு, வள்ளி நடராஜன்', fundId: 'f4' },
+    { id: 'm30', name: 'A. Pachiappan Arimuthu Family', photo: 'images/gallery-2.jpg', kind: 'Family', member: 'A. Pachiappan Arimuthu', year: 2026, consent: true, place: 'Taman Puteri, Kluang, Johor', people: [{ name: 'A. Pachiappan Arimuthu', photo: 'images/pooja-6.jpg' }, { name: 'Anakeli Kannoo', photo: 'images/gallery-1.jpg' }], dedication: 'பச்சையப்பன் அரிமுத்து - அன்னக்கிளி கண்ணு', fundId: 'f4' },
+    { id: 'm31', name: 'Kalidass Segamani Family', photo: 'images/hero-2.jpg', kind: 'Family', member: 'Kalidass Segamani', year: 2026, consent: true, place: 'Taman Suria, Kluang', people: [{ name: 'Kalidass Segamani', photo: 'images/gallery-3.jpg' }, { name: 'Rajaespri Munaindy', photo: 'images/hero-1.jpg' }], dedication: 'காளிதாஸ் சீகாமணி - ராஜேஸ்வரி முனியாண்டி', fundId: 'f4' },
+    { id: 'm32', name: 'Mugunthan Subramaniam Family', photo: 'images/pooja-2.jpg', kind: 'Family', member: 'Mugunthan Subramaniam', year: 2026, consent: true, place: 'Sri Kluang, Kluang', people: [{ name: 'Mugunthan Subramaniam', photo: 'images/hero-3.jpg' }, { name: 'Mahalachumy Arumugam', photo: 'images/pooja-1.jpg' }], dedication: 'முகுந்தன் சுப்பிரமணியம் - மகாலெட்சுமி ஆறுமுகம்', fundId: 'f4' },
+    { id: 'm33', name: 'Rakesh Vasudevan Family', photo: 'images/pooja-5.jpg', kind: 'Family', member: 'Rakesh Vasudevan', year: 2026, consent: true, place: 'Kuala Lumpur, Malaysia', people: [{ name: 'Rakesh Vasudevan', photo: 'images/pooja-3.jpg' }, { name: 'Kavitha Sinnapan', photo: 'images/pooja-4.jpg' }], dedication: 'ராகேஷ் வாசுதேவன் - கவிதா சின்னபன்', fundId: 'f4' },
+    { id: 'm34', name: 'Saravanan Muniandy Family', photo: 'images/gallery-2.jpg', kind: 'Family', member: 'Saravanan Muniandy', year: 2026, consent: true, place: 'Semenyih, Selangor', people: [{ name: 'Saravanan Muniandy', photo: 'images/pooja-6.jpg' }, { name: 'Saraswati MK Raman', photo: 'images/gallery-1.jpg' }], fundId: 'f4' },
+    { id: 'm35', name: 'Saravanan Nadaraja Family', photo: 'images/hero-2.jpg', kind: 'Family', member: 'Saravanan Nadaraja', year: 2026, consent: true, place: 'Johor, Malaysia', people: [{ name: 'Saravanan Nadaraja', photo: 'images/gallery-3.jpg' }, { name: 'Manoranjennie Sandiran', photo: 'images/hero-1.jpg' }], dedication: 'சரவணன் நடராஜன் - மனோரஞ்சினி சந்திரன்', fundId: 'f4' },
+    { id: 'm36', name: 'Ashok Kumar Family', photo: 'images/pooja-2.jpg', kind: 'Family', member: 'Ashok Kumar', year: 2026, consent: true, place: 'Tamil Nadu, Malaysia', people: [{ name: 'Ashok Kumar', photo: 'images/hero-3.jpg' }, { name: 'Seri Vishnu Shankar', photo: 'images/pooja-1.jpg' }], dedication: 'அசோக் குமார், ஸ்ரீ விஷ்ணு சங்கர்', fundId: 'f4' },
+    { id: 'm37', name: 'Haridass Chinnasamy Family', photo: 'images/pooja-5.jpg', kind: 'Family', member: 'Haridass Chinnasamy', year: 2026, consent: true, place: 'Kota Tinggi, Johor, Malaysia', people: [{ name: 'Haridass Chinnasamy', photo: 'images/pooja-3.jpg' }, { name: 'Anbarasi Krishnan', photo: 'images/pooja-4.jpg' }], dedication: 'ஹரிதாஸ் சின்னச்சாமி / அன்பரசி கிருஷ்ணன்', fundId: 'f1' },
+  ]),
   trustees: [
-    { id: 't1', name: 'R. Chidambaram', photo: 'images/temple-front.jpg', designation: 'Founder President · நிறுவனத் தலைவர்', year: 2024, bio: 'Founded the temple trust and leads the board.', status: 'Approved' },
-    { id: 't2', name: 'K. Vijayalakshmi', photo: 'images/hero-1.jpg', designation: 'Secretary · செயலாளர்', year: 2024, bio: 'Manages events and records.', status: 'Approved' },
-    { id: 't3', name: 'S. Palaniappan', photo: 'images/hero-2.jpg', designation: 'Treasurer · பொருளாளர்', year: 2025, bio: 'Oversees funds and expenses.', status: 'Approved' },
-    { id: 't4', name: 'M. Rajendran', photo: 'images/gallery-2.jpg', designation: 'Trustee · அறங்காவலர்', year: 2025, bio: 'Awaiting approval.', status: 'Pending' },
+    { id: 't1', name: 'ஸ்ரீஸ்ரீ. கி. ராஜ்சாமி', photo: 'images/founder.png', designation: 'Founder President · நிறுவனத் தலைவர்', year: 2024, bio: 'ஸ்ரீஸ்ரீ.கி.ராஜ்சாமி — founder president of the temple trust. Leads the daily poojas, festivals and annadhanam. Contact: 99424 21611, 80727 24070.', status: 'Approved' },
+    { id: 't2', name: 'திரு. சதீஷ் குமார்', photo: 'images/hero-1.jpg', designation: 'Secretary · செயலாளர்', year: 2024, bio: 'Manages events and records.', status: 'Approved' },
+    { id: 't3', name: 'திருமதி. மஞ்சுளா சதீஷ் குமார்', photo: 'images/hero-2.jpg', designation: 'Treasurer · பொருளாளர்', year: 2025, bio: 'Oversees funds and expenses.', status: 'Approved' },
   ],
   gallery: [
     { id: 'g1', title: 'Morning Kalasanthi Pooja', category: 'Daily Pooja', image: 'images/pooja-1.jpg' },

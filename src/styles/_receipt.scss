@@ -1,0 +1,63 @@
+/* themed temple receipt, on screen and in the downloaded PDF */
+.rc { box-sizing: border-box; display: flex; flex-direction: column; max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid #e4d7cf; border-top: 8px solid var(--maroon); color: var(--ink); text-align: left; line-height: 1.55;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  * { box-sizing: border-box; }
+  .rc-frame { flex: 1; display: flex; flex-direction: column; }
+  header { margin: 0; padding: 16px 36px 20px; background: #fff; color: var(--ink); border: 0; border-bottom: 2px solid var(--gold);
+    p { margin: 0; }
+    .rc-invoke { margin-bottom: 12px; text-align: center; font-size: .8rem; font-weight: 600; color: #9a5b0a; }
+    .rc-brand { display: flex; align-items: center; gap: 18px; > div { min-width: 0; } }
+    .rc-om { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--maroon); font-size: 2rem; line-height: 1; color: var(--gold); }
+    h2 { margin: 0 0 4px; font-size: 1.15rem; line-height: 1.55; color: var(--maroon); }
+    .rc-addr { font-size: .78rem; color: var(--muted); } }
+  .rc-body { flex: 1; padding: 24px 36px; }
+  .rc-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 14px;
+    h3 { margin: 0; font-size: 1.35rem; color: var(--maroon); }
+    dl { display: grid; grid-template-columns: auto auto; gap: 2px 18px; margin: 0; font-size: .84rem; }
+    dt { color: var(--muted); } dd { margin: 0; text-align: right; font-weight: 700; } }
+  .rc-from { margin: 22px 0 18px; padding: 14px 18px; border-left: 4px solid var(--gold); background: #faf6f2;
+    small { display: block; font-size: .76rem; color: var(--muted); }
+    b { display: block; font-size: 1.2rem; color: var(--ink); }
+    > span { font-size: .82rem; color: var(--muted); } }
+  table { width: 100%; min-width: 0; border-collapse: collapse; font-size: .9rem;
+    th, td { padding: 11px 12px; border-bottom: 1px solid #ece3dc; text-align: left; white-space: normal; }
+    th { border-bottom: 2px solid var(--maroon); background: none; color: var(--muted); font-size: .76rem; }
+    th:last-child, td:last-child { text-align: right; white-space: nowrap; }
+    tfoot td { border-bottom: 0; background: #faf6f2; font-weight: 700; }
+    tfoot td:last-child { font-size: 1.35rem; color: var(--maroon); } }
+  .rc-words { margin: 8px 0 0; text-align: right; font-size: .8rem; color: var(--muted); }
+  .rc-thanks { margin: 26px 0 0; padding: 14px 0; text-align: center; border-top: 1px solid #ece3dc; border-bottom: 1px solid #ece3dc;
+    p { margin: 0; font-size: .88rem; font-weight: 600; color: var(--maroon); } }
+  .rc-sign { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 30px;
+    .rc-bless { margin: 0; font-size: .95rem; font-weight: 700; color: #9a5b0a; }
+    > div { min-width: 220px; margin-left: auto; text-align: center; }
+    img { display: block; width: 150px; height: auto; margin: 0 auto 2px; mix-blend-mode: multiply; }
+    span { display: block; padding-top: 6px; border-top: 1px solid var(--ink); font-size: .76rem; color: var(--muted); }
+    i { font-style: normal; }
+    b { display: block; font-size: .84rem; color: var(--ink); } }
+  footer { margin: 0; padding: 14px 36px 18px; border-top: 2px solid var(--gold); background: #faf6f2; text-align: center;
+    h4 { margin: 0 0 10px; font-size: .8rem; color: var(--maroon); }
+    ul { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 10px 24px; margin: 0; padding: 0; list-style: none; }
+    b { display: block; font-size: .82rem; } small { display: block; font-size: .72rem; color: var(--muted); } }
+}
+/* off-screen A4-shaped copy used to make the PDF */
+.rc-export { position: fixed; left: -10000px; top: 0; width: 720px;
+  .rc { width: 720px; max-width: none; min-height: 1040px; margin: 0; } }
+
+// the receipt opened from a donor's link: a summary with the download beside the receipt
+.rcp { min-height: 100vh; min-height: 100dvh; padding: 24px 16px; background: radial-gradient(circle at 50% 0, #fdeccb, #faf5f0 55%);
+  .rcp-none { margin-top: 60px; text-align: center; line-height: 2; color: var(--muted); a { color: var(--maroon); font-weight: 600; } }
+  display: grid; place-items: center;
+  .rcp-side { width: min(100%, 400px); overflow: hidden; margin: 0; padding: 0 0 18px; border: 1px solid #ecd9b0; border-radius: 20px; background: #fff; box-shadow: 0 14px 40px rgba(110, 31, 43, .14); text-align: center;
+    header { margin: 0; padding: 20px 20px 16px; background: var(--maroon); border-bottom: 4px solid var(--gold); color: #fff;
+      .om { display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 8px; border: 2px solid var(--gold); border-radius: 50%; font-size: 1.6rem; line-height: 1; color: var(--gold); }
+      h1 { margin: 0; font-size: 1.6rem; font-weight: 700; color: #ffd98a; small { display: block; font-size: .84rem; font-weight: 500; color: #fff; } } }
+    .sum { display: grid; gap: 2px; margin: 0 20px; padding: 16px 0; border-bottom: 1px dashed #e3cf9f;
+      b { font-size: 2rem; line-height: 1.2; color: var(--maroon); } span { font-weight: 600; color: var(--ink); } small { font-size: .76rem; color: var(--muted); } }
+    button { display: flex; align-items: center; justify-content: center; gap: 12px; width: calc(100% - 40px); margin: 16px 20px 0; padding: 12px; border: 0; border-radius: 12px; background: var(--maroon); font: inherit; font-weight: 600; color: #fff; cursor: pointer;
+      > span { display: block; text-align: left; line-height: 1.35; } small { display: block; font-size: .76rem; font-weight: 400; color: #ffd98a; }
+      &:hover { filter: brightness(1.12); } &:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; } &:disabled { opacity: .6; cursor: progress; } }
+    .key { display: flex; gap: 10px; margin: 12px 20px 0; padding: 10px 12px; border-radius: 12px; background: #fdf1db; text-align: left; color: #7a5410;
+      svg { flex: none; margin-top: 2px; } p { margin: 0; font-size: .78rem; } .ta { display: block; margin-top: 4px; font-size: .74rem; } }
+    > a { display: inline-block; margin-top: 14px; font-size: .8rem; font-weight: 600; color: var(--maroon); text-decoration: none; &:hover { text-decoration: underline; } } }
+  @media (max-width: 560px) { padding: 10px; .rc .rc-body { padding: 16px 14px; } .rc header { padding-inline: 14px; } .rc table { font-size: .78rem; } } }

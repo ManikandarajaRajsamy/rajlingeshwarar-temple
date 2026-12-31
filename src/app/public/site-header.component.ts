@@ -22,10 +22,11 @@ import { SearchDialogComponent } from './dialogs';
           <span><b class="ta">{{ temple().shortTa || temple().nameTa }}</b><small>{{ temple().shortEn || temple().nameEn }}</small></span>
         </a>
         <div class="hright">
-          <a class="support" href="#/" (click)="go('help', $event)">
+          <a class="support" href="#/" (click)="go('contact', $event)">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
             <span><small>Get support</small><b>{{ temple().phone }}</b></span>
           </a>
+          <a class="btn btn-red btn-sm hdr-cta" href="#/" (click)="go('contact', $event)">Contact us</a>
           <button type="button" class="icon-btn" aria-label="Search" (click)="modal.open(search)">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
           </button>
@@ -43,8 +44,8 @@ export class SiteHeaderComponent {
   protected readonly scrolled = signal(false);
   protected readonly menuOpen = signal(false);
   protected readonly items = [
-    { id: 'home', label: 'Home' }, { id: 'about', label: 'Pages' }, { id: 'events', label: 'Events' },
-    { id: 'news', label: 'News' }, { id: 'puja', label: 'Puja' }, { id: 'donors', label: 'Donors' },
+    { id: 'home', label: 'Home' }, { id: 'about', label: 'About' }, { id: 'puja', label: 'Puja' }, { id: 'donors', label: 'Donors' },
+    { id: 'events', label: 'Events' }, { id: 'news', label: 'News' }, { id: 'contact', label: 'Contact' },
   ];
 
   @HostListener('window:scroll')

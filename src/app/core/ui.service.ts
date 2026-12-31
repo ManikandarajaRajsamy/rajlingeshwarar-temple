@@ -1,5 +1,5 @@
 import { Injectable, Type, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { NavigationStart, Router } from '@angular/router';
 
 export interface ModalConfig { component: Type<unknown>; inputs: Record<string, unknown>; wide: boolean; }
 
@@ -15,11 +15,26 @@ export class ModalService {
 @Injectable({ providedIn: 'root' })
 export class ToastService {
   readonly message = signal('');
+  /** A yes/no question waiting for an answer; used instead of the browser's own pop-up. */
+  readonly question = signal<{ text: string; yes: string; run: () => void } | null>(null);
   private timer?: ReturnType<typeof setTimeout>;
   show(message: string): void {
     this.message.set(message);
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.message.set(''), 3200);
+  }
+  ask(text: string, yes: string, run: () => void): void {
+    this.message.set('');
+    this.question.set({ text, yes, run });
+  }
+  answer(ok: boolean): void {
+    const q = this.question();
+    this.question.set(null);
+    if (ok) q?.run();
+  }
+  constructor() {
+    // a question belongs to the screen that asked it
+    inject(Router).events.subscribe(e => { if (e instanceof NavigationStart) this.question.set(null); });
   }
 }
 

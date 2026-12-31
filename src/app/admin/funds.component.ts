@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FinanceService } from '../core/finance.service';
-import { DONOR_TIERS, DonorTier, Fund } from '../core/models';
+import { Fund } from '../core/models';
 import { FieldComponent } from '../shared/field.component';
 import { InrPipe } from '../shared/format.pipes';
 
@@ -27,9 +27,6 @@ import { InrPipe } from '../shared/format.pipes';
             <app-field label="Transfers in" [control]="form.controls.transfersIn" [errors]="{ required: 'Required.' }"><input type="number" formControlName="transfersIn" /></app-field>
             <app-field label="Transfers out" [control]="form.controls.transfersOut" [errors]="{ required: 'Required.' }"><input type="number" formControlName="transfersOut" /></app-field>
           </div>
-          <div class="f"><label>Who can support this fund</label>
-            <div class="tierpick">@for (t of tiers; track t) { <label class="block-label"><input type="checkbox" [checked]="picked().includes(t)" (change)="pickTier(t, $any($event.target).checked)" /> {{ t }}</label> }</div>
-          </div>
           <div class="row-actions"><button class="btn btn-red btn-sm">Save</button><button type="button" class="btn btn-line btn-sm" (click)="editing.set(null)">Cancel</button></div>
         </form>
       </div>
@@ -37,19 +34,19 @@ import { InrPipe } from '../shared/format.pipes';
     <div class="panel">
       <div class="tools"><button type="button" class="btn btn-red btn-sm" (click)="edit(undefined)">+ Add fund</button></div>
       <div class="tw"><table>
-        <thead><tr><th>Fund</th><th>Opening</th><th>Collections</th><th>Transfers in</th><th>Approved expenses</th><th>Transfers out</th><th>Balance</th><th>Goal</th><th></th></tr></thead>
+        <thead><tr><th>Fund</th><th>Opening</th><th>Collections</th><th>Transfers in</th><th>Expenses</th><th>Transfers out</th><th>Balance</th><th>Goal</th><th>Still to collect</th><th></th></tr></thead>
         <tbody>
           @for (s of finance.fundSummaries(); track s.fund.id) {
             <tr>
               <td>{{ s.fund.nameEn }}<br><small class="ta">{{ s.fund.nameTa }}</small></td>
               <td class="num">{{ s.fund.opening | inr }}</td><td class="num">{{ s.collections | inr }}</td><td class="num">{{ s.fund.transfersIn | inr }}</td>
-              <td class="num">{{ s.approvedExpenses | inr }}</td><td class="num">{{ s.fund.transfersOut | inr }}</td><td class="num"><b>{{ s.balance | inr }}</b></td>
-              <td class="num">{{ s.fund.goal | inr }}</td><td><button type="button" class="btn btn-line btn-sm" (click)="edit(s.fund)">Edit</button></td>
+              <td class="num">{{ s.spent | inr }}</td><td class="num">{{ s.fund.transfersOut | inr }}</td><td class="num"><b>{{ s.balance | inr }}</b></td>
+              <td class="num">{{ s.fund.goal | inr }}</td><td class="num">{{ s.toCollect | inr }}</td><td><button type="button" class="btn btn-line btn-sm" (click)="edit(s.fund)">Edit</button></td>
             </tr>
           }
         </tbody>
       </table></div>
-      <p class="hint">Balance = opening + collections + transfers in − approved expenses − transfers out.</p>
+      <p class="hint">Balance = opening + collections + transfers in − expenses − transfers out.</p>
     </div>
     </div>`,
 })
@@ -66,19 +63,15 @@ export class FundsComponent {
     transfersIn: [0, Validators.required], transfersOut: [0, Validators.required],
   });
 
-  protected readonly tiers = DONOR_TIERS;
-  protected readonly picked = signal<DonorTier[]>([]);
-  protected pickTier(t: DonorTier, on: boolean): void { this.picked.update(l => on ? [...l, t] : l.filter(x => x !== t)); }
 
   protected edit(fund?: Fund): void {
-    this.picked.set(fund?.tiers ?? [...DONOR_TIERS]);
     this.form.reset(fund ?? { nameEn: '', nameTa: '', description: '', goal: 100000, opening: 0, transfersIn: 0, transfersOut: 0 });
     this.editing.set(fund ?? {});
   }
 
   protected save(): void {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
-    this.finance.saveFund({ ...this.form.getRawValue(), tiers: this.picked(), id: this.editingId() });
+    this.finance.saveFund({ ...this.form.getRawValue(), id: this.editingId() });
     this.editing.set(null);
   }
 }

@@ -1,4 +1,4 @@
-export const STORAGE_VERSION = 22;
+export const STORAGE_VERSION = 32;
 
 export type PoojaType = 'Daily Pooja' | 'Festival Pooja' | 'Abhishekam' | 'Annadhanam';
 export const POOJA_TYPES: readonly PoojaType[] = ['Daily Pooja', 'Festival Pooja', 'Abhishekam', 'Annadhanam'];
@@ -8,8 +8,6 @@ export type ExpenseStatus = 'Pending' | 'Approved' | 'Rejected';
 export type PublishStatus = 'Draft' | 'Published';
 export type ApprovalStatus = 'Pending' | 'Approved' | 'Rejected';
 export type PaymentMethod = 'Cash' | 'UPI';
-export type DonorTier = 'Major Donor' | 'Regular Donor' | 'Well-wisher';
-export const DONOR_TIERS: readonly DonorTier[] = ['Major Donor', 'Regular Donor', 'Well-wisher'];
 
 export interface TempleProfile {
   nameTa: string;
@@ -32,17 +30,19 @@ export interface SiteContent {
   about: SectionText & { checks: string[]; images: string[]; button: string };
   services: SectionText & { cards: ServiceCard[] };
   donors: SectionText;
+  wishes: SectionText;
   trustees: SectionText;
   events: SectionText;
   puja: SectionText;
   help: SectionText & { phoneNote: string; newsletterLabel: string };
   news: SectionText;
   calendar: { titleTa: string; title: string; dailyNote: string };
-  contact: { titleTa: string; title: string; button: string; festival: string; festivalWish: string; image: string };
+  contact: { titleTa: string; title: string; button: string; festival: string; festivalWish: string; image: string; /** Founder's WhatsApp number that receives the form messages (falls back to the temple phone). */ whatsapp?: string };
   footer: { copyright: string; socials: SocialLink[] };
+  rates: { titleTa: string; title: string; note: string; items: { nameTa: string; nameEn: string; price: number | null }[] };
 }
 
-export interface HeroSlide { titleTa: string; titleEn: string; text: string; image: string; }
+export interface HeroSlide { titleTa: string; titleEn: string; text: string; image: string; /** Which part of the picture shows: 0–100 across and down, and how far it is zoomed (1–2). */ x?: number; y?: number; zoom?: number; }
 
 export interface PoojaEvent {
   id: string;
@@ -68,7 +68,6 @@ export interface PoojaEvent {
 export interface Fund {
   id: string;
   /** Donor groups that can support this fund. */
-  tiers: DonorTier[];
   nameEn: string;
   nameTa: string;
   description: string;
@@ -91,7 +90,20 @@ export interface Donation {
   status: DonationStatus;
   reference: string;
   receiptNo: string;
-  source: 'web' | 'manual' | 'seed';
+  source: 'web' | 'manual' | 'seed' | 'pooja';
+  /** The name on an event payment was chosen (or confirmed), so it no longer follows the people selected. */
+  payerSet?: boolean;
+  /** Why a cancelled entry is no longer counted, the day that happened, and the receipt that took its place. */
+  voidKind?: 'Deleted' | 'Edited';
+  voidedOn?: string;
+  replacedBy?: string;
+  /** Carried only by a receipt opened from its link, where the temple's fund list may differ. */
+  fundName?: string;
+  /** Set on money given by an event sponsor. */
+  eventId?: string;
+  /** Set on pooja bookings. */
+  pooja?: string;
+  poojaDate?: string;
 }
 
 export interface Expense {
@@ -100,8 +112,12 @@ export interface Expense {
   category: string;
   amount: number;
   fundId: string;
-  vendor: string;
-  billRef: string;
+  /** No longer collected; kept so older records stay intact. */
+  vendor?: string;
+  billRef?: string;
+  /** Cash, UPI or Bank transfer. Missing on older records. */
+  method?: string;
+  note?: string;
   status: ExpenseStatus;
   createdBy: string;
 }
@@ -109,15 +125,30 @@ export interface Expense {
 export const DONOR_KINDS = ['Family', 'Individual'] as const;
 export type DonorKind = (typeof DONOR_KINDS)[number];
 
-export interface FamilyMember { name: string; relation?: string; photo?: string; }
+export const CELEBRATION_KINDS = ['Birthday', 'Wedding Anniversary'] as const;
+export type CelebrationKind = (typeof CELEBRATION_KINDS)[number];
+/** A birthday or wedding anniversary to wish a donor family. Only month and day are kept ("MM-DD"). */
+export interface Celebration { who: string; kind: CelebrationKind; md: string; /** Optional WhatsApp number of the person, so visitors can send wishes (only add with their consent). */ phone?: string; }
 
-export interface Family {
+export interface FamilyMember { name: string; relation?: string; photo?: string; mobile?: string; /** Only when it differs from the mobile. */ whatsapp?: string; rasi?: string; star?: string; birthDate?: string; weddingDate?: string; }
+
+export interface Family { /** Photo of the head of the family; `photo` is the family as a whole. */ headPhoto?: string;
   id: string;
   name: string;
   member: string;
-  tier: DonorTier;
   year: number;
   consent: boolean;
+  /** Contact number, filled into bookings. Never shown on the public site. */
+  mobile?: string;
+  /** WhatsApp number of the head, only when it differs from the mobile. */
+  whatsapp?: string;
+  /** Temple registration details (birthday / wedding day pooja card). Never shown on the public site. */
+  rasi?: string;
+  star?: string;
+  birthDate?: string;
+  weddingDate?: string;
+  address?: string;
+  registeredOn?: string;
   /** A donor can be a whole family or a single person; missing means Family. */
   kind?: DonorKind;
   /** Village / town shown on the donor card. */
@@ -127,6 +158,8 @@ export interface Family {
   people?: FamilyMember[];
   /** Short dedication or message shown on the donor card. */
   dedication?: string;
+  /** Birthdays and wedding anniversaries shown in the public Wishes section (only for listed donors). */
+  celebrations?: Celebration[];
   /** Fund the family supported (never an amount). */
   fundId?: string;
   /** Family photo as a small JPEG data URL, uploaded in the admin. */
@@ -152,6 +185,11 @@ export interface AppState {
   funds: Fund[];
   donations: Donation[];
   expenses: Expense[];
+  /** Choices offered on the expense form, managed by the admin. */
+  expenseCategories: string[];
+  /** Set once the Iyer salary choices have been added, so removing them later sticks. */
+  maheswariNumberAdded?: boolean;
+  salaryChoicesAdded?: boolean;
   families: Family[];
   trustees: Trustee[];
   gallery: GalleryItem[];
@@ -159,4 +197,25 @@ export interface AppState {
   enquiries: Enquiry[];
   newsletter: string[];
   audit: AuditEntry[];
+}
+
+/** Expense category for the priest's salary, paid from the General fund. */
+export const SALARY_CATEGORY = 'Iyer salary';
+
+/** Pooja booking money is kept in its own fund. */
+export const POOJA_FUND_ID = 'f-pooja';
+export const POOJA_FUND: Fund = { id: POOJA_FUND_ID, nameEn: 'Pooja bookings', nameTa: 'பூஜை முன்பதிவு', goal: 0, opening: 0, transfersIn: 0, transfersOut: 0, image: 'images/fund-general.jpg', description: 'Money received for booked poojas.' };
+export const EVENT_FUND_ID = 'f-event';
+export const EVENT_FUND: Fund = { id: EVENT_FUND_ID, nameEn: 'Event bookings', nameTa: 'நிகழ்ச்சி முன்பதிவு', goal: 0, opening: 0, transfersIn: 0, transfersOut: 0, image: 'images/fund-general.jpg', description: 'Money received for event bookings.' };
+
+export const RASIS = ['மேஷம்', 'ரிஷபம்', 'மிதுனம்', 'கடகம்', 'சிம்மம்', 'கன்னி', 'துலாம்', 'விருச்சிகம்', 'தனுசு', 'மகரம்', 'கும்பம்', 'மீனம்'];
+export const NAKSHATRAS = ['அஸ்வினி', 'பரணி', 'கார்த்திகை', 'ரோகிணி', 'மிருகசீரிடம்', 'திருவாதிரை', 'புனர்பூசம்', 'பூசம்', 'ஆயில்யம்', 'மகம்', 'பூரம்', 'உத்திரம்', 'அஸ்தம்', 'சித்திரை',
+  'சுவாதி', 'விசாகம்', 'அனுஷம்', 'கேட்டை', 'மூலம்', 'பூராடம்', 'உத்திராடம்', 'திருவோணம்', 'அவிட்டம்', 'சதயம்', 'பூரட்டாதி', 'உத்திரட்டாதி', 'ரேவதி'];
+
+/** Each rasi holds 2¼ nakshatrams, so a star on a boundary appears under both neighbouring rasis. Same order as RASIS. */
+const RASI_STARS = [[0, 2], [2, 4], [4, 6], [6, 8], [9, 11], [11, 13], [13, 15], [15, 17], [18, 20], [20, 22], [22, 24], [24, 26]];
+/** Nakshatrams that belong to a rasi; none until a rasi is chosen. */
+export function starsOf(rasi?: string): string[] {
+  const range = RASI_STARS[RASIS.indexOf(rasi ?? '')];
+  return range ? NAKSHATRAS.slice(range[0], range[1] + 1) : [];
 }

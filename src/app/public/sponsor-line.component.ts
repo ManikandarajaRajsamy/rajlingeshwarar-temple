@@ -10,7 +10,7 @@ import { AvatarComponent } from '../shared/avatar.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (sponsors().length) {
-      <p class="sponsor-label"><span class="ta">உபயம்</span> · Sponsored by</p>
+      <p class="sponsor-label"><span class="ta">முன்பதிவு</span> · Booked by</p>
       <div class="sponsor-rows">
         @for (f of sponsors(); track f.id) {
           <div class="sponsor-row">
@@ -23,7 +23,7 @@ import { AvatarComponent } from '../shared/avatar.component';
         }
       </div>
     } @else if (event().special && !event().sponsorIds?.length) {
-      <p class="sponsor open"><span class="ta">உபயம்</span> · To be announced</p>
+      <p class="sponsor open"><span class="ta">முன்பதிவு</span> · Open for booking</p>
     }`,
 })
 export class SponsorLineComponent {

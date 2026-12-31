@@ -14,13 +14,12 @@ import { CreditsDialogComponent } from './dialogs';
     <footer id="footer">
       <div class="wrap">
         <div class="fcols">
-          <div>
-            <h4>About Us</h4>
-            <p class="ta">{{ temple().nameTa }}</p><p>{{ temple().nameEn }}</p>
-            <ul>
-              <li>Phone: {{ temple().phone }}</li>
-              <li>Email: {{ temple().email }}</li>
-              <li>{{ temple().address }}</li>
+          <div class="fbrand">
+            <a class="fb-logo" href="#/" (click)="scroll.to('home', $event)"><span class="om" aria-hidden="true">ॐ</span><span><b class="ta">{{ temple().nameTa }}</b><small>{{ temple().nameEn }}</small></span></a>
+            <ul class="fb-contact">
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><a [href]="'tel:' + phoneDigits()">{{ temple().phone }}</a></li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg><a [href]="'mailto:' + temple().email">{{ temple().email }}</a></li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>{{ temple().address }}</span></li>
             </ul>
           </div>
           <div>
@@ -38,18 +37,20 @@ import { CreditsDialogComponent } from './dialogs';
           <div>
             <h4>Recent Posts</h4>
             @for (n of news(); track n.id) {
-              <a class="rp" href="#/" (click)="scroll.to('news', $event)">
+              <a class="rp" [routerLink]="['/news', n.id]">
                 <app-photo [src]="n.image" alt="" />
-                <span><small class="muted">{{ n.date | shortDate }}</small><br>{{ n.title }}</span>
+                <span><small>{{ n.date | shortDate }}</small>{{ n.title }}</span>
               </a>
             }
           </div>
         </div>
         <div class="fbot">
           <div>{{ site().footer.copyright }}</div>
-          <a class="logo-tab flat" href="#/" (click)="scroll.to('home', $event)"><span class="om" aria-hidden="true">ॐ</span><span><b class="ta">{{ temple().shortTa || temple().nameTa }}</b></span></a>
+          <div class="fb-right">
           <div class="soc">
             @for (s of site().footer.socials; track s.name) { @if (s.url) { <a [href]="s.url" target="_blank" rel="noopener" [attr.aria-label]="s.name">{{ s.short }}</a> } }
+          </div>
+          <a class="totop" href="#/" (click)="scroll.to('home', $event)">Back to top ↑</a>
           </div>
         </div>
       </div>
@@ -62,13 +63,14 @@ export class SiteFooterComponent {
   protected readonly temple = this.content.temple;
   protected readonly news = this.content.news;
   protected readonly site = this.content.site;
+  protected phoneDigits = () => this.temple().phone.replace(/[^\d+]/g, '');
   protected readonly credits = CreditsDialogComponent;
 
   protected readonly information = [
-    { id: 'puja', label: 'Puja' }, { id: 'services', label: 'Services' }, { id: 'about', label: 'Temple' },
-    { id: 'events', label: 'Events' }, { id: 'trustees', label: 'Volunteers' }, { id: 'donors', label: 'Donors' },
+    { id: 'about', label: 'About the temple' }, { id: 'trustees', label: 'Founder president' },
+    { id: 'puja', label: 'Puja rates & gallery' }, { id: 'donors', label: 'Donors' }, { id: 'wishes', label: 'Donor wishes' }, { id: 'events', label: 'Poojas & events' },
   ];
   protected readonly other = [
-    { id: 'news', label: 'Blog' }, { id: 'contact', label: 'Contact Us' },
+    { id: 'news', label: 'News' }, { id: 'contact', label: 'Connect with us' },
   ];
 }

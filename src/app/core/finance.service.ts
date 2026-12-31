@@ -1,19 +1,27 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { AuthService } from './auth.service';
-import { Donation, Expense, ExpenseStatus, Fund, PaymentMethod } from './models';
+import { EVENT_FUND_ID, POOJA_FUND_ID, Donation, Expense, Fund, PaymentMethod } from './models';
 import { StoreService } from './store.service';
 import { percentOf, sumBy, todayIso } from './utils';
+
+export type ChoiceList = 'expenseCategories';
 
 export interface FundSummary {
   fund: Fund;
   collections: number;
-  approvedExpenses: number;
+  spent: number;
+  /** Still to be collected to reach the goal. */
+  toCollect: number;
   balance: number;
   percent: number;
 }
 
 export interface ManualCollection {
+  person?: string;
+  mobile?: string;
   family: string; fundId: string; amount: number; method: PaymentMethod; date: string; reference: string;
+  /** For an event sponsor's contribution. */
+  eventId?: string; pooja?: string; poojaDate?: string;
 }
 export interface RegistrationDetails { donorName: string; family: string; fundId: string; amount: number; }
 
@@ -27,17 +35,39 @@ export class FinanceService {
   readonly expenses = computed(() => this.store.state().expenses);
   readonly registered = computed(() => this.donations().filter(d => d.status === 'Registered'));
 
-  /** Balance = opening + collections + transfers in − approved expenses − transfers out. */
+  /** Balance = opening + collections + transfers in − expenses − transfers out. */
   readonly fundSummaries = computed<FundSummary[]>(() =>
     this.store.state().funds.map(fund => {
       const collections = sumBy(this.registered().filter(d => d.fundId === fund.id), d => d.amount);
-      const approvedExpenses = sumBy(this.expenses().filter(e => e.fundId === fund.id && e.status === 'Approved'), e => e.amount);
+      const spent = sumBy(this.expenses().filter(e => e.fundId === fund.id && e.status !== 'Rejected'), e => e.amount);
       return {
-        fund, collections, approvedExpenses,
-        balance: fund.opening + collections + fund.transfersIn - approvedExpenses - fund.transfersOut,
+        fund, collections, spent, toCollect: Math.max(0, fund.goal - collections),
+        balance: fund.opening + collections + fund.transfersIn - spent - fund.transfersOut,
         percent: percentOf(collections, fund.goal),
       };
     }));
+
+  /** Funds open for donations and expenses. Pooja and event booking money is held apart from these. */
+  readonly openFunds = computed(() => this.fundSummaries().filter(s => s.fund.id !== POOJA_FUND_ID && s.fund.id !== EVENT_FUND_ID));
+
+  /** "Member · Family" when one person of a family gave, otherwise the family or donor name. */
+  donorLabel(d: Donation): string {
+    return d.donorName && d.family && d.donorName !== d.family ? `${d.donorName} · ${d.family}` : d.family || d.donorName;
+  }
+
+  /** Number to fill in for a donor: the member's own, else the family's, else the one used last time. */
+  mobileFor(family: string, person: string): string {
+    const name = family.trim().toLowerCase();
+    if (!name) return '';
+    const record = this.store.state().families.find(f => f.name.toLowerCase() === name);
+    const own = person ? record?.people?.find(p => p.name.trim() === person)?.mobile : '';
+    if (own || record?.mobile) return own || record!.mobile!;
+    const earlier = [...this.donations()].reverse().find(d => d.mobile && d.family.toLowerCase() === name && (!person || d.donorName === person));
+    return earlier?.mobile ?? '';
+  }
+
+  /** Donations to the temple funds only. Pooja and event bookings are not donations. */
+  readonly gifts = computed(() => this.donations().filter(d => d.fundId !== POOJA_FUND_ID && d.fundId !== EVENT_FUND_ID));
 
   fundName(id: string): string {
     return this.store.state().funds.find(f => f.id === id)?.nameEn ?? '?';
@@ -55,42 +85,67 @@ export class FinanceService {
     return receiptNo;
   }
 
-  cancel(id: string): void {
-    this.store.patch({ donations: this.donations().map(d => d.id === id ? { ...d, status: 'Cancelled' } : d) });
+  cancel(id: string, voidKind?: 'Deleted'): void {
+    this.store.patch({ donations: this.donations().map(d => d.id === id ? { ...d, status: 'Cancelled' as const, voidKind, voidedOn: todayIso() } : d) });
     this.store.log('cancel-donation', id);
   }
 
   recordManual(input: ManualCollection): string {
     const receiptNo = this.store.nextReceiptNo();
     const donation: Donation = {
-      id: this.store.nextId('d'), date: input.date, fundId: input.fundId, donorName: input.family, family: input.family,
-      mobile: '', amount: input.amount, method: input.method, status: 'Registered',
-      reference: input.reference || '—', receiptNo, source: 'manual',
+      id: this.store.nextId('d'), date: input.date, fundId: input.fundId, donorName: input.person || input.family, family: input.family,
+      mobile: input.mobile ?? '', amount: input.amount, method: input.method, status: 'Registered',
+      reference: input.reference || '—', receiptNo, source: input.fundId === POOJA_FUND_ID ? 'pooja' : 'manual',
+      ...(input.eventId ? { eventId: input.eventId, pooja: input.pooja, poojaDate: input.poojaDate, payerSet: true } : {}),
     };
     this.store.patch({ donations: [...this.donations(), donation] });
-    this.ensureFamily(input.family, input.family);
+    this.ensureFamily(input.family, input.person || input.family, input.mobile);
     this.store.log('manual-collection', `${receiptNo} ₹${input.amount} ${input.method}`);
     return receiptNo;
   }
 
+  /** Booked poojas are money received into the Pooja bookings fund: one entry per pooja, all on one receipt. */
+  bookPoojas(who: { family: string; person?: string; mobile: string; method: PaymentMethod }, items: { pooja: string; poojaDate: string; amount: number }[]): string {
+    const receiptNo = this.store.nextReceiptNo();
+    const { person, ...shared } = who;
+    for (const item of items) {
+      const booking: Donation = {
+        ...shared, ...item, id: this.store.nextId('d'), date: todayIso(), fundId: POOJA_FUND_ID, donorName: person || who.family,
+        status: 'Registered', reference: '—', receiptNo, source: 'pooja',
+      };
+      this.store.patch({ donations: [...this.donations(), booking] });
+    }
+    this.ensureFamily(who.family, person || who.family, who.mobile);
+    this.store.log('pooja-booking', `${receiptNo} ${items.map(i => `${i.pooja} on ${i.poojaDate} ₹${i.amount}`).join('; ')}`);
+    return receiptNo;
+  }
+
   // ---- expenses ----
-  addExpense(input: Omit<Expense, 'id' | 'date' | 'status' | 'createdBy'>): void {
+  addExpense(input: Omit<Expense, 'id' | 'status' | 'createdBy'>): void {
     const expense: Expense = {
-      ...input, id: this.store.nextId('x'), date: todayIso(), status: 'Pending', createdBy: this.auth.username(),
+      ...input, id: this.store.nextId('x'), status: 'Approved', createdBy: this.auth.username(),
     };
     this.store.patch({ expenses: [...this.expenses(), expense] });
     this.store.log('expense-add', `${expense.category} ₹${expense.amount}`);
   }
 
-  /** Only the Founder may decide an expense. Returns false when blocked. */
-  decideExpense(id: string, status: Exclude<ExpenseStatus, 'Pending'>): boolean {
-    if (!this.auth.isFounder()) {
-      this.store.log('BLOCKED', `non-founder tried to set ${status} on expense ${id}`);
-      return false;
-    }
-    this.store.patch({ expenses: this.expenses().map(e => e.id === id ? { ...e, status } : e) });
-    this.store.log(status === 'Approved' ? 'approve-expense' : 'reject-expense', id);
+  // ---- expense form choices ----
+  readonly expenseCategories = computed(() => this.store.state().expenseCategories);
+
+  /** Returns false when the name is empty or already listed. */
+  addChoice(list: ChoiceList, name: string): boolean {
+    const value = name.trim();
+    const current = this.store.state()[list];
+    if (!value || current.some(x => x.toLowerCase() === value.toLowerCase())) return false;
+    this.store.patch({ [list]: [...current, value] });
+    this.store.log('add-choice', `${list}: ${value}`);
     return true;
+  }
+
+  /** Past expenses keep their text; the name is only taken off the dropdown. */
+  removeChoice(list: ChoiceList, name: string): void {
+    this.store.patch({ [list]: this.store.state()[list].filter(x => x !== name) });
+    this.store.log('remove-choice', `${list}: ${name}`);
   }
 
   // ---- funds ----
@@ -103,12 +158,12 @@ export class FinanceService {
     this.store.log('save-fund', fund.nameEn);
   }
 
-  private ensureFamily(family: string, member: string): void {
+  private ensureFamily(family: string, member: string, mobile?: string): void {
     const name = family.trim();
     const families = this.store.state().families;
     if (!name || families.some(f => f.name.toLowerCase() === name.toLowerCase())) return;
     this.store.patch({
-      families: [...families, { id: this.store.nextId('m'), name, member, tier: 'Well-wisher', year: new Date().getFullYear(), consent: false }],
+      families: [...families, { id: this.store.nextId('m'), name, member, mobile, year: new Date().getFullYear(), consent: false }],
     });
   }
 }
