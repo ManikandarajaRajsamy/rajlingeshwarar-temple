@@ -1,32 +1,58 @@
 import { CelebrationKind, Family, TempleProfile } from './models';
 import { waDigits } from './phone';
 
-export interface TodayWish { who: string; family: string; kind: CelebrationKind; /** digits for wa.me; empty when no number is saved */ phone: string; }
+/** Registration details of one person. Only the temple's own message uses them; the public site never shows them. */
+export interface PersonDetails { rasi?: string; star?: string; birthDate?: string; }
+export interface TodayWish extends PersonDetails { who: string; family: string; kind: CelebrationKind; /** digits for wa.me; empty when no number is saved */ phone: string; }
 
 /** Everyone whose birthday or wedding day is today, with their own WhatsApp number. */
 export function wishesFor(families: Family[], md: string): TodayWish[] {
   const out: TodayWish[] = [];
-  const add = (who: string, family: string, kind: CelebrationKind, phone: string) => {
+  const add = (who: string, family: string, kind: CelebrationKind, phone: string, details: PersonDetails = {}) => {
     const same = out.find(w => w.who === who && w.kind === kind && w.family === family);
-    if (same) same.phone ||= phone;
-    else if (who) out.push({ who, family, kind, phone });
+    const { rasi, star, birthDate } = details;
+    if (same) { same.phone ||= phone; same.rasi ||= rasi; same.star ||= star; same.birthDate ||= birthDate; }
+    else if (who) out.push({ who, family, kind, phone, rasi, star, birthDate });
   };
   for (const f of families) {
     const head = (f.member || f.name).trim();
-    const persons = [{ name: head, birthDate: f.birthDate, weddingDate: f.weddingDate, number: f.whatsapp || f.mobile },
-      ...(f.people ?? []).map(p => ({ name: p.name.trim(), birthDate: p.birthDate, weddingDate: p.weddingDate, number: p.whatsapp || p.mobile }))];
+    const persons = [{ name: head, birthDate: f.birthDate, weddingDate: f.weddingDate, number: f.whatsapp || f.mobile, rasi: f.rasi, star: f.star },
+      ...(f.people ?? []).map(p => ({ name: p.name.trim(), birthDate: p.birthDate, weddingDate: p.weddingDate, number: p.whatsapp || p.mobile, rasi: p.rasi, star: p.star }))];
     for (const p of persons) {
-      if (p.birthDate?.slice(5) === md) add(p.name, f.name, 'Birthday', waDigits(p.number));
+      if (p.birthDate?.slice(5) === md) add(p.name, f.name, 'Birthday', waDigits(p.number), p);
       if (p.weddingDate?.slice(5) === md) add(p.name, f.name, 'Wedding Anniversary', waDigits(p.number));
     }
     for (const c of f.celebrations ?? []) {
-      if (c.md === md) add(c.who, f.name, c.kind, waDigits(c.phone || persons.find(p => p.name === c.who)?.number));
+      const person = persons.find(p => p.name === c.who);
+      if (c.md === md) add(c.who, f.name, c.kind, waDigits(c.phone || person?.number), person);
     }
   }
   return out;
 }
 
-/** Tamil first, then the same in English. No emojis: WhatsApp links can show them as broken characters. */
+/**
+ * The temple's birthday message: the person's details and the pooja done for the day. Sent by the admin only.
+ * No emojis: WhatsApp links can show them as broken characters.
+ */
+export function birthdayMessage(w: TodayWish, temple: TempleProfile): string {
+  const born = w.birthDate?.split('-').reverse().join('-');
+  const details = [
+    ['பெயர் / Name', w.who], ['குடும்பம் / Family', w.family === w.who ? '' : w.family],
+    ['ராசி / Rasi', w.rasi], ['நட்சத்திரம் / Nakshathiram', w.star], ['பிறந்த தேதி / Date of birth', born],
+  ].filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`);
+  const under = w.rasi || w.star ? 'பெயர், ராசி, நட்சத்திரத்தில்' : 'பெயரில்';
+  const underEn = w.rasi || w.star ? 'in your name, rasi and nakshathiram' : 'in your name';
+  return [
+    `*${temple.nameTa}*\nஓம் நமசிவாய`,
+    `அன்புடையீர் ${w.who} அவர்களுக்கு வணக்கம்.\n*இனிய பிறந்தநாள் நல்வாழ்த்துகள்!*`,
+    ['*உங்கள் விவரம் / Your details*', ...details].join('\n'),
+    `உங்கள் பிறந்தநாளை முன்னிட்டு, ஆலயத்தில் உங்கள் ${under} சிறப்புப் பூஜையும் அபிஷேகமும் செய்யப்பட்டது.\nஸ்ரீ ராஜ் லிங்கேஸ்வரர் அருளால் உடல்நலம், அமைதி, மகிழ்ச்சி என்றும் நிறைக.`,
+    `Dear ${w.who}, happy birthday!\nA special pooja and abhishekam have been performed at the temple ${underEn} on the occasion of your birthday.\nMay Lord Raj Lingeshwarar bless you with good health, peace and happiness.`,
+    `– அன்புடன் / With love,\n${temple.nameTa}`,
+  ].join('\n\n');
+}
+
+/** The short greeting anyone can send from the website. Tamil first, then the same in English. No emojis: WhatsApp links can show them as broken characters. */
 export function wishMessage(who: string, kind: CelebrationKind, temple: TempleProfile): string {
   const birthday = kind === 'Birthday';
   return [

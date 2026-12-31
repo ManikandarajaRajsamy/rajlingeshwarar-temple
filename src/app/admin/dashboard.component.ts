@@ -3,7 +3,7 @@ import { AuthService } from '../core/auth.service';
 import { ContentService } from '../core/content.service';
 import { FinanceService } from '../core/finance.service';
 import { sumBy, todayIso } from '../core/utils';
-import { TodayWish, wishMessage, wishesFor } from '../core/wishes';
+import { TodayWish, birthdayMessage, wishMessage, wishesFor } from '../core/wishes';
 import { InrPipe, ShortDatePipe } from '../shared/format.pipes';
 
 export type DashboardLink = 'book' | 'don' | 'man' | 'fund' | 'exp' | 'events' | 'rep';
@@ -41,7 +41,7 @@ export type DashboardLink = 'book' | 'don' | 'man' | 'fund' | 'exp' | 'events' |
           <div class="phead"><h3>Today’s wishes <span class="ta">இன்றைய வாழ்த்து</span></h3><span class="muted small">{{ wishes().length }} today</span></div>
           <ul>
             @for (w of wishes(); track w.who + w.kind + w.family) {
-              <li><span><b>{{ w.who }}</b><small>{{ w.kind }} · {{ w.family }}</small></span>
+              <li><span><b>{{ w.who }}</b><small>{{ w.kind }} · {{ w.family }}@if (w.rasi) { · {{ w.rasi }} }@if (w.star) { · {{ w.star }} }</small></span>
                 @if (w.phone) { <a class="btn btn-maroon btn-sm" [href]="wishUrl(w)" target="_blank" rel="noopener">Send on WhatsApp</a> } @else { <em>No number saved</em> }</li>
             }
           </ul>
@@ -109,7 +109,10 @@ export class DashboardComponent {
   private readonly content = inject(ContentService);
   protected readonly today = todayIso();
   protected readonly wishes = computed(() => wishesFor(this.content.families(), todayIso().slice(5)));
-  protected wishUrl(w: TodayWish): string { return this.content.whatsappUrl(wishMessage(w.who, w.kind, this.content.temple()), w.phone); }
+  protected wishUrl(w: TodayWish): string {
+    const temple = this.content.temple();
+    return this.content.whatsappUrl(w.kind === 'Birthday' ? birthdayMessage(w, temple) : wishMessage(w.who, w.kind, temple), w.phone);
+  }
   protected readonly recent = computed(() => [...this.finance.donations()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5));
   protected readonly upcoming = computed(() => this.content.events()
     .filter(e => e.status === 'Published' && e.date >= todayIso()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5));
