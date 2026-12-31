@@ -823,7 +823,7 @@ section.tight { padding-top: 12px; }
 
 /* ===== Donor recognition – dark blurred backdrop, large round portraits with the name beside them ===== */
 #donors.honour { position: relative; isolation: isolate; overflow: hidden; color: #fff; background: var(--maroon-d, #46101a);
-  &::before { content: ''; position: absolute; inset: -24px; z-index: -2; background: url('/images/temple-front.jpg') center / cover no-repeat; filter: blur(7px); transform: scale(1.04); }
+  &::before { content: ''; position: absolute; inset: -24px; z-index: -2; background: url('../../public/images/temple-front.jpg') center / cover no-repeat; filter: blur(7px); transform: scale(1.04); }
   &::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(70, 16, 26, 0.88), rgba(110, 31, 43, 0.82) 55%, rgba(70, 16, 26, 0.93)); }
   .kick { color: var(--gold, #e8a33d); &::before, &::after { background: var(--gold, #e8a33d); } }
   .h2 { color: #fff; .ta { color: #f5c4c4; } }
