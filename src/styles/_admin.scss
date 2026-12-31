@@ -1434,3 +1434,58 @@ app-contact-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 
       &:disabled { opacity: .45; cursor: default; } } }
   @media (max-width: 1000px) { .rp-split { grid-template-columns: minmax(0, 1fr); gap: 0; } }
   @media (max-width: 700px) { .rp-tiles { grid-template-columns: minmax(0, 1fr); gap: 0; } } }
+
+// donations on any screen: the two lists match the theme (phones draw a plain dark box otherwise)
+.admin-page app-donations-admin .dn-bar select { box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background-color: #fff; font: inherit; font-size: .84rem; font-weight: 500; color: var(--ink);
+  &:focus-visible { outline: none; border-color: var(--maroon); box-shadow: 0 0 0 3px rgba(110, 31, 43, .12); } }
+
+// donations on a phone: compact figures, even filters, one card-like row per entry
+@media (max-width: 640px) {
+  .admin-page app-donations-admin {
+    .pagebar { flex-wrap: wrap; gap: 10px; }
+    .pagebar .pacts { display: grid; grid-template-columns: 1fr 1fr; width: 100%; > * { justify-content: center; text-align: center; } }
+    .dn-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px;
+      .panel { align-content: start; min-width: 0; padding: 9px 8px; } small { font-size: .66rem; line-height: 1.3; } b { font-size: clamp(.76rem, 3.9vw, .96rem); white-space: nowrap; } span { font-size: .64rem; } }
+    .dn-cats { gap: 8px; padding: 10px;
+      button { padding: 8px 10px; border-radius: 10px; }
+      button span { justify-content: space-between; gap: 4px; font-size: .7rem; white-space: nowrap; } button b { font-size: .95rem; } }
+    .dn-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px;
+      .dn-search, .pb-tabs, .dn-history { grid-column: 1 / -1; }
+      .pb-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); order: 1; }
+      .dn-history { order: 2; }
+      select { width: 100%; height: 40px; } }
+    .dn-month { padding: 11px 12px; }
+    .dn-sub { margin: 0; padding: 8px 12px; }
+    .dn > section h4 { margin: 0; }
+    .dn-month { gap: 8px; white-space: nowrap; b { font-size: .86rem; } span { font-size: .7rem; } strong { font-size: .88rem; } }
+    // three rows: who and how much · fund and status · payment and receipt actions
+    .dn li { grid-template-columns: 42px minmax(0, 1fr) auto; grid-template-areas: 'day who amount' 'day fund state' 'day pay pay'; gap: 6px 10px; align-content: start; padding: 12px;
+      time { grid-area: day; align-self: start; }
+      .dn-who { grid-area: who; b { white-space: normal; line-height: 1.35; } }
+      > strong { grid-area: amount; align-self: start; }
+      .dn-fund { grid-area: fund; align-self: center; small { display: inline; margin-left: 6px; } }
+      .dn-state { grid-area: state; justify-self: end; align-self: center; text-align: right; }
+      // the two buttons sit on the payment row without making the amount column wider
+      .dn-pay { grid-area: pay; align-self: center; min-height: 38px; display: grid; align-content: center; padding-right: 88px; b { font-size: .76rem; } small { font-size: .72rem; } }
+      .dn-acts { grid-column: 2 / -1; grid-row: 3; justify-self: end; align-self: center; gap: 8px; }
+      .dn-get { width: 38px; height: 38px; border-radius: 10px; } }
+    .dn > footer { padding: 12px; } } }
+
+// event bookings on a phone: name beside the photo, tidy totals, Save on its own line
+@media (max-width: 560px) {
+  .admin-page app-events-admin {
+    .evf-sum { grid-template-columns: repeat(2, minmax(0, 1fr));
+      dt { white-space: nowrap; }
+      div:last-child { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-left: 0; border-top: 1px solid var(--line); dd { font-size: .8rem; } } }
+    .evf .evf-sp > header { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: 'face who who' 'face paid remove'; gap: 6px 12px; align-items: center; padding: 12px;
+      app-avatar { grid-area: face; align-self: start; }
+      > span { grid-area: who; margin: 0; b { line-height: 1.35; } }
+      .evf-state { grid-area: paid; justify-self: start; order: 0; margin: 0; }
+      .evf-off { grid-area: remove; justify-self: end; padding: 4px 0 4px 8px; } }
+    .evf-pick { padding: 0 12px 12px; button { min-height: 34px; text-align: left; } }
+    .evf-pay { padding: 12px; }
+    .evf-money .from select { width: 100%; height: auto; min-height: 42px; }
+    .dform .df-actions { display: flex; flex-wrap: wrap; gap: 8px;
+      > .btn { flex: 1 1 0; min-width: 0; justify-content: center; margin: 0; padding-inline: 6px; white-space: nowrap; }
+      > .btn-maroon { order: -1; flex-basis: 100%; }
+      > .df-back { margin: 0; } } } }

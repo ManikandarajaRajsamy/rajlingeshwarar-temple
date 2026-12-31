@@ -1334,9 +1334,12 @@ footer .fbot { margin: 34px calc(50% - 50vw) 0; padding: 16px calc(50vw - 50%); 
 @media (max-width: 600px) { .dr-grid { --gap: 22px; --row-h: 120px; column-gap: 0; } }
 
 /* ===== Donors: square family picture tile with the details at the bottom (same look as the gallery tiles) ===== */
-.dt-grid { list-style: none; margin: 34px 0 22px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; --amp: 1;
+.dt-view { overflow: hidden; margin: 22px -8px 10px; }
+.dt-track { display: flex; align-items: flex-start; transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1); }
+/* a page that has slid away is hidden, so its card shadows do not show at the edge */
+.dt-track > .dt-grid[inert] { visibility: hidden; transition: visibility 0s 0.55s; }
+.dt-grid { flex: 0 0 100%; box-sizing: border-box; align-content: start; list-style: none; margin: 0; padding: 12px 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; --amp: 1;
   li { aspect-ratio: 1 / 1; }
-  .dt-fill { visibility: hidden; }
   .dt-empty { grid-column: 1 / -1; aspect-ratio: auto; text-align: center; color: var(--muted, #6b5a5a); }
   .dt-tile { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 6px; background: linear-gradient(135deg, var(--maroon), var(--red)); box-shadow: 0 14px 30px rgba(110, 31, 43, 0.16); color: #fff; text-decoration: none; transition: transform 0.25s, box-shadow 0.25s;
     &:hover, &:focus-visible { transform: translateY(-4px); box-shadow: 0 22px 40px rgba(110, 31, 43, 0.26); img { transform: scale(1.1); } }
@@ -1587,14 +1590,8 @@ footer#footer { background: #fff; padding-top: 64px; border-top: 0;
     .wh-in { grid-column: 2; margin: 2px 0 0; padding: 0; border: 0; width: auto; font-size: 0.74rem; } } }
 
 /* mobile: no empty placeholder tiles on the last donors page */
-@media (max-width: 640px) { .dt-grid .dt-fill { display: none; } }
 
 /* smooth page change: tiles fade and rise in, one after another */
-@keyframes dtIn { from { opacity: 0; transform: translateY(18px) scale(0.97); } to { opacity: 1; transform: none; } }
-.dt-grid > li:not(.dt-fill) { animation: dtIn 0.5s cubic-bezier(0.22, 0.7, 0.2, 1) both; }
-.dt-grid > li:nth-child(2) { animation-delay: 0.04s; } .dt-grid > li:nth-child(3) { animation-delay: 0.08s; } .dt-grid > li:nth-child(4) { animation-delay: 0.12s; }
-.dt-grid > li:nth-child(5) { animation-delay: 0.16s; } .dt-grid > li:nth-child(6) { animation-delay: 0.2s; } .dt-grid > li:nth-child(n+7) { animation-delay: 0.24s; }
-@media (prefers-reduced-motion: reduce) { .dt-grid > li { animation: none !important; } }
 
 /* ===== donors: year filter + search in the temple theme ===== */
 #donors .honour-year { display: flex; justify-content: center; }

@@ -8,6 +8,7 @@ import { createSiteContent } from './site-defaults';
 
 /** Where earlier versions of the app kept everything (localStorage). Read once to move the data over. */
 const LEGACY_KEY = 'templeUiPrototype';
+const BACKUP_MARK = 'temple-backup';
 
 interface StoredPayload { version: number; state: AppState; }
 
@@ -81,6 +82,29 @@ export class StoreService {
     this._state.set(createSampleState());
   }
 
+  /** Everything saved in this browser, as the text of a backup file. */
+  backup(): string {
+    return JSON.stringify({ app: BACKUP_MARK, saved: new Date().toISOString(), state: this._state() });
+  }
+
+  /** The data in a backup file, or null when the file is not a complete backup of this app. */
+  readBackup(text: string): AppState | null {
+    try {
+      const file = JSON.parse(text);
+      const state = file?.app === BACKUP_MARK ? file.state : null;
+      if (state?.version !== STORAGE_VERSION) return null;
+      // every list and section the app starts with must be there
+      const complete = Object.entries(createSampleState()).every(([key, value]) =>
+        Array.isArray(value) ? Array.isArray(state[key]) : typeof value !== 'object' || (!!state[key] && typeof state[key] === 'object'));
+      return complete ? state : null;
+    } catch { return null; }
+  }
+
+  /** Replaces what is saved in this browser. */
+  restore(state: AppState): void {
+    this._state.set(this.upgrade(state));
+  }
+
   private readLegacy(): AppState | null {
     try {
       const stored: StoredPayload | null = JSON.parse(localStorage.getItem(LEGACY_KEY) ?? 'null');
@@ -148,6 +172,8 @@ export class StoreService {
     };
     // M. Rajendran is not a trustee of this temple
     state.trustees = state.trustees.filter(t => t.name !== 'M. Rajendran').map(t => renamed[t.name] ? { ...t, name: renamed[t.name] } : t);
+    // the founder has served since 2016: corrects the year in data saved earlier, leaving a year changed in the admin
+    state.trustees = state.trustees.map(t => t.id === 't1' && t.year === 2024 ? { ...t, year: 2016 } : t);
     // number given by the temple, added once so a later change in the admin stays
     if (!state.maheswariNumberAdded) {
       const phone = '9363117418';

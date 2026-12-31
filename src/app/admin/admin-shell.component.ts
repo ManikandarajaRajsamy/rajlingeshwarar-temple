@@ -5,6 +5,7 @@ import { filter, map } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { StoreService } from '../core/store.service';
 import { ToastService } from '../core/ui.service';
+import { todayIso } from '../core/utils';
 import { AuditLogComponent } from './audit-log.component';
 import { ContentAdminComponent } from './content-admin.component';
 import { DashboardComponent } from './dashboard.component';
@@ -95,7 +96,14 @@ const PATHS: Record<TabId, string> = {
             @case ('pwd') { <app-password-admin /> }
           }
         </div>
-        <p class="afoot"><button type="button" (click)="reset()">Reset demo data</button></p>
+        <p class="afoot">
+          @if (auth.isFounder()) {
+            <button type="button" (click)="downloadBackup()">Download backup</button>
+            <button type="button" (click)="backupFile.click()">Restore backup</button>
+            <input #backupFile type="file" accept=".json,application/json" hidden (change)="restoreBackup(backupFile)" />
+          }
+          <button type="button" (click)="reset()">Reset demo data</button>
+        </p>
         </div>
       </div>
     </div>
@@ -162,6 +170,29 @@ export class AdminShellComponent {
   /** The password screen is opened from the account menu, so it has no sidebar entry. */
   protected readonly menuGroups = computed(() => this.groups().filter(g => g.title !== 'Account'));
   protected readonly currentLabel = computed(() => this.groups().flatMap(g => g.tabs).find(t => t.id === this.tab())?.label ?? '');
+
+  /** The data lives in this browser only, so a file is how it is kept safe or moved to another one. */
+  protected downloadBackup(): void {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([this.store.backup()], { type: 'application/json' }));
+    link.download = `temple-backup-${todayIso()}.json`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    this.store.log('backup', 'downloaded');
+  }
+
+  protected async restoreBackup(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = ''; // the same file can be chosen again
+    if (!file) return;
+    const state = this.store.readBackup(await file.text());
+    if (!state) { this.toast.show('This is not a temple backup file'); return; }
+    this.toast.ask('Replace all data in this browser with the backup?', 'Restore', () => {
+      this.store.restore(state);
+      this.store.log('restore', file.name);
+      this.toast.show('Backup restored');
+    });
+  }
 
   protected reset(): void {
     this.toast.ask('Reset all data to the DEMO sample data?', 'Reset', () => {

@@ -19,8 +19,8 @@ import { ModalService, ToastService } from '../core/ui.service';
       </div>
     }
     @if (toast.question(); as q) {
-      <div class="ask-bg" (click)="toast.answer(false)"></div>
-      <div class="ask" role="alertdialog" aria-modal="true" aria-labelledby="ask-text" (keydown.tab)="trapAsk($event)">
+      <div class="toast-ask-bg" (click)="toast.answer(false)"></div>
+      <div class="toast-ask" role="alertdialog" aria-modal="true" aria-labelledby="ask-text" (keydown.tab)="trapAsk($event)">
         <p id="ask-text">{{ q.text }}</p>
         <button #no type="button" class="ask-no" (click)="toast.answer(false)">Cancel</button>
         <button #ok type="button" class="ask-yes" (click)="toast.answer(true)">{{ q.yes }}</button>

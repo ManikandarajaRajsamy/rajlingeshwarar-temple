@@ -45,3 +45,6 @@ Thumbs.db
 # Local test screenshots and scratch files
 /*.png
 /shots
+
+# data backups hold donors' details: never commit them
+temple-backup-*.json

@@ -160,7 +160,7 @@ export const createSampleState = (): AppState => ({
     { id: 'm37', name: 'Haridass Chinnasamy Family', photo: 'images/pooja-5.jpg', kind: 'Family', member: 'Haridass Chinnasamy', year: 2026, consent: true, place: 'Kota Tinggi, Johor, Malaysia', people: [{ name: 'Haridass Chinnasamy', photo: 'images/pooja-3.jpg' }, { name: 'Anbarasi Krishnan', photo: 'images/pooja-4.jpg' }], dedication: 'ஹரிதாஸ் சின்னச்சாமி / அன்பரசி கிருஷ்ணன்', fundId: 'f1' },
   ]),
   trustees: [
-    { id: 't1', name: 'ஸ்ரீஸ்ரீ. கி. ராஜ்சாமி', photo: 'images/founder.png', designation: 'Founder President · நிறுவனத் தலைவர்', year: 2024, bio: 'ஸ்ரீஸ்ரீ.கி.ராஜ்சாமி — founder president of the temple trust. Leads the daily poojas, festivals and annadhanam. Contact: 99424 21611, 80727 24070.', status: 'Approved' },
+    { id: 't1', name: 'ஸ்ரீஸ்ரீ. கி. ராஜ்சாமி', photo: 'images/founder.png', designation: 'Founder President · நிறுவனத் தலைவர்', year: 2016, bio: 'ஸ்ரீஸ்ரீ.கி.ராஜ்சாமி — founder president of the temple trust. Leads the daily poojas, festivals and annadhanam. Contact: 99424 21611, 80727 24070.', status: 'Approved' },
     { id: 't2', name: 'திரு. சதீஷ் குமார்', photo: 'images/hero-1.jpg', designation: 'Secretary · செயலாளர்', year: 2024, bio: 'Manages events and records.', status: 'Approved' },
     { id: 't3', name: 'திருமதி. மஞ்சுளா சதீஷ் குமார்', photo: 'images/hero-2.jpg', designation: 'Treasurer · பொருளாளர்', year: 2025, bio: 'Oversees funds and expenses.', status: 'Approved' },
   ],

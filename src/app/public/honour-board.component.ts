@@ -38,21 +38,27 @@ const PAGE_SIZE = 12;
           <div class="hw-thanks">
             <p><span class="ta">நன்றியுடன்</span> With heartfelt gratitude <b>{{ matches().length }}</b> {{ matches().length === 1 ? 'family' : 'families and individuals' }}</p>
           </div>
-          <ul class="dt-grid">
-            @for (f of visible(); track f.id) {
-              <li>
-                <a class="dt-tile" [routerLink]="['/donor', f.id]">
-                  @if (f.photo) { <img [src]="f.photo" [alt]="f.name" loading="lazy" /> } @else { <span class="dt-ini" aria-hidden="true">{{ initials(f.name) }}</span> }
-                  <span class="dt-chip">{{ f.kind }}</span>
-                  <span class="dt-info">
-                    <b>{{ f.name }}</b>
-                    <small>{{ f.place }}@if (f.place) { · }{{ memberCount(f) }}</small>
-                  </span>
-                </a>
-              </li>
-            } @empty { <li class="dt-empty">No donors match your search.</li> }
-            @for (n of fillers(); track n) { <li class="dt-fill" aria-hidden="true"></li> }
-          </ul>
+          <!-- all pages sit side by side and slide, so turning a page never moves the screen -->
+          <div class="dt-view">
+            <div class="dt-track" [style.transform]="'translateX(' + page() * -100 + '%)'">
+              @for (list of sheets(); track $index; let i = $index) {
+                <ul class="dt-grid" [attr.inert]="i === page() ? null : ''">
+                  @for (f of list; track f.id) {
+                    <li>
+                      <a class="dt-tile" [routerLink]="['/donor', f.id]">
+                        @if (f.photo) { <img [src]="f.photo" [alt]="f.name" [attr.loading]="near(i) ? 'eager' : 'lazy'" decoding="async" /> } @else { <span class="dt-ini" aria-hidden="true">{{ initials(f.name) }}</span> }
+                        <span class="dt-chip">{{ f.kind }}</span>
+                        <span class="dt-info">
+                          <b>{{ f.name }}</b>
+                          <small>{{ f.place }}@if (f.place) { · }{{ memberCount(f) }}</small>
+                        </span>
+                      </a>
+                    </li>
+                  } @empty { <li class="dt-empty">No donors match your search.</li> }
+                </ul>
+              }
+            </div>
+          </div>
           @if (pages() > 1) {
             <nav class="hw-pager" aria-label="Donor pages">
               <button type="button" class="round" aria-label="Previous page" [disabled]="page() === 0" (click)="goPage(page() - 1)">&#10094;</button>
@@ -76,19 +82,12 @@ export class HonourBoardComponent {
   protected readonly v = computed(() => this.content.site().donors);
   protected readonly total = computed(() => this.content.honourFamilies().length);
   protected readonly q = signal('');
-  protected readonly pageSize = PAGE_SIZE;
-  /** Empty slots on the last page so the grid keeps the same height on every page. */
-  protected readonly fillers = computed(() => this.pages() > 1 ? Array.from({ length: Math.max(0, PAGE_SIZE - this.visible().length) }, (_, i) => i) : []);
   protected readonly page = signal(0);
   protected goPage(n: number): void {
     this.page.set(Math.min(Math.max(n, 0), this.pages() - 1));
-    // keep the view at the top of the donors section, so a shorter page never drops the reader further down
-    const el = document.getElementById('donors');
-    if (el) {
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 84, behavior: reduce ? 'auto' : 'smooth' });
-    }
   }
+  /** Photos of this page and its neighbours are loaded ahead, so a page never arrives blank. */
+  protected near = (i: number) => Math.abs(i - this.page()) <= 1;
   protected readonly matches = computed(() => {
     const q = foldSpelling(this.q().trim());
     if (!q) return this.families();
@@ -96,7 +95,7 @@ export class HonourBoardComponent {
   });
   protected readonly pages = computed(() => Math.max(1, Math.ceil(this.matches().length / PAGE_SIZE)));
   protected readonly pageNumbers = computed(() => Array.from({ length: this.pages() }, (_, i) => i));
-  protected readonly visible = computed(() => this.matches().slice(this.page() * PAGE_SIZE, (this.page() + 1) * PAGE_SIZE));
+  protected readonly sheets = computed(() => Array.from({ length: this.pages() }, (_, i) => this.matches().slice(i * PAGE_SIZE, (i + 1) * PAGE_SIZE)));
 
   protected readonly families = computed(() =>
     // newest first: donors are stored in the order they were added
