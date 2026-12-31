@@ -1,0 +1,13 @@
+# DATABASE server. Run:  docker compose -f db.yml up -d
+# It listens only on the server's private address, so the internet cannot reach it.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: temple
+      POSTGRES_USER: temple
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    ports: ["${DB_PRIVATE_IP:?set DB_PRIVATE_IP in .env}:5432:5432"]
+    volumes: [dbdata:/var/lib/postgresql/data]
+volumes: { dbdata: {} }

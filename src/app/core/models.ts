@@ -90,6 +90,8 @@ export interface Donation {
   status: DonationStatus;
   reference: string;
   receiptNo: string;
+  /** Given by the server: the signed code of this receipt's link. */
+  linkToken?: string;
   source: 'web' | 'manual' | 'seed' | 'pooja';
   /** The name on an event payment was chosen (or confirmed), so it no longer follows the people selected. */
   payerSet?: boolean;

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, HostListener, computed, inject, sig
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { serverMode } from '../core/api';
 import { AuthService } from '../core/auth.service';
 import { StoreService } from '../core/store.service';
 import { ToastService } from '../core/ui.service';
@@ -102,7 +103,7 @@ const PATHS: Record<TabId, string> = {
             <button type="button" (click)="backupFile.click()">Restore backup</button>
             <input #backupFile type="file" accept=".json,application/json" hidden (change)="restoreBackup(backupFile)" />
           }
-          <button type="button" (click)="reset()">Reset demo data</button>
+          @if (!onServer) { <button type="button" (click)="reset()">Reset demo data</button> }
         </p>
         </div>
       </div>
@@ -111,6 +112,7 @@ const PATHS: Record<TabId, string> = {
 })
 export class AdminShellComponent {
   protected readonly auth = inject(AuthService);
+  protected readonly onServer = serverMode();
   protected readonly router = inject(Router);
   private readonly store = inject(StoreService);
   private readonly toast = inject(ToastService);
@@ -171,7 +173,7 @@ export class AdminShellComponent {
   protected readonly menuGroups = computed(() => this.groups().filter(g => g.title !== 'Account'));
   protected readonly currentLabel = computed(() => this.groups().flatMap(g => g.tabs).find(t => t.id === this.tab())?.label ?? '');
 
-  /** The data lives in this browser only, so a file is how it is kept safe or moved to another one. */
+  /** A copy of the records as a file: to keep them safe, or to move them from a browser to the server. */
   protected downloadBackup(): void {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([this.store.backup()], { type: 'application/json' }));
@@ -185,8 +187,19 @@ export class AdminShellComponent {
     const file = input.files?.[0];
     input.value = ''; // the same file can be chosen again
     if (!file) return;
-    const state = this.store.readBackup(await file.text());
+    const text = await file.text();
+    const state = this.store.readBackup(text);
     if (!state) { this.toast.show('This is not a temple backup file'); return; }
+    if (this.onServer) {
+      this.toast.ask('Bring this backup into the server? This works only while the server has no records.', 'Import', async () => {
+        try {
+          await this.auth.request('POST', '/import', JSON.parse(text));
+          await this.store.load();
+          this.toast.show('Backup imported');
+        } catch (error) { this.toast.show((error as Error).message); }
+      });
+      return;
+    }
     this.toast.ask('Replace all data in this browser with the backup?', 'Restore', () => {
       this.store.restore(state);
       this.store.log('restore', file.name);

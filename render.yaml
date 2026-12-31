@@ -1,0 +1,35 @@
+# Free hosting of the API on Render. The database is at Neon and pictures are in Cloudflare R2;
+# the values marked "sync: false" are typed into Render and never kept here.
+services:
+  - type: web
+    name: temple-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: feature/admin-portal
+    dockerfilePath: ./server/deploy/Dockerfile
+    dockerContext: ./server
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL        # Neon connection string, ending ?sslmode=require
+        sync: false
+      - key: JWT_SECRET          # keep it: changing it breaks receipt links already sent
+        generateValue: true
+      - key: FOUNDER_PASSWORD    # at least 10 characters; used on the first start only
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://manikandarajarajsamy.github.io,https://srirajlingeshwarar.com
+      - key: PUBLIC_URL          # the address Render gives this service, without /api
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ENDPOINT         # https://<account id>.r2.cloudflarestorage.com
+        sync: false
+      - key: AWS_REGION
+        value: auto
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false

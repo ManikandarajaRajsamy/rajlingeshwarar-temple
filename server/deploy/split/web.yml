@@ -1,0 +1,14 @@
+# WEB server (the only one open to the internet). Run:  docker compose -f web.yml up -d
+services:
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?set SITE_DOMAIN in .env}
+      API_UPSTREAM: ${API_PRIVATE_IP:?set API_PRIVATE_IP in .env}:3000
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../site/browser:/srv/site:ro
+      - caddydata:/data
+volumes: { caddydata: {} }

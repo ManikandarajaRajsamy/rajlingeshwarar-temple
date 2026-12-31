@@ -1,4 +1,5 @@
 import { Injectable, computed, inject } from '@angular/core';
+import { serverMode } from './api';
 import { AuthService } from './auth.service';
 import { EVENT_FUND_ID, POOJA_FUND_ID, Donation, Expense, Fund, PaymentMethod } from './models';
 import { StoreService } from './store.service';
@@ -23,7 +24,6 @@ export interface ManualCollection {
   /** For an event sponsor's contribution. */
   eventId?: string; pooja?: string; poojaDate?: string;
 }
-export interface RegistrationDetails { donorName: string; family: string; fundId: string; amount: number; }
 
 /** Donations, collections, expenses and fund balances. */
 @Injectable({ providedIn: 'root' })
@@ -74,23 +74,24 @@ export class FinanceService {
   }
 
   // ---- donations ----
-  register(id: string, details: RegistrationDetails): string {
-    const receiptNo = this.store.nextReceiptNo();
-    this.store.patch({
-      donations: this.donations().map(d => d.id === id
-        ? { ...d, ...details, status: 'Registered', receiptNo } : d),
-    });
-    this.ensureFamily(details.family, details.donorName);
-    this.store.log('register', `${receiptNo} ₹${details.amount} to ${this.fundName(details.fundId)}`);
-    return receiptNo;
-  }
-
-  cancel(id: string, voidKind?: 'Deleted'): void {
+  async cancel(id: string, voidKind?: 'Deleted'): Promise<void> {
+    if (serverMode()) {
+      const row = await this.auth.request<Donation>('POST', `/donations/${encodeURIComponent(id)}/cancel`);
+      this.store.patch({ donations: this.donations().map(d => d.id === id ? row : d) });
+      return;
+    }
     this.store.patch({ donations: this.donations().map(d => d.id === id ? { ...d, status: 'Cancelled' as const, voidKind, voidedOn: todayIso() } : d) });
     this.store.log('cancel-donation', id);
   }
 
-  recordManual(input: ManualCollection): string {
+  async recordManual(input: ManualCollection): Promise<string> {
+    if (serverMode()) {
+      const receiptNo = await this.receive(
+        { donorName: input.person || input.family, family: input.family, mobile: input.mobile ?? '', method: input.method, reference: input.reference },
+        [{ date: input.date, fundId: input.fundId, amount: input.amount, eventId: input.eventId, pooja: input.pooja, poojaDate: input.poojaDate }]);
+      this.ensureFamily(input.family, input.person || input.family, input.mobile);
+      return receiptNo;
+    }
     const receiptNo = this.store.nextReceiptNo();
     const donation: Donation = {
       id: this.store.nextId('d'), date: input.date, fundId: input.fundId, donorName: input.person || input.family, family: input.family,
@@ -105,7 +106,14 @@ export class FinanceService {
   }
 
   /** Booked poojas are money received into the Pooja bookings fund: one entry per pooja, all on one receipt. */
-  bookPoojas(who: { family: string; person?: string; mobile: string; method: PaymentMethod }, items: { pooja: string; poojaDate: string; amount: number }[]): string {
+  async bookPoojas(who: { family: string; person?: string; mobile: string; method: PaymentMethod }, items: { pooja: string; poojaDate: string; amount: number }[]): Promise<string> {
+    if (serverMode()) {
+      const receiptNo = await this.receive(
+        { donorName: who.person || who.family, family: who.family, mobile: who.mobile, method: who.method },
+        items.map(i => ({ date: todayIso(), fundId: POOJA_FUND_ID, ...i })));
+      this.ensureFamily(who.family, who.person || who.family, who.mobile);
+      return receiptNo;
+    }
     const receiptNo = this.store.nextReceiptNo();
     const { person, ...shared } = who;
     for (const item of items) {
@@ -117,6 +125,13 @@ export class FinanceService {
     }
     this.ensureFamily(who.family, person || who.family, who.mobile);
     this.store.log('pooja-booking', `${receiptNo} ${items.map(i => `${i.pooja} on ${i.poojaDate} ₹${i.amount}`).join('; ')}`);
+    return receiptNo;
+  }
+
+  /** Money received, recorded by the server: it gives the receipt number, and nothing can change it later. */
+  private async receive(who: object, lines: object[]): Promise<string> {
+    const { receiptNo, items } = await this.auth.request<{ receiptNo: string; items: Donation[] }>('POST', '/receipts', { ...who, lines });
+    this.store.patch({ donations: [...this.donations(), ...items] });
     return receiptNo;
   }
 

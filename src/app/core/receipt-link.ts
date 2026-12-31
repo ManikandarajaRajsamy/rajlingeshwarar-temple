@@ -2,12 +2,13 @@ import { Donation } from './models';
 import { parsePhone, waDigits } from './phone';
 
 /**
- * A receipt travels inside its own link, so the donor can open it on any phone while there is no server.
+ * Without a server, a receipt travels inside its own link, so the donor can open it on any phone.
  * Anyone with the link sees it. The downloaded PDF asks for the donor's mobile number; to keep the link
  * short the number rides along, only scrambled, so it guards a forwarded file and not a forwarded link.
- * A backend should later keep the receipts and send a short code instead.
  */
 export function receiptLink(lines: Donation[], fundName: (id: string) => string, mobile: string): string {
+  // a server keeps the receipt: the link carries only its signed code
+  if (lines[0]?.linkToken) return `${location.origin}${location.pathname}#/r/s/${lines[0].linkToken}`;
   // the password is the number without its country code
   const password = waDigits(mobile).slice(parsePhone(mobile).country.dial.replace(/\D/g, '').length);
   const bytes = new TextEncoder().encode([BigInt(`1${password}`).toString(36), pack(lines, fundName)].join(GAP));

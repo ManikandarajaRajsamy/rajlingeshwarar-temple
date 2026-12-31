@@ -47,7 +47,7 @@ import { ToastService } from '../core/ui.service';
         <form class="panel pwd-main" (submit)="reset($event)" novalidate>
           <header><h3>Set a new password for the admin</h3><p>For when the admin has forgotten it. The admin is signed out and must use the new one.</p></header>
           <label>Your (founder) password<input [type]="type()" autocomplete="off" [value]="mine()" (input)="mine.set(val($event))" /></label>
-          <label>New admin password<input [type]="type()" autocomplete="new-password" [value]="theirs()" (input)="theirs.set(val($event))" /><small>At least 8 characters with letters and numbers.</small></label>
+          <label>New admin password<input [type]="type()" autocomplete="new-password" [value]="theirs()" (input)="theirs.set(val($event))" /><small>At least {{ auth.minPassword }} characters with letters and numbers.</small></label>
           @if (resetError()) { <p class="wide si-err" role="alert">{{ resetError() }}</p> }
           <footer class="wide">
             <label class="pwd-show"><input type="checkbox" [checked]="show()" (change)="show.set($any($event.target).checked)" /> Show passwords</label>
@@ -77,7 +77,7 @@ export class PasswordAdminComponent {
   protected readonly rules = computed(() => {
     const p = this.next();
     return [
-      { text: 'At least 8 characters', ok: p.length >= 8 },
+      { text: `At least ${this.auth.minPassword} characters`, ok: p.length >= this.auth.minPassword },
       { text: 'Letters and numbers', ok: /[A-Za-z]/.test(p) && /\d/.test(p) },
       { text: 'Does not contain your username', ok: !!p && !p.toLowerCase().includes(this.auth.username()) },
     ];

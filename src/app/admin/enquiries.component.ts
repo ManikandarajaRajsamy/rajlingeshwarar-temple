@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { serverMode } from '../core/api';
 import { ContentService } from '../core/content.service';
 import { ShortDatePipe } from '../shared/format.pipes';
 
@@ -17,7 +18,10 @@ import { ShortDatePipe } from '../shared/format.pipes';
           } @empty { <tr><td colspan="5" class="muted">No enquiries yet.</td></tr> }
         </tbody>
       </table></div>
-      <p class="hint">Messages sent from the website contact form. Demo: stored in this browser only.</p>
+      <p class="hint">Messages sent from the website contact form.@if (!onServer) { Demo: stored in this browser only. }</p>
     </div>`,
 })
-export class EnquiriesComponent { protected readonly content = inject(ContentService); }
+export class EnquiriesComponent {
+  protected readonly content = inject(ContentService);
+  protected readonly onServer = serverMode();
+}

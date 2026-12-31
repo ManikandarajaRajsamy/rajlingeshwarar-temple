@@ -1,0 +1,201 @@
+// Starts a throwaway database and the built API, then checks the rules that matter.
+import { spawn } from 'node:child_process';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createServer } from 'node:http';
+import { createHash, createCipheriv } from 'node:crypto';
+import { createRequire } from 'node:module';
+import pg from 'pg';
+import { startPostgres } from '../scripts/postgres.mjs';
+
+const dir = mkdtempSync(join(tmpdir(), 'temple-test-'));
+const { pg: server, url } = await startPostgres(join(dir, 'db'), 5477);
+const env = { ...process.env, DATABASE_URL: url, JWT_SECRET: 'test-secret-that-is-long-enough-0123456789', FOUNDER_PASSWORD: 'founder-pass-123', ADMIN_PASSWORD: 'admin-pass-1234', PORT: '3977', PUBLIC_URL: 'http://localhost:3977', FILES_DIR: join(dir, 'files') };
+const api = spawn(process.execPath, ['dist/main.js'], { env, stdio: ['ignore', 'ignore', 'inherit'] });
+const base = 'http://localhost:3977/api';
+let passed = 0, failed = false;
+/** Does this password match the lock, by the PDF 2.0 rule (algorithm 2.B)? */
+function opens(lock, password) {
+  const pw = Buffer.from(password), salt = lock.subarray(0, 8);
+  let k = createHash('sha256').update(Buffer.concat([pw, salt])).digest();
+  for (let round = 0; ;) {
+    const block = Buffer.concat(Array(64).fill(Buffer.concat([pw, k])));
+    const aes = createCipheriv('aes-128-cbc', k.subarray(0, 16), k.subarray(16, 32)).setAutoPadding(false);
+    const e = Buffer.concat([aes.update(block), aes.final()]);
+    k = createHash(['sha256', 'sha384', 'sha512'][e.subarray(0, 16).reduce((s, b) => s + b, 0) % 3]).update(e).digest();
+    if (++round >= 64 && e[e.length - 1] <= round - 32) return k.subarray(0, 32).equals(lock.subarray(16, 48));
+  }
+}
+const check = async (name, work) => { await work(); passed++; console.log('ok', name); };
+const call = async (method, path, body, token) => {
+  const res = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body && JSON.stringify(body) });
+  return { status: res.status, body: await res.json().catch(() => null) };
+};
+
+try {
+  for (let i = 0; ; i++) { try { if ((await fetch(base + '/health')).ok) break; } catch {} assert(i < 100, 'API did not start'); await new Promise(r => setTimeout(r, 200)); }
+  let founder, admin;
+  await check('records are closed without sign-in', async () => {
+    for (const path of ['/families', '/donations', '/funds', '/expenses', '/enquiries', '/audit']) assert.equal((await call('GET', path)).status, 401, path);
+  });
+  await check('sign-in', async () => {
+    assert.equal((await call('POST', '/auth/login', { username: 'founder', password: 'demo123' })).status, 401);
+    founder = (await call('POST', '/auth/login', { username: 'founder', password: 'founder-pass-123' })).body.token;
+    admin = (await call('POST', '/auth/login', { username: 'admin', password: 'admin-pass-1234' })).body.token;
+    assert(founder && admin);
+    assert.equal((await call('GET', '/audit', null, admin)).status, 403);
+  });
+
+  const fund = id => ({ id, nameEn: id, goal: 0, opening: 0 });
+  const backup = { app: 'temple-backup', state: {
+    funds: [fund('f-general'), fund('f-pooja'), fund('f-event')],
+    families: [{ id: 'm1', name: 'Listed Family', member: 'A', consent: true, mobile: '9000000001', birthDate: '1980-01-02', people: [{ name: 'B', mobile: '9000000002' }] },
+      { id: 'm2', name: 'Private Family', member: 'C', consent: false, mobile: '9000000003' }],
+    events: [{ id: 'e1', title: 'Pooja', date: '2026-12-31', status: 'Published', sponsorIds: ['m1#0', 'm2'] }],
+    donations: [{ id: 'd1', receiptNo: 'RC-2026-0007', date: '2026-12-01', fundId: 'f-general', donorName: 'A', family: 'Listed Family', mobile: '9000000001', amount: 500, method: 'Cash', status: 'Registered', source: 'manual' }],
+    expenses: [], enquiries: [], temple: { nameEn: 'Temple' }, trustees: [], news: [], expenseCategories: ['Flowers'],
+  } };
+  await check('backup import is founder only, and once', async () => {
+    assert.equal((await call('POST', '/import', backup, admin)).status, 403);
+    assert.deepEqual((await call('POST', '/import', backup, founder)).body, { families: 2, donations: 1, expenses: 0, events: 1 });
+    assert.equal((await call('POST', '/import', backup, founder)).status, 409);
+  });
+  await check('the public site shows no private details', async () => {
+    const text = JSON.stringify((await call('GET', '/public/site')).body);
+    for (const secret of ['900000000', '1980-01-02', 'Private Family', '"m2"', 'RC-2026', 'Flowers']) assert(!text.includes(secret), secret);
+    assert(text.includes('Listed Family'));
+  });
+
+  const receipt = lines => ({ donorName: 'A', family: 'Listed Family', method: 'UPI', lines });
+  const line = (fundId, amount) => ({ date: '2026-12-31', fundId, amount });
+  await check('receipt numbers continue and never repeat', async () => {
+    const results = await Promise.all(Array.from({ length: 8 }, () => call('POST', '/receipts', receipt([line('f-general', 100)]), admin)));
+    const numbers = results.map(r => r.body.receiptNo).sort();
+    const year = numbers[0].slice(3, 7), first = year === '2026' ? 8 : 1;
+    assert.deepEqual(numbers, Array.from({ length: 8 }, (_, i) => `RC-${year}-${String(first + i).padStart(4, '0')}`));
+  });
+  await check('bad payments are refused', async () => {
+    for (const bad of [receipt([line('f-general', -5)]), receipt([line('no-such-fund', 5)]), receipt([]), { ...receipt([line('f-general', 5)]), method: 'Card' }])
+      assert.equal((await call('POST', '/receipts', bad, admin)).status, 400);
+  });
+  await check('a payment cannot be edited or deleted, even in the database', async () => {
+    const db = new pg.Client({ connectionString: url }); await db.connect();
+    await assert.rejects(db.query('update donations set amount = 1 where id = $1', ['d1']), /cannot be changed/);
+    await assert.rejects(db.query('delete from donations'), /cannot be deleted/);
+    await db.end();
+    assert.equal((await call('POST', '/donations/d1/cancel', null, founder)).status, 404);
+  });
+  await check('a pooja booking can be cancelled and stays in the records', async () => {
+    const booked = (await call('POST', '/receipts', receipt([line('f-pooja', 700)]), admin)).body;
+    assert.equal((await call('POST', `/donations/${booked.items[0].id}/cancel`, null, admin)).body.status, 'Cancelled');
+    assert.equal((await call('GET', '/donations?fundId=f-pooja', null, admin)).body.count, 1);
+  });
+  await check('fund balance and expenses', async () => {
+    assert.equal((await call('POST', '/expenses', { date: '2026-12-31', category: 'Flowers', amount: 300, fundId: 'f-pooja' }, admin)).status, 400);
+    assert.equal((await call('POST', '/expenses', { date: '2026-12-31', category: 'Flowers', amount: 300, fundId: 'f-general' }, admin)).status, 201);
+    assert.equal((await call('GET', '/funds', null, admin)).body.find(f => f.id === 'f-general').balance, 500 + 800 - 300);
+  });
+  await check('an event with money is kept', async () => {
+    await call('POST', '/receipts', receipt([{ ...line('f-event', 50), eventId: 'e1' }]), admin);
+    assert.equal((await call('DELETE', '/events/e1', null, admin)).status, 400);
+  });
+  const picture = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpkIwAAAABJRU5ErkJggg==';
+  await check('the admin screens load everything and save what changed', async () => {
+    const before = (await call('GET', '/state', null, admin)).body;
+    assert.equal(before.families.length, 2);
+    assert(before.donations.every(d => d.linkToken && d.reference));
+    assert.deepEqual(before.audit, []);
+    const family = { ...before.families[0], photo: picture, celebrations: [{ who: 'B', kind: 'Birthday', md: '03-04' }] };
+    const change = { families: [family, { id: 'm-new1', name: 'New Family', member: 'N', consent: false }],
+      events: [{ id: 'e-new1', title: 'New pooja', date: '2027-01-05', status: 'Draft' }],
+      funds: [{ id: 'f-new1', nameEn: 'Kitchen', goal: 1000, opening: 0 }],
+      expenses: [{ id: 'x-new1', date: '2026-12-31', category: 'Oil', amount: 40, fundId: 'f-general' }],
+      documents: { news: [{ id: 'n1', image: picture }] } };
+    assert.equal((await call('POST', '/sync', change, admin)).status, 200);
+    // an expense already recorded is not rewritten
+    await call('POST', '/sync', { expenses: [{ ...change.expenses[0], amount: 9999 }] }, admin);
+    const after = (await call('GET', '/state', null, founder)).body;
+    assert.equal(after.families.length, 3);
+    assert.equal(after.expenses.find(e => e.id === 'x-new1').amount, 40);
+    assert(after.funds.some(f => f.id === 'f-new1'));
+    assert(after.audit.some(a => a.action === 'save'));
+    assert.equal((await call('POST', '/sync', { removedEvents: ['e-new1'] }, admin)).status, 200);
+    assert.equal((await call('POST', '/sync', { removedEvents: ['e1'] }, admin)).status, 400);
+    assert.equal((await call('POST', '/sync', { documents: { users: [] } }, admin)).status, 400);
+    assert.equal((await call('POST', '/sync', {})).status, 401);
+    const url = after.families.find(f => f.id === 'm1').photo;
+    assert.match(url, /^http:\/\/localhost:3977\/api\/files\/[0-9a-f]{40}\.png$/);
+    assert.equal(after.news[0].image, url);
+    const file = await fetch(url);
+    assert.equal(file.headers.get('content-type'), 'image/png');
+    assert.equal(file.headers.get('cross-origin-resource-policy'), 'cross-origin');
+    assert.equal((await fetch(base + '/files/..%2f..%2f.env')).status, 404);
+  });
+  await check('birthdays are public by month and day only; newsletter addresses are not', async () => {
+    assert.equal((await call('POST', '/public/newsletter', { email: 'a@example.org' })).status, 201);
+    const site = (await call('GET', '/public/site')).body;
+    assert.deepEqual(site.families.find(f => f.id === 'm1').celebrations, [{ who: 'B', kind: 'Birthday', md: '03-04' }]);
+    const text = JSON.stringify(site);
+    for (const secret of ['900000000', '1980', 'a@example.org', 'goal', 'opening']) assert(!text.includes(secret), secret);
+  });
+  await check('a receipt link opens only when signed by the server, and locks the PDF with the mobile number', async () => {
+    const [d] = (await call('GET', '/state', null, admin)).body.donations.filter(x => x.id === 'd1');
+    const found = (await call('GET', '/public/receipts/' + d.linkToken)).body;
+    assert.equal(found.cancelled, false);
+    assert.equal(found.lines[0].amount, 500);
+    assert(!JSON.stringify(found).includes('9000000001'));
+    assert(opens(Buffer.from(found.lock, 'base64'), '9000000001'), 'the number must open the file');
+    assert(!opens(Buffer.from(found.lock, 'base64'), '9000000002'));
+    assert.equal((await call('GET', '/public/receipts/' + d.linkToken.slice(0, -1) + (d.linkToken.endsWith('A') ? 'B' : 'A'))).status, 404);
+    const forged = Buffer.from('RC-2026-0008').toString('base64url') + '.' + d.linkToken.split('.')[1];
+    assert.equal((await call('GET', '/public/receipts/' + forged)).status, 404);
+    const booked = (await call('POST', '/receipts', { ...receipt([line('f-pooja', 90)]), mobile: '+91 9000000001' }, admin)).body;
+    await call('POST', `/donations/${booked.items[0].id}/cancel`, null, admin);
+    assert.equal((await call('GET', '/public/receipts/' + booked.items[0].linkToken)).body.cancelled, true);
+  });
+  await check('pictures can go to S3 instead of the disk', async () => {
+    const kept = new Map();
+    const s3 = createServer((req, res) => {
+      const key = req.url.split('?')[0];
+      const parts = [];
+      req.on('data', c => parts.push(c));
+      req.on('end', () => { if (req.method === 'PUT') { kept.set(key, Buffer.concat(parts)); res.end(); } else if (kept.has(key)) res.end(kept.get(key)); else { res.statusCode = 404; res.end('<Error><Code>NoSuchKey</Code></Error>'); } });
+    });
+    await new Promise(r => s3.listen(3988, r));
+    Object.assign(process.env, { DATABASE_URL: url, JWT_SECRET: env.JWT_SECRET, S3_BUCKET: 'pictures', S3_ENDPOINT: 'http://localhost:3988', AWS_REGION: 'ap-south-1', AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test' });
+    const files = new (createRequire(import.meta.url)('../dist/files/files.js').Files)();
+    const address = await files.extract(picture);
+    assert(address.includes('/api/files/'));
+    assert([...kept.keys()][0].startsWith('/pictures/'));
+    assert((await files.read(address.split('/').pop())).length > 20);
+    await assert.rejects(files.read('0'.repeat(40) + '.png'), /Not Found/);
+    s3.close();
+  });
+  await check('only the founder can set a new admin password', async () => {
+    assert.equal((await call('POST', '/auth/reset-admin', { password: 'admin-pass-1234', next: 'temporary-pass-1' }, admin)).status, 403);
+    assert.equal((await call('POST', '/auth/reset-admin', { password: 'wrong', next: 'temporary-pass-1' }, founder)).status, 400);
+    assert.equal((await call('POST', '/auth/reset-admin', { password: 'founder-pass-123', next: 'admin-pass-1234' }, founder)).status, 200);
+    assert.equal((await call('GET', '/state', null, admin)).status, 401);
+    admin = (await call('POST', '/auth/login', { username: 'admin', password: 'admin-pass-1234' })).body.token;
+  });
+  await check('changing the password ends old sessions', async () => {
+    const next = (await call('POST', '/auth/password', { current: 'admin-pass-1234', next: 'admin-pass-new-99' }, admin)).body.token;
+    assert.equal((await call('GET', '/funds', null, admin)).status, 401);
+    assert.equal((await call('GET', '/funds', null, next)).status, 200);
+  });
+  await check('repeated wrong passwords lock the account', async () => {
+    for (let i = 0; i < 5; i++) await call('POST', '/auth/login', { username: 'founder', password: 'nope' });
+    assert.equal((await call('POST', '/auth/login', { username: 'founder', password: 'founder-pass-123' })).status, 429);
+  });
+} catch (error) {
+  failed = true;
+  console.error(error);
+} finally {
+  api.kill();
+  await server.stop();
+  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+}
+console.log(failed ? 'FAILED' : `all ${passed} checks passed`);
+process.exit(failed ? 1 : 0);

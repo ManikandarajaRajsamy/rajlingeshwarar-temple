@@ -1,4 +1,5 @@
-import { Injectable, effect, inject, signal } from '@angular/core';
+import { Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { api, serverMode } from './api';
 import { AuthService } from './auth.service';
 import { openDb, readState, writeState } from './idb';
 import { AppState, EVENT_FUND, POOJA_FUND, STORAGE_VERSION } from './models';
@@ -10,11 +11,14 @@ import { createSiteContent } from './site-defaults';
 const LEGACY_KEY = 'templeUiPrototype';
 const BACKUP_MARK = 'temple-backup';
 
+/** Page content the server keeps as single documents. */
+const DOCUMENTS = ['temple', 'site', 'hero', 'trustees', 'gallery', 'news', 'expenseCategories', 'timingsText', 'scheduleText', 'dayScheduleText'] as const;
+
 interface StoredPayload { version: number; state: AppState; }
 
 /**
- * Single source of truth. State is an immutable signal persisted to IndexedDB
- * in this browser. (STUB: a real app would call an API.)
+ * Single source of truth, held as an immutable signal. With a temple server it is read from there and every
+ * change is sent back; without one it is kept in IndexedDB in this browser.
  */
 @Injectable({ providedIn: 'root' })
 export class StoreService {
@@ -26,16 +30,28 @@ export class StoreService {
   private db: IDBDatabase | null = null;
   private saved: AppState | null = null;
 
+  /** Server mode: saves waiting to be sent, one after another. */
+  private queue: Promise<unknown> = Promise.resolve();
+  private pending = 0;
+  /** Server mode: false until the signed-in user's records have arrived, so nothing is sent over them before that. */
+  private loaded = false;
+
   /** Tells the other open tabs that the saved data changed, e.g. an enquiry sent from the website tab. */
   private readonly tabs = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('templeDB');
 
   constructor() {
-    effect(() => this.persist(this._state()));
+    effect(() => { const state = this._state(); untracked(() => this.persist(state)); });
     this.tabs?.addEventListener('message', () => void this.reload());
+    if (serverMode()) {
+      this.auth.onSessionChange = () => this.load();
+      // what others entered meanwhile shows when the screen is looked at again
+      window.addEventListener('focus', () => { if (this.auth.session()) void this.refresh(); });
+    }
   }
 
   /** Takes over what another tab saved. */
   private async reload(): Promise<void> {
+    if (serverMode()) return this.auth.session() ? this.refresh() : undefined;
     if (!this.db) return;
     const stored = await readState(this.db).catch(() => null);
     if (!stored) return;
@@ -45,6 +61,7 @@ export class StoreService {
 
   /** Loads the saved data. Runs before the app starts (see app.config.ts). */
   async init(): Promise<void> {
+    if (serverMode()) return this.load();
     try {
       const db = await openDb();
       const stored = await readState(db);
@@ -57,11 +74,86 @@ export class StoreService {
     }
   }
 
+  /** Server mode: the records for whoever is signed in now, or only the public website's content. */
+  async load(): Promise<void> {
+    this.loaded = false;
+    // a visitor, or someone who has just signed out, holds nothing private
+    if (!this.auth.session()) this.show(this.blank());
+    await this.queue;
+    try {
+      this.show(await this.fetchState());
+      this.loaded = true;
+    } catch (error) {
+      this.toast.show((error as Error).message);
+    }
+  }
+
+  private async refresh(): Promise<void> {
+    if (this.pending || !this.loaded) return;
+    const before = this._state();
+    const fresh = await this.fetchState().catch(() => null);
+    // something typed while this was on its way is kept
+    if (fresh && !this.pending && this._state() === before) this.show(fresh);
+  }
+
+  private async fetchState(): Promise<AppState> {
+    const blank = this.blank();
+    if (this.auth.session()) return { ...blank, ...await this.auth.request<Partial<AppState>>('GET', '/state') };
+    const site = await api<Partial<AppState>>('GET', '/public/site');
+    return {
+      ...blank, ...site,
+      funds: (site.funds ?? []).map(f => ({ ...f, goal: 0, opening: 0, transfersIn: 0, transfersOut: 0 })),
+      // the server lists only donors who agreed to it
+      families: (site.families ?? []).map(f => ({ ...f, consent: true, year: 0 })),
+    };
+  }
+
+  /** The default wording and pictures, with none of the sample records. */
+  private blank(): AppState {
+    return { ...createSampleState(), events: [], funds: [], donations: [], expenses: [], families: [], enquiries: [], newsletter: [], audit: [] };
+  }
+
+  /** Takes in what the server holds, without sending it back. */
+  private show(state: AppState): void {
+    this.saved = state;
+    this._state.set(state);
+  }
+
+  /** Sends the server what differs from what it was last known to hold. Payments go their own way (FinanceService). */
+  private send(state: AppState, previous: AppState): void {
+    const changed = <T extends { id: string }>(now: T[], before: T[]): T[] => {
+      if (now === before) return [];
+      const known = new Map(before.map(item => [item.id, item]));
+      return now.filter(item => { const old = known.get(item.id); return old !== item && JSON.stringify(old) !== JSON.stringify(item); });
+    };
+    const kept = new Set(state.events.map(e => e.id));
+    const documents = Object.fromEntries(DOCUMENTS.filter(k => state[k] !== previous[k] && JSON.stringify(state[k]) !== JSON.stringify(previous[k])).map(k => [k, state[k]]));
+    const body = {
+      families: changed(state.families, previous.families), events: changed(state.events, previous.events),
+      funds: changed(state.funds, previous.funds), expenses: changed(state.expenses, previous.expenses),
+      removedEvents: previous.events.filter(e => !kept.has(e.id)).map(e => e.id), documents,
+    };
+    if (!Object.values(body).some(v => Object.keys(v).length)) return;
+    this.pending++;
+    this.queue = this.queue
+      .then(() => this.auth.request('POST', '/sync', body))
+      .then(() => this.tabs?.postMessage('saved'))
+      .catch(async error => {
+        this.toast.show(`Not saved: ${(error as Error).message}`);
+        // show what the server really holds
+        const real = await this.fetchState().catch(() => null);
+        if (real) this.show(real);
+      })
+      .finally(() => this.pending--);
+  }
+
   patch(changes: Partial<AppState>): void {
     this._state.update(s => ({ ...s, ...changes }));
   }
 
   nextId(prefix: string): string {
+    // several people enter records at once on a server, so ids there are random rather than counted
+    if (serverMode()) return `${prefix}-${Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('')}`;
     const id = this._state().sequence.id + 1;
     this.patch({ sequence: { ...this._state().sequence, id } });
     return `${prefix}${id}`;
@@ -74,6 +166,7 @@ export class StoreService {
   }
 
   log(action: string, detail: string): void {
+    if (serverMode()) return; // the server writes its own audit log
     const entry = { time: new Date().toISOString(), user: this.auth.username(), action, detail };
     this.patch({ audit: [entry, ...this._state().audit].slice(0, 500) });
   }
@@ -189,6 +282,13 @@ export class StoreService {
   }
 
   private persist(state: AppState): void {
+    if (serverMode()) {
+      const before = this.saved;
+      if (state === before) return;
+      this.saved = state;
+      if (before && this.loaded && this.auth.session()) this.send(state, before);
+      return;
+    }
     if (!this.db || state === this.saved) return;
     const previous = this.saved;
     this.saved = state;

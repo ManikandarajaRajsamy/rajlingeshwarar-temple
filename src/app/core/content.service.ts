@@ -2,6 +2,7 @@ import { Injectable, computed, inject } from '@angular/core';
 import {
   Enquiry, Family, GalleryItem, HeroSlide, NewsArticle, PoojaEvent, PoojaType, SiteContent, TempleProfile, Trustee,
 } from './models';
+import { api, serverMode } from './api';
 import { StoreService } from './store.service';
 import { parseLines, todayIso } from './utils';
 
@@ -146,11 +147,14 @@ export class ContentService {
   saveGallery(items: GalleryItem[]): void { this.store.patch({ gallery: items }); this.store.log('save-gallery', `${items.length} items`); }
   isPoojaType = (v: string): v is PoojaType => ['Daily Pooja', 'Festival Pooja', 'Abhishekam', 'Annadhanam'].includes(v);
 
-  // ---- visitor submissions (DEMO: stored locally, nothing is sent) ----
+  // ---- visitor submissions (without a server they stay in this browser) ----
   addEnquiry(input: Omit<Enquiry, 'id' | 'date'>): void {
+    // the visitor's message also goes out on WhatsApp, so a server that cannot be reached loses nothing
+    if (serverMode()) { void api('POST', '/public/enquiries', input).catch(() => {}); return; }
     this.store.patch({ enquiries: [{ ...input, id: this.store.nextId('q'), date: new Date().toISOString() }, ...this.enquiries()] });
   }
   addNewsletter(email: string): void {
+    if (serverMode()) { void api('POST', '/public/newsletter', { email }).catch(() => {}); return; }
     this.store.patch({ newsletter: [...this.store.state().newsletter, email] });
   }
 }

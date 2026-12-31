@@ -1,0 +1,36 @@
+# One small server: database, API, and the website with HTTPS in front. Run from this folder:  docker compose up -d --build
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: temple
+      POSTGRES_USER: temple
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck: { test: [CMD-SHELL, pg_isready -U temple], interval: 10s, retries: 10 }
+  api:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://temple:${DB_PASSWORD}@db:5432/temple
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      FOUNDER_PASSWORD: ${FOUNDER_PASSWORD:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      CORS_ORIGINS: https://${SITE_DOMAIN:?set SITE_DOMAIN in .env}
+      PUBLIC_URL: https://${SITE_DOMAIN}
+      # leave S3_BUCKET empty to keep pictures on this server's disk
+      S3_BUCKET: ${S3_BUCKET:-}
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+    volumes: [files:/data/files]
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment: { SITE_DOMAIN: "${SITE_DOMAIN}" }
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site/browser:/srv/site:ro
+      - caddydata:/data
+volumes: { dbdata: {}, caddydata: {}, files: {} }

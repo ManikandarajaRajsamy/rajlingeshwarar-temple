@@ -176,12 +176,19 @@ export class PoojaBookingComponent {
     return this.form.valid && this.items().length > 0 && this.items().every(i => (i.amount ?? 0) >= 1 && i.date >= this.today);
   }
 
-  protected save(): void {
-    if (!this.ready()) return;
+  /** A booking is on its way to the server: a second press must not record it again. */
+  private saving = false;
+  protected async save(): Promise<void> {
+    if (!this.ready() || this.saving) return;
+    this.saving = true;
     const v = this.form.getRawValue();
-    const receiptNo = this.finance.bookPoojas(
-      { family: v.family.trim(), person: v.person.trim(), mobile: v.mobile.trim(), method: v.method },
-      this.items().map(i => ({ pooja: i.name, poojaDate: i.date, amount: i.amount! })));
+    let receiptNo: string;
+    try {
+      receiptNo = await this.finance.bookPoojas(
+        { family: v.family.trim(), person: v.person.trim(), mobile: v.mobile.trim(), method: v.method },
+        this.items().map(i => ({ pooja: i.name, poojaDate: i.date, amount: i.amount! })));
+    } catch (error) { this.toast.show(`Not saved: ${(error as Error).message}`); return; }
+    finally { this.saving = false; }
     this.receipt.set(this.finance.donations().filter(d => d.receiptNo === receiptNo));
     this.past.set(false);
     this.items.set([]);
@@ -192,8 +199,9 @@ export class PoojaBookingComponent {
   protected receiptTotal = (lines: Donation[]) => lines.reduce((sum, l) => sum + l.amount, 0);
 
   protected cancel(b: Donation): void {
-    this.toast.ask(`Cancel the booking of ${b.family} on ${b.poojaDate}? The amount leaves the Pooja fund.`, 'Cancel booking', () => {
-      this.finance.cancel(b.id);
+    this.toast.ask(`Cancel the booking of ${b.family} on ${b.poojaDate}? The amount leaves the Pooja fund.`, 'Cancel booking', async () => {
+      try { await this.finance.cancel(b.id); }
+      catch (error) { this.toast.show(`Not cancelled: ${(error as Error).message}`); return; }
       if (this.receipt()?.some(r => r.id === b.id)) this.receipt.set(null);
       this.toast.show('Booking cancelled');
     });

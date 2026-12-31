@@ -1,0 +1,18 @@
+# API server. Run:  docker compose -f api.yml up -d --build
+# Visitors reach it only through the web server, over the private network.
+services:
+  api:
+    build: { context: ../.., dockerfile: deploy/Dockerfile }
+    restart: unless-stopped
+    ports: ["${API_PRIVATE_IP:?set API_PRIVATE_IP in .env}:3000:3000"]
+    environment:
+      DATABASE_URL: postgres://temple:${DB_PASSWORD:?set DB_PASSWORD in .env}@${DB_PRIVATE_IP:?set DB_PRIVATE_IP in .env}:5432/temple
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      FOUNDER_PASSWORD: ${FOUNDER_PASSWORD:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      CORS_ORIGINS: https://${SITE_DOMAIN:?set SITE_DOMAIN in .env}
+      PUBLIC_URL: https://${SITE_DOMAIN}
+      S3_BUCKET: ${S3_BUCKET:-}
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+    volumes: [files:/data/files]
+volumes: { files: {} }

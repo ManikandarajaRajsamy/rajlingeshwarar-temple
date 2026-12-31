@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.pgdata/
+.env
+deploy/.env
+temple-backup-*.json
+deploy/backups/
+data/
+deploy/site/
+deploy/split/.env
+deploy/split/backups/
+deploy/aws/api.tar.gz

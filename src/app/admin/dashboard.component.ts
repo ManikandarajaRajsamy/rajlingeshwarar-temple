@@ -3,6 +3,7 @@ import { AuthService } from '../core/auth.service';
 import { ContentService } from '../core/content.service';
 import { FinanceService } from '../core/finance.service';
 import { sumBy, todayIso } from '../core/utils';
+import { serverMode } from '../core/api';
 import { TodayWish, birthdayMessage, wishMessage, wishesFor } from '../core/wishes';
 import { InrPipe, ShortDatePipe } from '../shared/format.pipes';
 
@@ -99,10 +100,11 @@ export type DashboardLink = 'book' | 'don' | 'man' | 'fund' | 'exp' | 'events' |
           </ul>
         </div>
       </div>
-      <p class="hint">All numbers are computed from the data in this browser (DEMO).</p>
+      @if (!onServer) { <p class="hint">All numbers are computed from the data in this browser (DEMO).</p> }
     </div>`,
 })
 export class DashboardComponent {
+  protected readonly onServer = serverMode();
   readonly go = output<DashboardLink>();
   protected readonly auth = inject(AuthService);
   protected readonly finance = inject(FinanceService);

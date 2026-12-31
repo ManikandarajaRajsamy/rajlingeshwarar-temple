@@ -191,11 +191,19 @@ export class ManualCollectionComponent {
     if (f.fundId && this.finance.openFunds().some(s => s.fund.id === f.fundId)) this.form.controls.fundId.setValue(f.fundId);
   }
 
-  protected save(): void {
+  /** A payment is on its way to the server: a second press must not record it again. */
+  private saving = false;
+  protected async save(): Promise<void> {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    if (this.saving) return;
+    this.saving = true;
     const v = this.form.getRawValue();
     // a transaction ID typed before switching to Cash does not belong to this payment
-    const receiptNo = this.finance.recordManual({ ...v, family: v.family.trim(), person: v.person.trim(), mobile: v.mobile.trim(), reference: v.method === 'UPI' ? v.reference.trim() : '' });
+    let receiptNo: string;
+    try {
+      receiptNo = await this.finance.recordManual({ ...v, family: v.family.trim(), person: v.person.trim(), mobile: v.mobile.trim(), reference: v.method === 'UPI' ? v.reference.trim() : '' });
+    } catch (error) { this.toast.show(`Not saved: ${(error as Error).message}`); return; }
+    finally { this.saving = false; }
     this.receipt.set(this.finance.donations().find(d => d.receiptNo === receiptNo) ?? null);
     this.form.reset({ ...v, family: '', person: '', mobile: '', amount: null as unknown as number, reference: '' });
     this.toast.show(`Saved – receipt ${receiptNo}`);

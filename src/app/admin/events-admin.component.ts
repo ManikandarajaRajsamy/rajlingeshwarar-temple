@@ -223,17 +223,23 @@ export class EventsAdminComponent {
   }
 
   /** One receipt for each family that paid; a single chosen person is named on it. */
-  private recordPayments(eventId: string, title: string, date: string): void {
-    let total = 0;
-    for (const c of this.choosers()) {
+  private async recordPayments(eventId: string, title: string, date: string): Promise<void> {
+    // taken now: the form is closed while the payments are being saved
+    const due = this.choosers().flatMap(c => {
       const pay = this.pays()[c.id];
-      if (!pay?.amount || pay.amount <= 0) continue;
+      if (!pay?.amount || pay.amount <= 0) return [];
       const person = this.payerOf(c);
-      this.finance.recordManual({
+      return [{
         family: c.name, person, mobile: this.finance.mobileFor(c.name, person), fundId: EVENT_FUND_ID, amount: pay.amount,
         method: pay.method, reference: pay.method === 'UPI' ? pay.reference.trim() : '', date: todayIso(), eventId, pooja: title, poojaDate: date,
-      });
-      total += pay.amount;
+      }];
+    });
+    let total = 0;
+    try {
+      for (const payment of due) { await this.finance.recordManual(payment); total += payment.amount; }
+    } catch (error) {
+      this.toast.show(`Event saved, but a payment was not recorded: ${(error as Error).message}`);
+      return;
     }
     this.toast.show(total ? `Event saved · ₹${total.toLocaleString('en-IN')} received` : 'Event saved');
   }
@@ -362,7 +368,7 @@ export class EventsAdminComponent {
     if (this.form.invalid) { this.step.set('details'); this.form.markAllAsTouched(); return; }
     const v = this.form.getRawValue();
     const id = this.content.saveEvent({ ...v, title: v.title.trim(), sponsorIds: this.picked(), id: this.editing()?.id });
-    this.recordPayments(id, v.title.trim(), v.date);
+    void this.recordPayments(id, v.title.trim(), v.date);
     if (this.month() !== 'all') this.month.set(v.date.slice(0, 7));
     this.close();
   }

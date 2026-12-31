@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
+import { api, serverMode } from '../core/api';
+import { Donation } from '../core/models';
 import { readReceipt } from '../core/receipt-link';
 import { FinanceService } from '../core/finance.service';
 import { userLock } from '../shared/pdf-lock';
@@ -31,7 +33,7 @@ import { sumBy } from '../core/utils';
             <span>{{ first.donorName.replace(' Family', ' குடும்பம்') }}</span>
             <small class="ta">ரசீது எண் {{ first.receiptNo }} · {{ taDate(first.date) }}</small>
           </div>
-          <button type="button" class="ta" [disabled]="busy()" (click)="download()">
+          <button type="button" class="ta" [disabled]="busy() || !canDownload()" (click)="download()">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
             {{ busy() ? 'தயாராகிறது…' : 'ரசீதைப் பதிவிறக்க' }}
           </button>
@@ -42,21 +44,43 @@ import { sumBy } from '../core/utils';
           <a class="ta" routerLink="/">ஆலய இணையதளம் →</a>
         </section>
         <div hidden><app-receipt [lines]="receipt().lines" /></div>
+      } @else if (loading()) {
+        <p class="rcp-none ta">ரசீது தயாராகிறது…</p>
       } @else {
         <p class="rcp-none">இந்த ரசீது இணைப்பு முழுமையாக இல்லை. மீண்டும் அனுப்புமாறு ஆலயத்தைக் கேட்கவும்.<br /><a routerLink="/">ஆலய இணையதளம்</a></p>
       }
     </main>`,
 })
 export class ReceiptPageComponent {
-  private readonly data = toSignal(inject(ActivatedRoute).paramMap.pipe(map(p => p.get('data') ?? '')), { initialValue: '' });
-  protected readonly receipt = computed(() => readReceipt(this.data()));
+  private readonly params = toSignal(inject(ActivatedRoute).paramMap.pipe(map(p => ({ data: p.get('data') ?? '', token: p.get('token') ?? '' }))), { initialValue: { data: '', token: '' } });
+  /** The receipt as the server holds it, for a link that carries its signed code. */
+  private readonly served = signal<{ cancelled: boolean; lock?: string; lines: Donation[] } | null>(null);
+  protected readonly loading = signal(false);
+  // with a server, a receipt written into the link itself is not trusted: anyone could have typed it
+  protected readonly receipt = computed(() => serverMode()
+    ? { lines: this.served()?.lines ?? [], password: '' }
+    : readReceipt(this.params().data));
+  protected readonly canDownload = computed(() => !serverMode() || !!this.served()?.lock);
   protected readonly sheet = viewChild(ReceiptComponent);
   private readonly finance = inject(FinanceService);
   /** Known only where the temple's records are: without a server, another phone cannot tell. */
   protected readonly cancelled = computed(() => {
+    if (serverMode()) return !!this.served()?.cancelled;
     const r = this.receipt().lines[0];
     return !!r && this.finance.donations().some(d => d.status === 'Cancelled' && d.receiptNo === r.receiptNo && d.date === r.date && d.donorName === r.donorName);
   });
+
+  constructor() {
+    effect(() => {
+      const { token } = this.params();
+      this.served.set(null);
+      if (!serverMode() || !token) return;
+      this.loading.set(true);
+      api('GET', `/public/receipts/${encodeURIComponent(token)}`)
+        .then(found => this.served.set(found), () => {})
+        .finally(() => this.loading.set(false));
+    });
+  }
 
   protected readonly total = computed(() => sumBy(this.receipt().lines, l => l.amount));
   protected readonly busy = signal(false);
@@ -64,7 +88,8 @@ export class ReceiptPageComponent {
 
   protected async download(): Promise<void> {
     this.busy.set(true);
-    try { await this.sheet()?.download(await userLock(this.receipt().password)); }
+    const sent = this.served()?.lock;
+    try { await this.sheet()?.download(sent ? Uint8Array.from(atob(sent), c => c.charCodeAt(0)) : await userLock(this.receipt().password)); }
     finally { this.busy.set(false); }
   }
 }

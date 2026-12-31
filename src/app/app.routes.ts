@@ -3,6 +3,7 @@ import { signedIn, signedOut } from './core/auth.guard';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', loadComponent: () => import('./public/public-page.component').then(m => m.PublicPageComponent) },
+  { path: 'r/s/:token', loadComponent: () => import('./public/receipt-page.component').then(m => m.ReceiptPageComponent) },
   { path: 'r/:data', loadComponent: () => import('./public/receipt-page.component').then(m => m.ReceiptPageComponent) },
   { path: 'donor/:id', loadComponent: () => import('./public/donor-page.component').then(m => m.DonorPageComponent) },
   { path: 'news/:id', loadComponent: () => import('./public/news-page.component').then(m => m.NewsPageComponent) },

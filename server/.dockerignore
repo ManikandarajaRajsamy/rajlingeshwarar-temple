@@ -1,0 +1,10 @@
+node_modules
+dist
+.pgdata
+.env
+deploy/.env
+deploy/backups
+data
+deploy/site
+deploy/split/.env
+deploy/split/backups
