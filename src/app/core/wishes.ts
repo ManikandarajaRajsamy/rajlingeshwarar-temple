@@ -23,7 +23,11 @@ export function publicCelebrations(f: Family): Celebration[] {
   for (const [day, names] of weddings) {
     if (!out.some(c => c.kind === 'Wedding Anniversary' && c.md === day)) out.push({ who: names.join(' & '), kind: 'Wedding Anniversary', md: day });
   }
-  return out;
+  if (!f.wishDirect) return out;
+  // with the family's permission each wish carries that person's own number; a couple's goes to the first of them
+  const numbers = new Map([[(f.member || f.name || '').trim(), f.whatsapp || f.mobile], ...(f.people ?? []).map(p => [(p.name ?? '').trim(), p.whatsapp || p.mobile] as const)]
+    .filter((x): x is [string, string] => !!x[1]));
+  return out.map(c => ({ ...c, phone: c.phone || c.who.split(' & ').map(n => numbers.get(n.trim())).find(Boolean) }));
 }
 
 /** Everyone whose birthday or wedding day is today, with their own WhatsApp number. */

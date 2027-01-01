@@ -172,6 +172,8 @@ export interface Family { /** Photo of the head of the family; `photo` is the fa
   name: string;
   member: string;
   /** The Tamil spellings the website shows. Payments and receipts keep using the names above. */
+  /** The family agreed that website visitors may WhatsApp a wish straight to them: their numbers then appear in the page. */
+  wishDirect?: boolean;
   nameTa?: string;
   memberTa?: string;
   placeTa?: string;

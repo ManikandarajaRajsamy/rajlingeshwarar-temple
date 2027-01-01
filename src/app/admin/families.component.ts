@@ -158,6 +158,10 @@ import { BulkUploadComponent } from './bulk-upload.component';
           <span><b>Show on the honour board</b><small>Tick only when the donor has given permission.</small></span>
           <input type="checkbox" role="switch" formControlName="consent" /><i aria-hidden="true"></i>
         </label>
+        <label class="ow-switch">
+          <span><b>Wishes go straight to their WhatsApp</b><small>Anyone who visits the website can then see their numbers, and WhatsApp or call them. Turn on only when the family agrees.</small></span>
+          <input type="checkbox" role="switch" formControlName="wishDirect" /><i aria-hidden="true"></i>
+        </label>
         <app-field label="Dedication / message (optional)" [control]="form.controls.dedication"><textarea rows="2" placeholder="Shown on the donor's page" formControlName="dedication"></textarea></app-field>
       </section>
 
@@ -327,7 +331,7 @@ export class FamiliesComponent {
 
   protected readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.pattern(/\S/)]], member: [''], nameTa: [''], memberTa: [''], placeTa: [''],
-    kind: this.fb.control<DonorKind>('Family'), year: [new Date().getFullYear(), [Validators.required, Validators.min(1900)]], consent: [false],
+    kind: this.fb.control<DonorKind>('Family'), year: [new Date().getFullYear(), [Validators.required, Validators.min(1900)]], consent: [false], wishDirect: [false],
     mobile: [''], rasi: [''], star: [''], birthDate: [''], weddingDate: [''], address: [''], registeredOn: [''], place: [''], dedication: [''], fundId: [''], photo: [''], headPhoto: [''],
   });
 
@@ -361,7 +365,7 @@ export class FamiliesComponent {
     this.celebs.set((family?.celebrations ?? []).map(c => ({ ...c })));
     this.headWhatsapp.set(family?.whatsapp);
     this.tried.set(false);
-    this.form.reset({ nameTa: '', memberTa: '', placeTa: '', mobile: '', rasi: '', star: '', birthDate: '', weddingDate: '', address: '', registeredOn: family ? '' : todayIso(), place: '', dedication: '', fundId: '', photo: '', headPhoto: '', ...(family ?? { name: '', member: '', kind: 'Family', year: new Date().getFullYear(), consent: false }) });
+    this.form.reset({ wishDirect: false, nameTa: '', memberTa: '', placeTa: '', mobile: '', rasi: '', star: '', birthDate: '', weddingDate: '', address: '', registeredOn: family ? '' : todayIso(), place: '', dedication: '', fundId: '', photo: '', headPhoto: '', ...(family ?? { name: '', member: '', kind: 'Family', year: new Date().getFullYear(), consent: false }) });
     this.step.set('basic');
     this.editing.set(family ?? {});
     window.scrollTo({ top: 0 });

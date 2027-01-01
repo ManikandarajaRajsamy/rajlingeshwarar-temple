@@ -2296,13 +2296,26 @@ main #wishes {
 }
 @media (max-width: 640px) { main #wishes .tabs { flex-wrap: nowrap; gap: 6px; button { padding: 8px 12px; font-size: .74rem; white-space: nowrap; } } }
 /* the coming days use the whole width of the screen, however wide */
-main #wishes .wh-grid { box-sizing: border-box; width: calc(100vw - 48px); max-width: none; margin-inline: calc(50% - 50vw + 24px); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
-main #wishes .wh-sub { max-width: none; width: calc(100vw - 48px); margin-inline: calc(50% - 50vw + 24px); }
-@media (max-width: 640px) { main #wishes .wh-grid, main #wishes .wh-sub { width: auto; margin-inline: 0; } }
-/* Phones: Tamil tab names are long, so the three share one bar under the title instead of running off the screen */
+/* coming up: cards of one fixed size, up to four in a row, a short row stays centred */
+main #wishes .wh-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: none; width: min(100vw - 48px, 4 * 320px + 3 * 12px); margin-inline: calc(50% - min(50vw - 24px, 2 * 320px + 18px)); }
+main #wishes .wh-grid > li { box-sizing: border-box; width: min(100%, 320px); }
+main #wishes .wh-sub { max-width: calc(4 * 320px + 3 * 12px); }
+main #wishes .wh-grid .wh-card { column-gap: 10px; padding-inline: 12px 10px; }
+main #wishes .wh-grid .wh-card .wh-ph { width: 48px; height: 48px; }
+main #wishes .wh-grid .wh-card .wh-fam { white-space: normal; line-height: 1.35; }
+@media (max-width: 640px) { main #wishes .wh-grid { width: auto; margin-inline: 0; } main #wishes .wh-grid > li { width: 100%; } }
+/* Phones: three equal underline tabs, the count above its name, so long Tamil words have the room to themselves */
 @media (max-width: 640px) {
-  .hx-news .hx-news-head { gap: 10px; }
-  .hx-news .hx-news-tabs { box-sizing: border-box; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; width: 100%; margin: 0; padding: 4px; overflow: visible; border-radius: 12px; background: #f4ece7;
-    button { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; margin: 0; padding: 7px 4px; border-radius: 9px; font-size: .72rem; line-height: 1.3; white-space: nowrap; i { flex: none; } } }
+  .hx-news .hx-news-head { gap: 6px; padding-bottom: 0; border-bottom: 1px solid rgba(110, 31, 43, .16); }
+  .hx-news .hx-news-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; margin: 0 0 -1px; padding: 0; gap: 0; overflow: visible; background: none;
+    button { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; min-width: 0; margin: 0; padding: 8px 2px 9px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--muted, #6b5a5a); font-size: .74rem; font-weight: 600; line-height: 1.5; white-space: nowrap;
+      i { min-width: 0; height: auto; padding: 0; background: none; color: inherit; font-size: 1.15rem; font-style: normal; font-weight: 800; line-height: 1.2; }
+      &[aria-pressed='true'] { background: none; color: var(--maroon, #6e1f2b); border-bottom-color: var(--red, #c9393f); i { background: none; color: var(--red, #c9393f); } } } }
 }
-@media (max-width: 340px) { .hx-news .hx-news-tabs button { font-size: .66rem; i { display: none; } } }
+
+// phone: the wish button keeps one line; calling shrinks to a round icon beside it
+@media (max-width: 480px) {
+  .wh-today .wh-acts { flex-wrap: nowrap; }
+  .wh-today .wh-acts .wh-send:not(.call) { flex: 1 1 auto; min-width: 0; white-space: nowrap; font-size: .76rem; padding-inline: 10px; gap: 6px; justify-content: center; }
+  .wh-today .wh-acts .wh-send.call { flex: 0 0 48px; width: 48px; padding: 0; justify-content: center; font-size: 0; }
+}

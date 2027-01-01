@@ -44,7 +44,11 @@ const celebrationsOf = (f: any): { who: string; kind: string; md: string; phone?
   for (const [day, names] of weddings) {
     if (!out.some((c: any) => c.kind === 'Wedding Anniversary' && c.md === day)) out.push({ who: names.join(' & '), kind: 'Wedding Anniversary', md: day });
   }
-  return out;
+  // numbers leave the server only for a family that agreed to receive wishes directly; a couple's goes to the first of them
+  if (f.wishDirect !== true) return out;
+  const numbers = new Map<string, string>([[String(f.member || f.name || '').trim(), f.whatsapp || f.mobile],
+    ...(f.people ?? []).map((p: any): [string, string] => [String(p.name ?? '').trim(), p.whatsapp || p.mobile])].filter(x => !!x[1]) as [string, string][]);
+  return out.map((c: any) => ({ ...c, phone: c.phone || String(c.who).split(' & ').map(n => numbers.get(n.trim())).find(Boolean) }));
 };
 
 @Controller()

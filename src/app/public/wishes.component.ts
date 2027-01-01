@@ -1,4 +1,4 @@
-import { celebrantPhoto, comingCelebrations, wishMessage } from '../core/wishes';
+import { celebrantPhoto, comingCelebrations } from '../core/wishes';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { TA_MONTHS, initialsOf } from '../core/tamil';
 import { NgTemplateOutlet } from '@angular/common';
@@ -42,7 +42,7 @@ const MONTHS = TA_MONTHS;
                   <span class="wh-bless">{{ w.kind === 'Birthday' ? 'ஸ்ரீ ராஜ் லிங்கேஸ்வரர் அருளால் நலமும் மகிழ்ச்சியும் என்றும் நிறைக.' : 'அன்பும் ஒற்றுமையும் ஆனந்தமும் என்றும் நிறைக.' }}</span>
                 </span>
               </a>
-              <div class="wh-acts"><a class="wh-send" [href]="wishUrl(w)" target="_blank" rel="noopener"><ng-container *ngTemplateOutlet="wa" />{{ w.phone ? 'WhatsApp-இல் வாழ்த்து அனுப்ப' : 'ஆலயம் வழியாக வாழ்த்து அனுப்ப' }}</a>@if (w.phone) { <a class="wh-send call" [href]="'tel:+' + w.phone" [attr.aria-label]="w.who + ' – அழைக்க'"><ng-container *ngTemplateOutlet="ph" />அழைக்க</a> }</div>
+              <div class="wh-acts"><a class="wh-send" [href]="wishUrl(w)" target="_blank" rel="noopener"><ng-container *ngTemplateOutlet="wa" />WhatsApp-இல் வாழ்த்து அனுப்ப</a>@if (w.phone) { <a class="wh-send call" [href]="'tel:+' + w.phone" [attr.aria-label]="w.who + ' – அழைக்க'"><ng-container *ngTemplateOutlet="ph" />அழைக்க</a> }</div>
               </div>
             }
           </div>
@@ -96,19 +96,20 @@ export class WishesComponent {
     return !raw.trim().startsWith('+') && d.length === 10 ? '91' + d : d;
   }
   protected wishUrl(w: Wish): string {
-    // Tamil first, then the same in English. No emojis: WhatsApp links can show them as broken characters.
+    // Tamil, like the rest of the website. No emojis: WhatsApp links can show them as broken characters.
     const birthday = w.kind === 'Birthday';
     const occasion = birthday ? 'பிறந்தநாள்' : 'திருமண நாள்';
     const temple = this.content.temple();
-    // without the devotee's number the wish goes to the temple office, which passes it on
-    if (!w.phone) {
-      const day = (locale: string) => w.date.toLocaleDateString(locale, { day: 'numeric', month: 'long' });
-      const who = `${w.who} (${w.family.name})`;
-      return this.content.whatsappUrl([
-        `வணக்கம் ஐயா / அம்மா,\n${who} அவர்களின் ${occasion} (${day('ta-IN')}) வாழ்த்துகளை அன்புடன் அவர்களிடம் சேர்க்குமாறு பணிவுடன் கேட்டுக்கொள்கிறேன்.\n“இனிய ${occasion} நல்வாழ்த்துகள்! ஸ்ரீ ராஜ் லிங்கேஸ்வரர் அருளால் நலமும் மகிழ்ச்சியும் என்றும் நிறைக.”\nமிக்க நன்றி.`,
-      ].join('\n\n'));
-    }
-    return this.content.whatsappUrl(wishMessage(w.who, w.kind, temple), w.phone);
+    const text = [
+      `வணக்கம் ${w.who} அவர்களே,`,
+      `*இனிய ${occasion} நல்வாழ்த்துகள்!*`,
+      birthday ? 'ஸ்ரீ ராஜ் லிங்கேஸ்வரர் அருளால் நீண்ட ஆயுள், நல்ல உடல்நலம், அமைதி, மகிழ்ச்சி என்றும் நிறையட்டும்.'
+        : 'ஸ்ரீ ராஜ் லிங்கேஸ்வரர் அருளால் உங்கள் இல்லறம் அன்பும் ஒற்றுமையும் ஆனந்தமும் நிறைந்து விளங்கட்டும்.',
+      `– அன்புடன்,\n${temple.nameTa}`,
+    ].join('\n\n');
+    // The wish is always for the person, never the temple office. Without their number (the family has not
+    // agreed to show it) WhatsApp opens its contact list and the sender picks them.
+    return w.phone ? this.content.whatsappUrl(text, w.phone) : `https://wa.me/?text=${encodeURIComponent(text)}`;
   }
   protected month = (d: Date) => MONTHS[d.getMonth()];
   protected when = (n: number) => n === 0 ? 'இன்று' : n === 1 ? 'நாளை' : `${n} நாட்களில்`;
