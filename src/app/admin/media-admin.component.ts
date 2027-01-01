@@ -12,7 +12,7 @@ import { ImageUploadComponent } from '../shared/image-upload.component';
   template: `
     <div class="pagebar">
       <h2>Home banner <span class="ta">முகப்பு படங்கள்</span></h2>
-      <a class="btn btn-line btn-sm" href="#/" target="_blank" rel="noopener">Open website ↗</a>
+      <a class="btn btn-line btn-sm" href="/" target="_blank" rel="noopener">Open website ↗</a>
     </div>
 
     <div class="pt hb">

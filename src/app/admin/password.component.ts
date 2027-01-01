@@ -4,6 +4,8 @@ import { StoreService } from '../core/store.service';
 import { ToastService } from '../core/ui.service';
 
 /** Change your own password; the founder can also set a new one for the admin. */
+import { serverMode } from '../core/api';
+
 @Component({
   selector: 'app-password-admin',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,7 +49,7 @@ import { ToastService } from '../core/ui.service';
         <form class="panel pwd-main" (submit)="reset($event)" novalidate>
           <header><h3>Set a new password for the admin</h3><p>For when the admin has forgotten it. The admin is signed out and must use the new one.</p></header>
           <label>Your (founder) password<input [type]="type()" autocomplete="off" [value]="mine()" (input)="mine.set(val($event))" /></label>
-          <label>New admin password<input [type]="type()" autocomplete="new-password" [value]="theirs()" (input)="theirs.set(val($event))" /><small>At least {{ auth.minPassword }} characters with letters and numbers.</small></label>
+          <label>New admin password<input [type]="type()" autocomplete="new-password" [value]="theirs()" (input)="theirs.set(val($event))" /><small>At least {{ auth.minPassword }} characters.</small></label>
           @if (resetError()) { <p class="wide si-err" role="alert">{{ resetError() }}</p> }
           <footer class="wide">
             <label class="pwd-show"><input type="checkbox" [checked]="show()" (change)="show.set($any($event.target).checked)" /> Show passwords</label>
@@ -78,8 +80,9 @@ export class PasswordAdminComponent {
     const p = this.next();
     return [
       { text: `At least ${this.auth.minPassword} characters`, ok: p.length >= this.auth.minPassword },
-      { text: 'Letters and numbers', ok: /[A-Za-z]/.test(p) && /\d/.test(p) },
-      { text: 'Does not contain your username', ok: !!p && !p.toLowerCase().includes(this.auth.username()) },
+      serverMode() ? { text: 'Not an obvious number such as 123456', ok: !!p && !this.auth.weakness(this.auth.username(), p) }
+        : { text: 'Letters and numbers', ok: /[A-Za-z]/.test(p) && /\d/.test(p) },
+      { text: serverMode() ? 'Not part of your mobile number' : 'Does not contain your username', ok: !!p && !p.toLowerCase().includes(this.auth.username()) },
     ];
   });
   protected readonly ready = computed(() => !!this.current() && this.rules().every(r => r.ok) && this.next() === this.again());

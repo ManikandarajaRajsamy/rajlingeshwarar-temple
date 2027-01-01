@@ -5,3 +5,8 @@
 @use 'styles/public';
 @use 'styles/admin';
 @use 'styles/receipt';
+
+/* the page still scrolls by wheel, touch and keyboard, without the bar down the side */
+html, body { scrollbar-width: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+.anav, .mbox { scrollbar-width: none !important; }

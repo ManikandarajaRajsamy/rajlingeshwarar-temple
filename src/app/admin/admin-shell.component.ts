@@ -24,24 +24,25 @@ import { PoojaBookingComponent } from './pooja-booking.component';
 import { ReportsComponent } from './reports.component';
 import { SiteAdminComponent } from './site-admin.component';
 import { TrusteesAdminComponent } from './trustees-admin.component';
+import { ReceiptEditComponent } from './receipt-edit.component';
 
 type TabId = 'dash' | 'don' | 'man' | 'book' | 'fund' | 'exp' | 'content' | 'site' | 'hero' | 'gallery' | 'news' | 'events' | 'fam' | 'trust' | 'enq' | 'rep' | 'audit' | 'pwd';
 
 /** Address of each section under /admin. */
 const PATHS: Record<TabId, string> = {
-  dash: '', don: 'donations', man: 'add-donation', book: 'pooja-booking', fund: 'funds', exp: 'expenses', content: 'temple', site: 'page-text', hero: 'home-banner',
+  dash: '', don: 'donations', man: 'add-donation', book: 'add-donation/pooja', fund: 'funds', exp: 'expenses', content: 'temple', site: 'page-text', hero: 'home-banner',
   gallery: 'gallery', news: 'news', events: 'events', fam: 'donors', trust: 'trustees', enq: 'enquiries', rep: 'reports', audit: 'audit-log', pwd: 'password',
 };
 
 @Component({
   selector: 'app-admin-shell',
-  imports: [SiteAdminComponent, GalleryAdminComponent, HeroAdminComponent, NewsAdminComponent, AuditLogComponent, ContentAdminComponent, DashboardComponent, DonationsAdminComponent, EnquiriesComponent, EventsAdminComponent,
+  imports: [ReceiptEditComponent, SiteAdminComponent, GalleryAdminComponent, HeroAdminComponent, NewsAdminComponent, AuditLogComponent, ContentAdminComponent, DashboardComponent, DonationsAdminComponent, EnquiriesComponent, EventsAdminComponent,
     ExpensesComponent, FamiliesComponent, FundsComponent, ManualCollectionComponent, PoojaBookingComponent, ReportsComponent, TrusteesAdminComponent, PasswordAdminComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="adm" [class.menu-open]="menu()">
       <aside class="aside" id="admin-nav">
-        <a class="abrand" href="#/admin" aria-label="Temple admin home" (click)="$event.preventDefault(); pick('dash')">
+        <a class="abrand" href="/admin" aria-label="Temple admin home" (click)="$event.preventDefault(); pick('dash')">
           <span class="om" aria-hidden="true">ॐ</span>
           <span><b class="ta">ஸ்ரீ ராஜ் லிங்கேஸ்வரர் ஆலயம்</b><small>Temple Admin</small></span>
         </a>
@@ -78,9 +79,15 @@ const PATHS: Record<TabId, string> = {
         <div class="acontent">
           @switch (tab()) {
             @case ('dash') { <app-dashboard (go)="pick($event)" /> }
-            @case ('don') { <app-donations-admin /> }
-            @case ('man') { <app-manual-collection /> }
-            @case ('book') { <app-pooja-booking /> }
+            @case ('don') {
+              @if (segments()[2] === 'edit' && segments()[3]) { <app-receipt-edit [receiptNo]="segments()[3]" /> }
+              @else { <app-donations-admin /> }
+            }
+            @case ('man') {
+              @if (segments()[2] === 'pooja') { <app-pooja-booking /> }
+              @else if (segments()[2] === 'event') { <app-manual-collection [booking]="true" [eventId]="segments()[3] || ''" [familyId]="segments()[4] || ''" /> }
+              @else { <app-manual-collection /> }
+            }
             @case ('fund') { <app-funds /> }
             @case ('exp') { <app-expenses /> }
             @case ('content') { <app-content-admin /> }
@@ -124,10 +131,10 @@ export class AdminShellComponent {
   protected readonly tab = computed<TabId>(() => this.groups().flatMap(g => g.tabs).find(t => PATHS[t.id] === (this.segments()[1] ?? ''))?.id ?? 'dash');
   private readonly groupsDef: { title: string; tabs: { id: TabId; label: string; founderOnly?: boolean }[] }[] = [
     { title: 'Overview', tabs: [{ id: 'dash', label: 'Dashboard' }] },
-    { title: 'Bookings', tabs: [{ id: 'events', label: 'Events' }, { id: 'book', label: 'Pooja booking' }] },
-    { title: 'Money', tabs: [{ id: 'don', label: 'Donations' }, { id: 'man', label: 'Add donation' }, { id: 'fund', label: 'Funds' }, { id: 'exp', label: 'Expenses' }] },
+    { title: 'Bookings', tabs: [{ id: 'man', label: 'New receipt' }] },
+    { title: 'Money', tabs: [{ id: 'don', label: 'Donations' }, { id: 'fund', label: 'Funds' }, { id: 'exp', label: 'Expenses' }] },
     { title: 'People', tabs: [{ id: 'fam', label: 'Donors' }, { id: 'trust', label: 'Trustees' }] },
-    { title: 'Website', tabs: [{ id: 'content', label: 'Temple & timings' }, { id: 'site', label: 'Page text' }, { id: 'hero', label: 'Home banner' }, { id: 'gallery', label: 'Puja gallery' }, { id: 'news', label: 'News' }, { id: 'enq', label: 'Enquiries' }] },
+    { title: 'Website', tabs: [{ id: 'events', label: 'Events' }, { id: 'content', label: 'Temple & timings' }, { id: 'site', label: 'Page text' }, { id: 'hero', label: 'Home banner' }, { id: 'gallery', label: 'Puja gallery' }, { id: 'news', label: 'News' }, { id: 'enq', label: 'Enquiries' }] },
     { title: 'Records', tabs: [{ id: 'rep', label: 'Reports' }, { id: 'audit', label: 'Audit log', founderOnly: true }] },
     { title: 'Account', tabs: [{ id: 'pwd', label: 'Change password' }] },
   ];

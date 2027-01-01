@@ -133,10 +133,28 @@ try {
     assert.equal(file.headers.get('cross-origin-resource-policy'), 'cross-origin');
     assert.equal((await fetch(base + '/files/..%2f..%2f.env')).status, 404);
   });
+  await check('an event payment moves to another pooja, with the booking', async () => {
+    const pooja = (id, extra) => ({ id, title: id, date: '2027-01-01', status: 'Draft', ...extra });
+    assert.equal((await call('POST', '/sync', { families: [{ id: 'm-move', name: 'Move Family', member: 'M', year: 2027, consent: true }], events: [pooja('e-wrong', { sponsorIds: ['m-move'] }), pooja('e-right')] }, admin)).status, 200);
+    const paid = (await call('POST', '/receipts', { ...receipt([{ ...line('f-general', 300), eventId: 'e-wrong' }]), family: 'Move Family' }, admin)).body.items[0];
+    const moved = (await call('POST', `/donations/${paid.id}/move`, { eventId: 'e-right' }, admin)).body;
+    assert.deepEqual([moved.eventId, moved.amount, moved.receiptNo, moved.pooja], ['e-right', 300, paid.receiptNo, 'e-right']);
+    const events = (await call('GET', '/state', null, admin)).body.events;
+    const booked = id => events.find(e => e.id === id);
+    assert.deepEqual([booked('e-wrong').sponsorIds, booked('e-right').sponsorIds, booked('e-right').status], [[], ['m-move'], 'Published']);
+    assert.equal((await call('POST', `/donations/${paid.id}/move`, { eventId: 'e-none' }, admin)).status, 400);
+  });
+  await check('an event payment entered by mistake is deleted, and stays in the records', async () => {
+    const paid = (await call('POST', '/receipts', receipt([{ ...line('f-general', 250), eventId: 'e-mistake' }]), admin)).body;
+    const gone = (await call('POST', `/donations/${paid.items[0].id}/cancel`, null, admin)).body;
+    assert.deepEqual([gone.status, gone.voidKind], ['Cancelled', 'Deleted']);
+    assert.equal((await call('POST', `/donations/${paid.items[0].id}/cancel`, null, admin)).status, 404);
+  });
   await check('birthdays are public by month and day only; newsletter addresses are not', async () => {
     assert.equal((await call('POST', '/public/newsletter', { email: 'a@example.org' })).status, 201);
     const site = (await call('GET', '/public/site')).body;
-    assert.deepEqual(site.families.find(f => f.id === 'm1').celebrations, [{ who: 'B', kind: 'Birthday', md: '03-04' }]);
+    // the birthday saved for pooja is wished too: month and day only, never the year
+    assert.deepEqual(site.families.find(f => f.id === 'm1').celebrations, [{ who: 'B', kind: 'Birthday', md: '03-04' }, { who: 'A', kind: 'Birthday', md: '01-02' }]);
     const text = JSON.stringify(site);
     for (const secret of ['900000000', '1980', 'a@example.org', 'goal', 'opening']) assert(!text.includes(secret), secret);
   });
@@ -172,6 +190,68 @@ try {
     assert((await files.read(address.split('/').pop())).length > 20);
     await assert.rejects(files.read('0'.repeat(40) + '.png'), /Not Found/);
     s3.close();
+  });
+  await check('a paid receipt can be made a tax receipt without touching the money', async () => {
+    const paid = (await call('POST', '/receipts', receipt([line('f-general', 250)]), admin)).body;
+    const tax = { name: 'Name On Pan', pan: 'ABCDE1234F', address: 'A long enough address' };
+    assert.equal((await call('POST', `/receipts/${paid.receiptNo}/tax`, { ...tax, pan: 'WRONG' }, admin)).status, 400);
+    assert.equal((await call('POST', `/receipts/${paid.receiptNo}/tax`, tax)).status, 401);
+    const done = await call('POST', `/receipts/${paid.receiptNo}/tax`, tax, admin);
+    assert.equal(done.status, 200);
+    assert.deepEqual([done.body.items[0].tax.pan, done.body.items[0].amount, done.body.items[0].donorName], ['ABCDE1234F', 250, 'A']);
+    const seen = await call('GET', `/public/receipts/${paid.items[0].linkToken}`);
+    assert.equal(seen.body.lines[0].tax.pan, 'XXXXX1234F');
+  });
+  await check('every detail of a receipt can be corrected; money changes issue a new number', async () => {
+    const line = { date: '2027-01-01', fundId: 'f1', amount: 300 };
+    const paid = (await call('POST', '/receipts', { donorName: 'B', family: 'B Family', method: 'Cash', lines: [line] }, admin)).body;
+    const id = paid.items[0].id, url = `/receipts/${paid.receiptNo}/correct`;
+    const same = { donorName: 'B', family: 'B Family', method: 'Cash', mobile: '+91 9000000000', lines: [{ id, ...line }] };
+    assert.equal((await call('POST', url, same)).status, 401);
+    const kept = await call('POST', url, same, admin);
+    assert.deepEqual([kept.status, kept.body.receiptNo, kept.body.items[0].mobile], [200, paid.receiptNo, '+91 9000000000']);
+    const next = await call('POST', url, { ...same, donorName: 'C', lines: [{ id, ...line, amount: 450 }] }, admin);
+    assert.equal(next.status, 200);
+    assert.notEqual(next.body.receiptNo, paid.receiptNo);
+    const [old, fresh] = next.body.items;
+    assert.deepEqual([old.status, old.voidKind, old.replacedBy, old.amount, old.donorName], ['Cancelled', 'Replaced', next.body.receiptNo, 300, 'B']);
+    assert.deepEqual([fresh.status, fresh.amount, fresh.donorName, fresh.receiptNo], ['Registered', 450, 'C', next.body.receiptNo]);
+    assert.equal((await call('POST', url, same, admin)).status, 404);
+  });
+  await check('a deleted receipt is kept and marked, with every line of it', async () => {
+    const line = { date: '2027-01-01', fundId: 'f1', amount: 50 };
+    const paid = (await call('POST', '/receipts', { donorName: 'D', method: 'Cash', lines: [line, line] }, admin)).body;
+    const url = `/receipts/${paid.receiptNo}/delete`;
+    assert.equal((await call('POST', url, {})).status, 401);
+    const gone = await call('POST', url, {}, admin);
+    assert.deepEqual(gone.body.items.map(i => [i.status, i.voidKind]), [['Cancelled', 'Deleted'], ['Cancelled', 'Deleted']]);
+    assert.equal((await call('POST', url, {}, admin)).status, 404);
+  });
+  await check('a news video can be uploaded and played in pieces', async () => {
+    const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), Buffer.alloc(2000, 7)]);
+    const send = (bytes, token, type = 'video/mp4') => fetch(base + '/videos', { method: 'POST', headers: { 'content-type': type, ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: bytes });
+    assert.equal((await send(mp4)).status, 401);
+    assert.equal((await send(Buffer.from('<html>not a video</html>'), admin)).status, 400);
+    const res = await send(mp4, admin);
+    assert.equal(res.status, 201);
+    const { url } = await res.json();
+    assert(url.endsWith('.mp4'), url);
+    const whole = await fetch(url);
+    assert.equal(whole.headers.get('content-type'), 'video/mp4');
+    assert.equal((await whole.arrayBuffer()).byteLength, mp4.length);
+    const piece = await fetch(url, { headers: { range: 'bytes=4-11' } });
+    assert.equal(piece.status, 206);
+    assert.equal(Buffer.from(await piece.arrayBuffer()).toString(), 'ftypisom');
+    assert.equal((await fetch(url.replace(/[0-9a-f]{40}/, '0'.repeat(40)))).status, 404);
+  });
+  await check('a shared news link carries the headline for WhatsApp', async () => {
+    const news = [{ id: 'n1', title: 'Today <at> the "temple"', body: 'Abhishekam was done.', image: '', category: 'Temple News', date: '2026-12-31', author: 'Temple Office' }];
+    assert.equal((await call('PUT', '/content/news', { data: news }, admin)).status, 200);
+    const res = await fetch(base + '/share/news/n1');
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert(html.includes('content="Today &#60;at&#62; the &#34;temple&#34;"'), html);
+    assert(html.includes('/news/n1'));
   });
   await check('only the founder can set a new admin password', async () => {
     assert.equal((await call('POST', '/auth/reset-admin', { password: 'admin-pass-1234', next: 'temporary-pass-1' }, admin)).status, 403);

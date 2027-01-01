@@ -1,9 +1,10 @@
 #!/bin/sh
-# From this computer: sends the website to S3 and the API to the server.   ./publish.sh <aws-profile>
+# From this computer: sends the website to S3 and the API to the server.   ./publish.sh <aws-profile> [region]
 set -eu
-P="--profile ${1:?give the AWS profile name} --region ap-south-1"
+export MSYS_NO_PATHCONV=1   # Git Bash on Windows must not rewrite arguments such as /*
+P="--profile ${1:?give the AWS profile name} --region ${2:-ap-south-1}"
 cd "$(dirname "$0")/../.."
-out() { aws cloudformation describe-stacks $P --stack-name temple-prod --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+out() { aws cloudformation describe-stacks $P --stack-name temple-prod --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text | tr -d '\r'; }
 SITE=$(out SiteBucket); DATA=$(out DataBucket); ID=$(out InstanceId); CDN=$(out DistributionId)
 
 (cd .. && npx ng build --output-path server/deploy/site)

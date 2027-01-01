@@ -142,6 +142,19 @@ Resources:
     Type: AWS::CloudFront::OriginAccessControl
     Properties:
       OriginAccessControlConfig: { Name: temple-oac, OriginAccessControlOriginType: s3, SigningBehavior: always, SigningProtocol: sigv4 }
+  # page addresses such as /admin are not files in the bucket: the app handles them
+  Pages:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: temple-pages
+      AutoPublish: true
+      FunctionConfig: { Comment: app page addresses, Runtime: cloudfront-js-2.0 }
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          if (request.uri.indexOf('.') < 0 || request.uri.indexOf('/r/') === 0) request.uri = '/index.html';
+          return request;
+        }
   Cdn:
     Type: AWS::CloudFront::Distribution
     Properties:
@@ -169,6 +182,7 @@ Resources:
           ViewerProtocolPolicy: redirect-to-https
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6   # Managed-CachingOptimized
           Compress: true
+          FunctionAssociations: [{ EventType: viewer-request, FunctionARN: !GetAtt Pages.FunctionMetadata.FunctionARN }]
         CacheBehaviors:
           - PathPattern: /api/*
             TargetOriginId: api

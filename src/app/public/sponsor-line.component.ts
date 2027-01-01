@@ -17,7 +17,7 @@ import { AvatarComponent } from '../shared/avatar.component';
             <app-avatar [name]="f.name" [photo]="f.photo" />
             <span class="sp-text">
               <b>{{ f.name }}</b>
-              <em>@if (f.familyName) { {{ f.familyName }} } @else { {{ f.kind }} }@if (f.place) { · {{ f.place }} }</em>
+              <em>{{ f.kind }}@if (f.place) { · {{ f.place }} }</em>
             </span>
           </div>
         }

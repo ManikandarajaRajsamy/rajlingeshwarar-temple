@@ -9,7 +9,7 @@ npm install
 npm start          # http://localhost:4200
 npm run build      # output in dist/temple-app/browser (serve with any static server)
 ```
-Public site: `#/`   Admin: `#/admin`  (founder / demo123 – full access, admin / demo123 – (no audit log))
+Public site: `/`   Admin: `/admin`  (founder / demo123 – full access, admin / demo123 – (no audit log))
 
 ## Structure
 ```

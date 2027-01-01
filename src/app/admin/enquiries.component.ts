@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { serverMode } from '../core/api';
 import { ContentService } from '../core/content.service';
+import { StoreService } from '../core/store.service';
 import { ShortDatePipe } from '../shared/format.pipes';
 
 @Component({
@@ -14,7 +15,7 @@ import { ShortDatePipe } from '../shared/format.pipes';
         <thead><tr><th>Date</th><th>Name</th><th>Mobile</th><th>Subject</th><th>Message</th></tr></thead>
         <tbody>
           @for (q of content.enquiries(); track q.id) {
-            <tr><td>{{ q.date | shortDate }}</td><td>{{ q.name }}</td><td>{{ q.mobile }}</td><td>{{ q.subject }}</td><td>{{ q.message }}</td></tr>
+            <tr><td>{{ q.date | shortDate }}</td><td>{{ q.name }}</td><td><a [href]="'tel:' + q.mobile.replaceAll(' ', '')">{{ q.mobile }}</a>@if (q.email) { <br /><small>{{ q.email }}</small> }</td><td>{{ q.subject }}</td><td>{{ q.message }}</td></tr>
           } @empty { <tr><td colspan="5" class="muted">No enquiries yet.</td></tr> }
         </tbody>
       </table></div>
@@ -24,4 +25,6 @@ import { ShortDatePipe } from '../shared/format.pipes';
 export class EnquiriesComponent {
   protected readonly content = inject(ContentService);
   protected readonly onServer = serverMode();
+  // messages sent since signing in are fetched when this screen opens
+  constructor() { if (this.onServer) void inject(StoreService).refresh(); }
 }

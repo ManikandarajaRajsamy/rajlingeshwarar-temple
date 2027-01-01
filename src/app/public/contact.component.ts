@@ -52,21 +52,33 @@ import { RevealDirective } from '../shared/reveal.directive';
           }
           <app-field label="Email address (optional)" [control]="form.controls.email" [errors]="{ email: 'Enter a valid email.' }"><input type="email" formControlName="email" autocomplete="email" /></app-field>
           <app-field label="Message (at least 10 characters)" [control]="form.controls.message" [errors]="{ required: 'Message is required.', minlength: 'Message must be at least 10 characters.' }">
-            <textarea formControlName="message"></textarea>
+            <textarea formControlName="message" maxlength="2000"></textarea>
           </app-field>
-          <button class="btn btn-red">{{ c().button }}</button> <span class="demo">Opens WhatsApp to send</span>
-          <div aria-live="polite">@if (sent()) { <div class="ok mt">Thank you! WhatsApp has opened with your message ready – please press <b>Send</b> there to deliver it to the temple.</div> }</div>
+          <button class="btn btn-red" [disabled]="sending()">{{ sending() ? 'Sending…' : c().button }}</button>
+          <div aria-live="polite">
+            @if (sent()) { <div class="ok mt">Thank you! Your message has reached the temple office. We will contact you on your mobile number.</div> }
+            @if (failed()) { <p class="err mt">{{ failed() }} You can also call {{ temple().phone }}.</p> }
+          </div>
         </form>
         <div class="cside" appReveal>
-          <div class="festivals" aria-label="Festivals">
-            <span>{{ c().festival }}<small>{{ c().festivalWish }}</small></span>
-          </div>
           <div class="reach">
             <h3><span class="ta">{{ h().titleTa }}</span>{{ h().title }}</h3>
             <a class="phone" [href]="'tel:' + phoneDigits()">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
               <span><b>{{ temple().phone }}</b>@if (h().phoneNote) { <small>{{ h().phoneNote }}</small> }</span>
             </a>
+            @if (temple().address) {
+              <div class="place">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>
+                <span><b>Visit the temple</b><small>{{ temple().address }}</small></span>
+              </div>
+            }
+            @if (timings().length) {
+              <div class="hours">
+                <h4>Darshan timings</h4>
+                <dl>@for (t of timings(); track $index) { <div><dt>{{ t[0] }}</dt><dd>{{ t[1] }}</dd></div> }</dl>
+              </div>
+            }
             <form class="subscribe" (ngSubmit)="subscribe()" novalidate>
               <label for="newsletter-email">{{ h().newsletterLabel }}</label>
               <div class="nl">
@@ -74,7 +86,7 @@ import { RevealDirective } from '../shared/reveal.directive';
                 <button type="submit">Subscribe</button>
               </div>
               @if (email.invalid && email.touched) { <small class="err on-dark" role="alert">Enter a valid email address.</small> }
-              @if (done()) { <small role="status">DEMO – saved in this browser. No email is sent.</small> }
+              @if (done()) { <small role="status">Thank you. Your email address has been noted.</small> }
             </form>
           </div>
         </div>
@@ -86,6 +98,7 @@ export class ContactComponent {
   protected readonly c = computed(() => this.content.site().contact);
   protected readonly h = computed(() => this.content.site().help);
   protected readonly temple = this.content.temple;
+  protected readonly timings = this.content.timings;
   protected phoneDigits = () => this.content.temple().phone.replace(/[^\d+]/g, '');
   protected readonly email = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] });
   protected readonly done = signal(false);
@@ -98,6 +111,8 @@ export class ContactComponent {
   }
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly sent = signal(false);
+  protected readonly sending = signal(false);
+  protected readonly failed = signal('');
 
   protected readonly form = this.fb.group({
     first: ['', [Validators.required, Validators.pattern(/\S/)]],
@@ -152,19 +167,22 @@ export class ContactComponent {
 
   constructor() { this.form.controls.country.valueChanges.subscribe(() => this.form.controls.mobile.updateValueAndValidity()); }
 
-  protected submit(): void {
+  protected async submit(): Promise<void> {
+    if (this.sending()) return;
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     const v = this.form.getRawValue();
     const k = this.country();
-    this.content.addEnquiry({ name: `${v.first} ${v.last}`.trim(), mobile: `${k.dial === '+' ? '' : k.dial + ' '}${this.digits(v.mobile)}`, email: v.email, subject: v.subject, message: v.message.trim() });
-    const text = [
-      'நமஸ்காரம் / Namaskaram, a message from the temple website:', '',
-      `Name: ${`${v.first} ${v.last}`.trim()}`, `Mobile: ${k.dial === '+' ? '' : k.dial + ' '}${this.digits(v.mobile)}`,
-      v.email ? `Email: ${v.email}` : '', v.subject ? `Subject: ${v.subject}` : '', '', v.message.trim(),
-    ].filter((l, i, a) => l !== '' || (a[i - 1] !== '' && i > 0)).join('\n');
-    window.open(this.content.whatsappUrl(text), '_blank', 'noopener');
-    this.form.reset({ country: v.country, subject: 'Make a donation' });
-    this.topic.set('Make a donation');
-    this.sent.set(true);
+    this.sending.set(true);
+    this.sent.set(false);
+    this.failed.set('');
+    try {
+      await this.content.addEnquiry({ name: `${v.first} ${v.last}`.trim(), mobile: `${k.dial === '+' ? '' : k.dial + ' '}${this.digits(v.mobile)}`, email: v.email, subject: v.subject, message: v.message.trim() });
+      this.form.reset({ country: v.country, subject: 'Make a donation' });
+      this.topic.set('Make a donation');
+      this.sent.set(true);
+    } catch (error) {
+      // the typed message stays in the form, to send again
+      this.failed.set((error as Error).message.includes('Too Many') ? 'Too many messages just now. Please try again in a minute.' : 'Your message could not be sent. Please try again.');
+    } finally { this.sending.set(false); }
   }
 }

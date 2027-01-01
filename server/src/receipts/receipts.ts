@@ -26,7 +26,7 @@ export class ReceiptsController {
     if (!receiptNo) throw new NotFoundException();
     const rows = await this.db.query(
       `select d.date, d.donor_name as "donorName", d.family, d.mobile, d.amount, d.method, d.reference, d.status, d.source,
-         d.event_id as "eventId", d.pooja, d.pooja_date as "poojaDate", f.name_en as "fundName"
+         d.event_id as "eventId", d.pooja, d.pooja_date as "poojaDate", d.tax, f.name_en as "fundName"
        from donations d join funds f on f.id = d.fund_id where d.receipt_no = $1 order by d.created_at, d.id`, [receiptNo]);
     if (!rows.length) throw new NotFoundException();
     const lines = rows.filter(r => r.status === 'Registered');
@@ -36,11 +36,15 @@ export class ReceiptsController {
     const person = family?.data.people?.find((p: any) => p.name?.trim() === lines[0].donorName);
     const mobile: string = person?.mobile || lines.find(l => l.mobile)?.mobile || family?.data.mobile || '';
     const password = pdfPassword(mobile);
+    const head: string = family?.data.member?.trim() ?? '';
     return {
       cancelled: false,
       lock: password ? await userLock(password) : '',
       lines: lines.map(({ mobile: _, ...l }, n) => ({
         ...Object.fromEntries(Object.entries(l).filter(([, v]) => v !== null)),
+        ...(head && l.donorName === l.family ? { donorName: head } : {}),
+        // anyone holding the link reads this, so only the end of the PAN is shown
+        ...(l.tax ? { tax: { ...l.tax, pan: `XXXXX${l.tax.pan.slice(5)}` } } : {}),
         id: `l${n}`, receiptNo, mobile: '', fundId: '', reference: l.reference || '—', eventId: l.eventId ? 'link' : undefined,
       })),
     };

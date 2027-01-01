@@ -12,6 +12,8 @@
 	}
 	handle {
 		root * /srv/site
+		# page addresses such as /admin are not files: the app handles them
+		try_files {path} /index.html
 		file_server
 	}
 }

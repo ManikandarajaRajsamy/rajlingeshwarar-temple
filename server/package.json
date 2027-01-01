@@ -9,6 +9,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "db": "node scripts/dev-db.mjs",
+    "local": "node scripts/local.mjs",
     "test": "npm run build && node test/e2e.mjs"
   },
   "dependencies": {

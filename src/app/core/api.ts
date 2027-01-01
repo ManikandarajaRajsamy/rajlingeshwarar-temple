@@ -12,6 +12,30 @@ export async function loadConfig(): Promise<void> {
 }
 
 export const serverMode = (): boolean => !!base;
+export const apiAddress = (): string => base;
+
+export const MAX_VIDEO_MB = 100;
+
+/** Sends a video file as it is. XMLHttpRequest, because fetch cannot say how much has gone. */
+export function sendVideo(file: File, token: string | undefined, progress: (percent: number) => void, stop: AbortSignal): Promise<string> {
+  return new Promise((done, fail) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${base}/videos`);
+    xhr.setRequestHeader('content-type', file.type || 'video/mp4');
+    if (token) xhr.setRequestHeader('authorization', `Bearer ${token}`);
+    xhr.upload.onprogress = e => { if (e.lengthComputable) progress(Math.round(e.loaded / e.total * 100)); };
+    xhr.onload = () => {
+      let data: any = null;
+      try { data = JSON.parse(xhr.responseText); } catch { /* a proxy's own error page */ }
+      if (xhr.status === 201) done(data.url);
+      else fail(new ApiError(data?.message || `The server refused the video (${xhr.status})`, xhr.status));
+    };
+    xhr.onerror = () => fail(new ApiError('The video did not reach the server. Check the internet connection.', 0));
+    xhr.onabort = () => fail(new ApiError('Upload stopped', 0));
+    stop.addEventListener('abort', () => xhr.abort());
+    xhr.send(file);
+  });
+}
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) { super(message); }

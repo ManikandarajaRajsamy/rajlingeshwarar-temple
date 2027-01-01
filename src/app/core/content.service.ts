@@ -6,8 +6,8 @@ import { api, serverMode } from './api';
 import { StoreService } from './store.service';
 import { parseLines, todayIso } from './utils';
 
-/** A pooja sponsor as shown publicly: a whole family or a single family member. */
-export interface Sponsor { id: string; name: string; photo?: string; kind: string; place?: string; familyName?: string; }
+/** A pooja sponsor as shown publicly: the family. */
+export interface Sponsor { id: string; name: string; photo?: string; kind: string; place?: string; }
 
 /** Public website content managed from the admin portal. */
 @Injectable({ providedIn: 'root' })
@@ -54,21 +54,17 @@ export class ContentService {
 
   /** Sponsor family name for public display – only families that gave consent are named. */
   sponsorName(e: PoojaEvent): string { return this.sponsorsOf(e).map(f => f.name).join(', '); }
-  /** All sponsors of a pooja who gave permission to be shown. */
-  sponsorsOf(e: PoojaEvent): Sponsor[] { return (e.sponsorIds ?? []).map(id => this.sponsorOf(id)).filter((f): f is Sponsor => !!f); }
+  /** The families that booked a pooja and gave permission to be shown. Each is named once, whoever of it booked. */
+  sponsorsOf(e: PoojaEvent): Sponsor[] {
+    return [...new Set((e.sponsorIds ?? []).map(id => id.split('#')[0]))].map(id => this.sponsorOf(id)).filter((f): f is Sponsor => !!f);
+  }
   /**
-   * Sponsor for public display – only if the family gave permission. An id is either a whole family ("m1")
-   * or one person of it ("m1#head" = head of family, "m1#1" = second person in the family's list), shown with that person's own photo.
+   * Sponsor for public display – only if the family gave permission. An id is a whole family ("m1") or one person
+   * of it ("m1#head", "m1#1"); the website names the family in both cases.
    */
   sponsorOf(id?: string): Sponsor | undefined {
-    if (!id) return undefined;
-    const [fid, idx] = id.split('#');
-    const f = this.families().find(x => x.id === fid && x.consent);
-    if (!f) return undefined;
-    if (idx === undefined) return { id, name: f.name, photo: f.photo, kind: f.kind ?? 'Family', place: f.place };
-    const p = idx === 'head' ? { name: f.member, photo: f.headPhoto } : f.people?.[+idx];
-    if (!p) return undefined;
-    return { id, name: p.name, photo: p.photo || f.photo, kind: 'Individual', place: f.place, familyName: f.name };
+    const f = id ? this.families().find(x => x.id === id.split('#')[0] && x.consent) : undefined;
+    return f && { id: f.id, name: f.name, photo: f.photo, kind: f.kind ?? 'Family', place: f.place };
   }
   /** Name of a sponsor id for admin lists (no consent check). */
   sponsorLabel(id: string): string {
@@ -114,6 +110,15 @@ export class ContentService {
     this.store.patch({ families: next, events: this.remapMemberSponsors(input.id, list, next) });
     this.store.log('save-family', input.name);
   }
+  deleteFamily(id: string): void {
+    const gone = this.families().find(f => f.id === id);
+    if (!gone) return;
+    // events stop naming the removed donor or their members as sponsors
+    const events = this.events().map(e => e.sponsorIds?.some(s => s.split('#')[0] === id) ? { ...e, sponsorIds: e.sponsorIds.filter(s => s.split('#')[0] !== id) } : e);
+    this.store.patch({ families: this.families().filter(f => f.id !== id), events });
+    this.store.removeFamily(id);
+    this.store.log('delete-family', gone.name);
+  }
   /** Member sponsors are stored by position ("m1#1"); keep them on the same person when members are reordered or removed. */
   private remapMemberSponsors(familyId: string | undefined, before: Family[], after: Family[]): PoojaEvent[] {
     const events = this.events();
@@ -148,9 +153,9 @@ export class ContentService {
   isPoojaType = (v: string): v is PoojaType => ['Daily Pooja', 'Festival Pooja', 'Abhishekam', 'Annadhanam'].includes(v);
 
   // ---- visitor submissions (without a server they stay in this browser) ----
-  addEnquiry(input: Omit<Enquiry, 'id' | 'date'>): void {
-    // the visitor's message also goes out on WhatsApp, so a server that cannot be reached loses nothing
-    if (serverMode()) { void api('POST', '/public/enquiries', input).catch(() => {}); return; }
+  /** Rejects when the server did not take it, so the visitor is not told it was sent. */
+  async addEnquiry(input: Omit<Enquiry, 'id' | 'date'>): Promise<void> {
+    if (serverMode()) { await api('POST', '/public/enquiries', input); return; }
     this.store.patch({ enquiries: [{ ...input, id: this.store.nextId('q'), date: new Date().toISOString() }, ...this.enquiries()] });
   }
   addNewsletter(email: string): void {

@@ -8,7 +8,14 @@ import { config } from '../config';
 import { Db } from '../db/db.service';
 import { checkPassword, hashPassword } from './passwords';
 
-const MAX_ATTEMPTS = 5, LOCK_MINUTES = 5, MIN_PASSWORD = 10;
+const MAX_ATTEMPTS = 5, LOCK_MINUTES = 5, MIN_PASSWORD = 6;
+
+/** The first guesses anyone would try: one digit repeated, a counting run, or a piece of the sign-in name. */
+const obvious = (password: string, username: string) =>
+  /^(.)\1*$/.test(password) || '01234567890'.includes(password) || '09876543210'.includes(password) || username.includes(password);
+const refuse = (password: string, username: string) => {
+  if (obvious(password, username)) throw new BadRequestException('This password is too easy to guess. Choose another.');
+};
 
 class LoginDto {
   @IsString() @MaxLength(40) username: string;
@@ -72,6 +79,7 @@ export class AuthController {
   async password(@CurrentUser() user: User, @Body() body: PasswordDto) {
     const [row] = await this.db.query<UserRow>('select * from users where username = $1', [user.username]);
     if (!(await checkPassword(body.current, row.password_hash))) throw new BadRequestException('The current password is wrong');
+    refuse(body.next, user.username);
     const [updated] = await this.db.query<UserRow>('update users set password_hash = $2, token_version = token_version + 1 where username = $1 returning token_version',
       [user.username, await hashPassword(body.next)]);
     await audit(this.db.query, user.username, 'password-change');
@@ -83,9 +91,13 @@ export class AuthController {
   async resetAdmin(@CurrentUser() user: User, @Body() body: ResetDto) {
     const [founder] = await this.db.query<UserRow>('select * from users where username = $1', [user.username]);
     if (!(await checkPassword(body.password, founder.password_hash))) throw new BadRequestException('Your password is not correct');
-    await this.db.query(`insert into users (username, role, password_hash) values ('admin', 'admin', $1)
-      on conflict (username) do update set password_hash = $1, token_version = users.token_version + 1, failed_count = 0, locked_until = null`,
-      [await hashPassword(body.next)]);
+    // the account is found by its role: its sign-in name may be a mobile number
+    const [target] = await this.db.query<UserRow>(`select username from users where role = 'admin'`);
+    refuse(body.next, target?.username ?? 'admin');
+    const hash = await hashPassword(body.next);
+    const reset = await this.db.query(`update users set password_hash = $1, token_version = token_version + 1, failed_count = 0, locked_until = null
+      where role = 'admin' returning 1`, [hash]);
+    if (!reset.length) await this.db.query(`insert into users (username, role, password_hash) values ('admin', 'admin', $1)`, [hash]);
     await audit(this.db.query, user.username, 'password-reset', 'admin password set by founder');
     return { ok: true };
   }

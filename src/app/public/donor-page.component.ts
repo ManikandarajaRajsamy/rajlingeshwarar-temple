@@ -18,8 +18,8 @@ import { SiteHeaderComponent } from './site-header.component';
     <main id="main" class="donor-page">
       <div class="wrap">
         <nav class="crumbs" aria-label="Breadcrumb">
-          <a href="#/" (click)="scroll.to('home', $event)">Home</a><span>/</span>
-          <a href="#/" (click)="scroll.to('donors', $event)">Donors</a><span>/</span>
+          <a href="/" (click)="scroll.to('home', $event)">Home</a><span>/</span>
+          <a href="/" (click)="scroll.to('donors', $event)">Donors</a><span>/</span>
           <b>{{ family()?.name ?? 'Not found' }}</b>
         </nav>
         @if (family(); as f) {
@@ -27,7 +27,7 @@ import { SiteHeaderComponent } from './site-header.component';
         } @else {
           <p class="muted">This donor is not listed.</p>
         }
-        <p class="mt"><a class="btn btn-line" href="#/" (click)="scroll.to('donors', $event)">Back to all donors</a></p>
+        <p class="mt"><a class="btn btn-line" href="/" (click)="scroll.to('donors', $event)">Back to all donors</a></p>
       </div>
     </main>
     <app-site-footer />`,

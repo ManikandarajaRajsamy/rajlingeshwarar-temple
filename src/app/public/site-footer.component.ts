@@ -15,7 +15,7 @@ import { CreditsDialogComponent } from './dialogs';
       <div class="wrap">
         <div class="fcols">
           <div class="fbrand">
-            <a class="fb-logo" href="#/" (click)="scroll.to('home', $event)"><span class="om" aria-hidden="true">ॐ</span><span><b class="ta">{{ temple().nameTa }}</b><small>{{ temple().nameEn }}</small></span></a>
+            <a class="fb-logo" href="/" (click)="scroll.to('home', $event)"><span class="om" aria-hidden="true">ॐ</span><span><b class="ta">{{ temple().nameTa }}</b><small>{{ temple().nameEn }}</small></span></a>
             <ul class="fb-contact">
               <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><a [href]="'tel:' + phoneDigits()">{{ temple().phone }}</a></li>
               <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg><a [href]="'mailto:' + temple().email">{{ temple().email }}</a></li>
@@ -24,12 +24,13 @@ import { CreditsDialogComponent } from './dialogs';
           </div>
           <div>
             <h4>Information</h4>
-            <ul>@for (l of information; track l.id) { <li><a href="#/" (click)="scroll.to(l.id, $event)">{{ l.label }}</a></li> }</ul>
+            <ul>@for (l of information; track l.id) { <li><a href="/" (click)="scroll.to(l.id, $event)">{{ l.label }}</a></li> }</ul>
           </div>
           <div>
             <h4>Other</h4>
             <ul>
-              @for (l of other; track l.id) { <li><a href="#/" (click)="scroll.to(l.id, $event)">{{ l.label }}</a></li> }
+              @for (l of other; track l.id) { <li><a href="/" (click)="scroll.to(l.id, $event)">{{ l.label }}</a></li> }
+              <li><a routerLink="/privacy">Privacy Notice</a></li>
               <li><a routerLink="/admin">Admin</a></li>
               <li><button type="button" class="link plain" (click)="modal.open(credits)">Photo credits</button></li>
             </ul>
@@ -50,7 +51,6 @@ import { CreditsDialogComponent } from './dialogs';
           <div class="soc">
             @for (s of site().footer.socials; track s.name) { @if (s.url) { <a [href]="s.url" target="_blank" rel="noopener" [attr.aria-label]="s.name">{{ s.short }}</a> } }
           </div>
-          <a class="totop" href="#/" (click)="scroll.to('home', $event)">Back to top ↑</a>
           </div>
         </div>
       </div>

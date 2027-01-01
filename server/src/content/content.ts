@@ -1,7 +1,8 @@
-import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, Module, NotFoundException, Param, Post, Put } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, Header, HttpCode, Module, NotFoundException, Param, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { CurrentUser, FounderOnly, Public, User, audit, newId } from '../common/common';
+import { config } from '../config';
 import { Db } from '../db/db.service';
 import { Files } from '../files/files';
 
@@ -25,6 +26,27 @@ class NewsletterDto {
 /** Exactly what a visitor may see of a donor: never numbers, addresses, birth dates or amounts. */
 const PUBLIC_FAMILY = ['id', 'name', 'member', 'kind', 'place', 'photo', 'headPhoto', 'dedication', 'fundId'];
 
+/**
+ * The wishes a listed family has: those entered as wishes, and the birthdays and wedding days saved for pooja.
+ * Only month and day leave this function; a couple who share a wedding day are wished together.
+ */
+const celebrationsOf = (f: any): { who: string; kind: string; md: string; phone?: string }[] => {
+  const out = [...(f.celebrations ?? [])];
+  const md = (date: unknown) => /^\d{4}-(\d{2}-\d{2})$/.exec(String(date ?? ''))?.[1];
+  const persons = [{ name: String(f.member || f.name || '').trim(), birthDate: f.birthDate, weddingDate: f.weddingDate },
+    ...(f.people ?? []).map((p: any) => ({ name: String(p.name ?? '').trim(), birthDate: p.birthDate, weddingDate: p.weddingDate }))];
+  const weddings = new Map<string, string[]>();
+  for (const p of persons) {
+    const born = md(p.birthDate), wed = md(p.weddingDate);
+    if (born && p.name && !out.some((c: any) => c.kind === 'Birthday' && c.who === p.name)) out.push({ who: p.name, kind: 'Birthday', md: born });
+    if (wed && p.name && !weddings.get(wed)?.includes(p.name)) weddings.set(wed, [...(weddings.get(wed) ?? []), p.name]);
+  }
+  for (const [day, names] of weddings) {
+    if (!out.some((c: any) => c.kind === 'Wedding Anniversary' && c.md === day)) out.push({ who: names.join(' & '), kind: 'Wedding Anniversary', md: day });
+  }
+  return out;
+};
+
 @Controller()
 export class ContentController {
   constructor(private readonly db: Db, private readonly files: Files) {}
@@ -43,11 +65,36 @@ export class ContentController {
         ...Object.fromEntries(PUBLIC_FAMILY.filter(k => f[k] !== undefined).map(k => [k, f[k]])),
         people: (f.people ?? []).map((p: any) => ({ name: p.name, relation: p.relation, photo: p.photo })),
         // month and day only, never the year of birth; a number only where one was entered for the wishes
-        celebrations: (f.celebrations ?? []).map((c: any) => ({ who: c.who, kind: c.kind, md: c.md, ...(c.phone ? { phone: c.phone } : {}) })),
+        celebrations: celebrationsOf(f).map((c: any) => ({ who: c.who, kind: c.kind, md: c.md, ...(c.phone ? { phone: c.phone } : {}) })),
       })),
       // a booking is named only when that donor agreed to be listed
       events: events.map(e => ({ ...e, sponsorIds: (e.sponsorIds ?? []).filter((s: string) => listed.has(s.split('#')[0])) })),
     };
+  }
+
+  /**
+   * The link shared on WhatsApp. WhatsApp reads the headline and picture from this page (it cannot run the website),
+   * and a person who opens it is sent straight on to the article.
+   */
+  @Public() @Get('share/news/:id') @Header('Content-Type', 'text/html; charset=utf-8')
+  async share(@Param('id') id: string) {
+    const [row] = await this.db.query<{ data: any[] }>(`select data from documents where key = 'news'`);
+    const article = row?.data.find(n => n.id === id);
+    const { siteUrl, publicUrl } = config();
+    const page = article ? `${siteUrl}/news/${encodeURIComponent(article.id)}` : siteUrl;
+    const picture = !article?.image || /^data:/.test(article.image) ? '' : new URL(article.image, `${siteUrl}/`).href;
+    const text = String(article?.body ?? '').replace(/\s+/g, ' ').trim();
+    const tags = {
+      'og:type': 'article', 'og:site_name': 'Sri Raj Lingeshwarar Aalayam', 'og:title': article?.title ?? 'Sri Raj Lingeshwarar Aalayam',
+      'og:description': text.length > 160 ? `${text.slice(0, 157)}...` : text, 'og:url': `${publicUrl}/api/share/news/${encodeURIComponent(id)}`,
+      ...(picture ? { 'og:image': picture } : {}),
+    };
+    const safe = (v: string) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${safe(tags['og:title'])}</title>
+${Object.entries(tags).map(([k, v]) => `<meta property="${k}" content="${safe(v)}">`).join('\n')}
+<meta http-equiv="refresh" content="0; url=${safe(page)}"></head>
+<body><p><a href="${safe(page)}">Read the article</a></p></body></html>`;
   }
 
   @Public() @Throttle({ default: { limit: 5, ttl: 60_000 } }) @Post('public/enquiries') @HttpCode(201)
@@ -105,10 +152,10 @@ export class ContentController {
       for (const f of s.families) await query('insert into families (id, data) values ($1, $2)', [f.id, JSON.stringify(f)]);
       for (const e of s.events) await query('insert into events values ($1, $2)', [e.id, JSON.stringify(e)]);
       for (const d of s.donations) await query(
-        `insert into donations (id, receipt_no, date, fund_id, donor_name, family, mobile, amount, method, status, reference, source, event_id, pooja, pooja_date, void_kind, voided_on, replaced_by, created_by)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
+        `insert into donations (id, receipt_no, date, fund_id, donor_name, family, mobile, amount, method, status, reference, source, event_id, pooja, pooja_date, void_kind, voided_on, replaced_by, created_by, tax)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
         [d.id, d.receiptNo ?? '', d.date, d.fundId, d.donorName, d.family ?? '', d.mobile ?? '', d.amount, d.method, d.status, d.reference ?? '', d.source,
-          d.eventId ?? null, d.pooja ?? null, d.poojaDate || null, d.voidKind ?? null, d.voidedOn || null, d.replacedBy ?? null, user.username]);
+          d.eventId ?? null, d.pooja ?? null, d.poojaDate || null, d.voidKind ?? null, d.voidedOn || null, d.replacedBy ?? null, user.username, d.tax ? JSON.stringify(d.tax) : null]);
       for (const e of s.expenses) await query('insert into expenses values ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
         [e.id, e.date, e.category, e.amount, e.fundId, e.method ?? null, e.note ?? null, e.status, e.createdBy ?? user.username]);
       for (const q of s.enquiries) await query('insert into enquiries (id, data) values ($1, $2)', [q.id, JSON.stringify(q)]);

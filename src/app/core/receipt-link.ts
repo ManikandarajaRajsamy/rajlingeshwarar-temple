@@ -8,12 +8,12 @@ import { parsePhone, waDigits } from './phone';
  */
 export function receiptLink(lines: Donation[], fundName: (id: string) => string, mobile: string): string {
   // a server keeps the receipt: the link carries only its signed code
-  if (lines[0]?.linkToken) return `${location.origin}${location.pathname}#/r/s/${lines[0].linkToken}`;
+  if (lines[0]?.linkToken) return new URL(`r/s/${lines[0].linkToken}`, document.baseURI).href;
   // the password is the number without its country code
   const password = waDigits(mobile).slice(parsePhone(mobile).country.dial.replace(/\D/g, '').length);
   const bytes = new TextEncoder().encode([BigInt(`1${password}`).toString(36), pack(lines, fundName)].join(GAP));
   const text = btoa(Array.from(bytes, b => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return `${location.origin}${location.pathname}#/r/${text}`;
+  return new URL(`r/${text}`, document.baseURI).href;
 }
 
 /** The receipt held in a link and the password for its PDF; no lines when the link is incomplete. */

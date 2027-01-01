@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { interval } from 'rxjs';
 import { todayIso } from '../core/utils';
 import { ContentService } from '../core/content.service';
 import { ScrollService } from '../core/ui.service';
+import { ShortDatePipe } from '../shared/format.pipes';
 import { ParallaxDirective } from '../shared/parallax.directive';
 import { PhotoComponent } from '../shared/photo.component';
 
@@ -12,10 +14,10 @@ const AUTO_ADVANCE_MS = 6000;
 /** Landing hero: text and quick figures on the left, picture with an offset colour block on the right. */
 @Component({
   selector: 'app-hero',
-  imports: [PhotoComponent, ParallaxDirective],
+  imports: [RouterLink, PhotoComponent, ParallaxDirective, ShortDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section id="home" class="hx" aria-roledescription="carousel" aria-label="Temple highlights"
+    <section id="home" class="hx" [class.has-news]="latest().length" aria-roledescription="carousel" aria-label="Temple highlights"
       (mouseenter)="paused.set(true)" (mouseleave)="paused.set(false)" (focusin)="paused.set(true)" (focusout)="paused.set(false)">
       <div class="wrap hx-in">
         <div class="hx-text">
@@ -36,7 +38,7 @@ const AUTO_ADVANCE_MS = 6000;
             <div><dt>{{ stats().services }}</dt><dd>Pooja services</dd></div>
           </dl>
           <div class="hx-acts">
-            <a class="btn btn-red" href="#/" (click)="scroll.to('events', $event)">View Poojas</a>
+            <a class="btn btn-red" href="/" (click)="scroll.to('events', $event)">View Poojas</a>
             <a class="btn btn-line" [href]="'tel:' + phone()">Call {{ temple().phone }}</a>
           </div>
           <div class="hx-ctl">
@@ -59,6 +61,20 @@ const AUTO_ADVANCE_MS = 6000;
           </div>
         </div>
       </div>
+      @if (latest().length) {
+        <nav class="wrap hx-news" aria-label="Latest news">
+          <div class="hx-news-head">
+            <b><i aria-hidden="true"></i>Latest news</b>
+            <a href="/" (click)="scroll.to('news', $event)">View all</a>
+          </div>
+          @for (n of latest(); track n.id) {
+            <a class="hx-news-item" [routerLink]="['/news', n.id]">
+              <span class="hx-news-pic">@if (!n.image && n.video) { <video [src]="n.video + '#t=1'" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video> } @else { <app-photo [src]="n.image" alt="" /> }</span>
+              <span class="hx-news-txt"><small>{{ n.date | shortDate }}</small><span>{{ n.title }}</span></span>
+            </a>
+          }
+        </nav>
+      }
     </section>`,
 })
 export class HeroComponent {
@@ -68,6 +84,7 @@ export class HeroComponent {
   protected readonly scroll = inject(ScrollService);
   protected readonly index = signal(0);
   protected readonly paused = signal(false);
+  protected readonly latest = computed(() => [...this.content.news()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3));
   protected readonly stats = computed(() => ({
     donors: this.content.honourFamilies().length,
     poojas: this.content.upcomingEvents().filter(e => e.date.startsWith(todayIso().slice(0, 7))).length,

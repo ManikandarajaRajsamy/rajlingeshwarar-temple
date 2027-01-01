@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ChangeDetectorRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ContentService } from '../core/content.service';
 import { FinanceService } from '../core/finance.service';
@@ -9,7 +9,7 @@ import { StoreService } from '../core/store.service';
 import { ToastService } from '../core/ui.service';
 import { Donation } from '../core/models';
 import { todayIso } from '../core/utils';
-import { ReceiptComponent } from '../shared/receipt.component';
+import { ReceiptDownloadsComponent } from './receipt-downloads.component';
 import { InrPipe, ShortDatePipe } from '../shared/format.pipes';
 
 const counted = (list: Donation[]) => list.filter(d => d.status === 'Registered');
@@ -18,16 +18,17 @@ type Kind = 'donation' | 'event' | 'pooja';
 const KINDS: { id: Kind; label: string }[] = [{ id: 'donation', label: 'Donations' }, { id: 'event', label: 'Event bookings' }, { id: 'pooja', label: 'Pooja bookings' }];
 const kindOf = (d: Donation): Kind => d.eventId ? 'event' : d.source === 'pooja' ? 'pooja' : 'donation';
 
+
 @Component({
   selector: 'app-donations-admin',
-  imports: [ReceiptComponent, InrPipe, ShortDatePipe, RouterLink],
+  imports: [ReceiptDownloadsComponent, InrPipe, ShortDatePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="pagebar">
       <h2>Donations <span class="ta">நன்கொடைகள்</span></h2>
       <div class="pacts">
         <button type="button" class="btn btn-line btn-sm" [disabled]="!rows().length" (click)="exportCsv()">Download CSV</button>
-        <a class="btn btn-maroon btn-sm" routerLink="/admin/add-donation">+ Add donation</a>
+        <a class="btn btn-maroon btn-sm" routerLink="/admin/add-donation">+ New receipt</a>
       </div>
     </div>
 
@@ -67,7 +68,7 @@ const kindOf = (d: Donation): Kind => d.eventId ? 'event' : d.source === 'pooja'
                 @for (d of part.items; track d.id) {
                   <li [class.void]="d.status !== 'Registered'">
                     <time [attr.datetime]="d.date"><b>{{ d.date.slice(8) }}</b><small>{{ weekday(d.date) }}</small></time>
-                    <div class="dn-who"><b>{{ d.donorName }}</b><small>@if (d.family && d.family !== d.donorName) { {{ d.family }} · }{{ contactOf(d) || 'No mobile' }}</small></div>
+                    <div class="dn-who"><b>{{ d.tax?.name || d.donorName }}</b><small>@if (d.family && d.family !== d.donorName) { {{ d.family }} · }{{ contactOf(d) || 'No mobile' }}</small></div>
                     <div class="dn-fund">@if (d.pooja) { <span [title]="d.pooja">{{ d.pooja }}</span><small>{{ d.poojaDate! | shortDate }}</small> } @else { <span>{{ finance.fundName(d.fundId) }}</span> }</div>
                     <div class="dn-pay"><b>{{ d.method }}@if (d.reference && d.reference !== '—') { · {{ d.reference }} }</b><small>{{ d.receiptNo || 'No receipt' }}</small></div>
                     <div class="dn-state"><span [attr.data-s]="statusOf(d)">{{ statusOf(d) }}</span>@if (d.voidedOn) { <small>{{ d.voidedOn | shortDate }}@if (d.replacedBy) { · now {{ d.replacedBy }} }</small> }</div>
@@ -75,7 +76,7 @@ const kindOf = (d: Donation): Kind => d.eventId ? 'event' : d.source === 'pooja'
                     <div class="dn-acts">
                       @if (d.status === 'Registered') {
                         <button type="button" class="dn-get wa" [attr.aria-label]="'Send receipt ' + d.receiptNo + ' to ' + d.donorName + ' on WhatsApp'" title="Send receipt link on WhatsApp" (click)="share(d)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></button>
-                        <button type="button" class="dn-get" [attr.aria-label]="'Download receipt ' + d.receiptNo" title="Download receipt" (click)="download(d)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
+                        <app-receipt-downloads [donation]="d" [removable]="true" />
                       }
                     </div>
                   </li>
@@ -87,32 +88,13 @@ const kindOf = (d: Donation): Kind => d.eventId ? 'event' : d.source === 'pooja'
       } @empty { <p class="dn-none">No matching entries.</p> }
 
       <footer><span>{{ rows().length }} {{ rows().length === 1 ? 'entry' : 'entries' }} shown</span><span>Total <b>{{ shownTotal() | inr }}</b></span></footer>
-    </div>
-    <div hidden><app-receipt [lines]="receiptLines()" /></div>`,
+    </div>`,
 })
 export class DonationsAdminComponent {
   protected readonly finance = inject(FinanceService);
   private readonly content = inject(ContentService);
   private readonly store = inject(StoreService);
   private readonly toast = inject(ToastService);
-
-  private readonly cdr = inject(ChangeDetectorRef);
-  private readonly receipt = viewChild.required(ReceiptComponent);
-  protected readonly receiptLines = signal<Donation[]>([]);
-
-  /** A receipt covers every entry sharing its number, e.g. several poojas booked at once. */
-  private prepare(d: Donation): Donation[] {
-    const lines = d.receiptNo ? this.received().filter(x => x.receiptNo === d.receiptNo) : [d];
-    this.receiptLines.set(lines);
-    this.cdr.detectChanges();
-    return lines;
-  }
-
-  /** Saves this entry's receipt as a PDF file. */
-  protected download(d: Donation): void {
-    this.prepare(d);
-    void this.receipt().download();
-  }
 
   /** WhatsApp cannot be handed a file, so the contributor gets a link, opened with their mobile number. */
   protected share(d: Donation): void {
@@ -181,8 +163,8 @@ export class DonationsAdminComponent {
   protected exportCsv(): void {
     // a leading = + - @ would be run as a formula by spreadsheet programs
     const cell = (v: unknown) => `"${String(v ?? '').replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`;
-    const lines = [['Date', 'Status', 'Replaced by', 'Type', 'Donor', 'Family', 'Mobile', 'Event or pooja', 'Fund', 'Paid by', 'Reference', 'Receipt', 'Amount'],
-      ...this.rows().map(d => [d.date, this.statusOf(d), d.replacedBy, KINDS.find(k => k.id === kindOf(d))!.label, d.donorName, d.family, d.mobile, d.pooja, this.finance.fundName(d.fundId), d.method, d.reference, d.receiptNo, d.amount])]
+    const lines = [['Date', 'Status', 'Replaced by', 'Type', 'Donor', 'Family', 'Mobile', 'Event or pooja', 'Fund', 'Paid by', 'Reference', 'Receipt', 'Amount', 'Tax name', 'PAN', 'Tax address'],
+      ...this.rows().map(d => [d.date, this.statusOf(d), d.replacedBy, KINDS.find(k => k.id === kindOf(d))!.label, d.donorName, d.family, d.mobile, d.pooja, this.finance.fundName(d.fundId), d.method, d.reference, d.receiptNo, d.amount, d.tax?.name, d.tax?.pan, d.tax?.address])]
       .map(r => r.map(cell).join(','));
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' }));

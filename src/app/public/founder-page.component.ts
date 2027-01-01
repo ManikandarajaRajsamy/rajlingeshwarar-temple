@@ -1,3 +1,4 @@
+import { RichTextComponent } from '../shared/rich-text.component';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -10,15 +11,15 @@ import { SiteHeaderComponent } from './site-header.component';
 /** Separate page with the founder president's full profile. */
 @Component({
   selector: 'app-founder-page',
-  imports: [SiteFooterComponent, SiteHeaderComponent],
+  imports: [RichTextComponent, SiteFooterComponent, SiteHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-site-header [solid]="true" />
     <main id="main" class="founder-page">
       <div class="wrap">
         <nav class="crumbs" aria-label="Breadcrumb">
-          <a href="#/" (click)="scroll.to('home', $event)">Home</a><span>/</span>
-          <a href="#/" (click)="scroll.to('trustees', $event)">Founder</a><span>/</span>
+          <a href="/" (click)="scroll.to('home', $event)">Home</a><span>/</span>
+          <a href="/" (click)="scroll.to('trustees', $event)">Founder</a><span>/</span>
           <b>{{ t()?.name ?? 'Not found' }}</b>
         </nav>
         @if (t(); as p) {
@@ -33,7 +34,7 @@ import { SiteHeaderComponent } from './site-header.component';
                 @for (r of roles(p); track r) { <span class="tag">{{ r }}</span> }
                 <span class="tag">Since {{ p.year }}</span>
               </p>
-              <p class="fp-bio">{{ p.bio }}</p>
+              <app-rich-text class="fp-bio" [text]="p.bio" />
               <dl class="fp-facts">
                 <div><dt>Role</dt><dd>{{ p.designation }}</dd></div>
                 <div><dt>With the temple since</dt><dd>{{ p.year }}</dd></div>
@@ -41,7 +42,7 @@ import { SiteHeaderComponent } from './site-header.component';
               </dl>
               <div class="fp-acts">
                 <a class="btn btn-red" [href]="'tel:' + phone()">Call the temple office</a>
-                <a class="btn btn-line" href="#/" (click)="scroll.to('trustees', $event)">Back to home</a>
+                <a class="btn btn-line" href="/" (click)="scroll.to('trustees', $event)">Back to home</a>
               </div>
             </div>
           </article>

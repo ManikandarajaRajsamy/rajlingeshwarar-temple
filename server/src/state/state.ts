@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Module, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Module, NotFoundException, Param, Post } from '@nestjs/common';
 import { CurrentUser, User, audit } from '../common/common';
 import { DOCUMENTS } from '../content/content';
 import { Db, Query } from '../db/db.service';
@@ -47,6 +47,17 @@ export class StateController {
     };
   }
 
+  /** Removes a donor's record. Payments and receipts carry the name themselves and stay. */
+  @Delete('families/:id')
+  async removeFamily(@CurrentUser() user: User, @Param('id') id: string) {
+    await this.db.tx(async query => {
+      const [gone] = await query('delete from families where id = $1 returning data', [id]);
+      if (!gone) throw new NotFoundException('This donor was already removed');
+      await audit(query, user.username, 'delete-donor', gone.data.name);
+    });
+    return { ok: true };
+  }
+
   /**
    * Saves what an admin screen changed: donors, events, funds, new expenses and page content.
    * Money received is not accepted here; it is recorded only through POST receipts.
@@ -64,7 +75,12 @@ export class StateController {
     const saved = await this.files.extract({ families, documents });
 
     await this.db.tx(async query => {
-      for (const f of saved.families) await this.upsert(query, 'families', f);
+      // held until the save is done, so two admins cannot add the same donor at the same moment
+      if (saved.families.length) await query('lock table families in share row exclusive mode');
+      for (const f of saved.families) {
+        await this.refuseDuplicate(query, f);
+        await this.upsert(query, 'families', f);
+      }
       for (const e of events) await this.upsert(query, 'events', e);
       for (const id of removed) {
         if ((await query('select 1 from donations where event_id = $1 limit 1', [id])).length) fail('Money was received for this event, so it is kept');
@@ -91,6 +107,16 @@ export class StateController {
       if (changes.length) await audit(query, user.username, 'save', changes.join(', ').slice(0, 500));
     });
     return { ok: true };
+  }
+
+  /** A new donor may not repeat one already saved: same mobile number, or same donor and head names. */
+  private async refuseDuplicate(query: Query, f: Row) {
+    if ((await query('select 1 from families where id = $1', [f.id])).length) return;
+    const mobile = (v: unknown) => String(v ?? '').replace(/\D/g, '').slice(-10);
+    const names = (r: Row) => [r.name, r.member || r.name].map(n => String(n ?? '').replace(/\s+/g, ' ').trim().toLowerCase()).join('|');
+    const twin = (await query('select data from families') as { data: Row }[])
+      .find(({ data }) => (mobile(f.mobile) && mobile(f.mobile) === mobile(data.mobile)) || names(data) === names(f));
+    if (twin) fail(`Already a donor: ${twin.data.name}`);
   }
 
   private upsert(query: Query, table: 'families' | 'events', record: Row) {

@@ -1,9 +1,30 @@
-import { CelebrationKind, Family, TempleProfile } from './models';
+import { Celebration, CelebrationKind, Family, TempleProfile } from './models';
 import { waDigits } from './phone';
 
 /** Registration details of one person. Only the temple's own message uses them; the public site never shows them. */
 export interface PersonDetails { rasi?: string; star?: string; birthDate?: string; }
 export interface TodayWish extends PersonDetails { who: string; family: string; kind: CelebrationKind; /** digits for wa.me; empty when no number is saved */ phone: string; }
+
+/**
+ * The wishes a listed family has: those entered as wishes, and the birthdays and wedding days saved for pooja.
+ * Only month and day leave this function; a couple who share a wedding day are wished together.
+ */
+export function publicCelebrations(f: Family): Celebration[] {
+  const out: Celebration[] = [...(f.celebrations ?? [])];
+  const md = (date?: string) => /^\d{4}-(\d{2}-\d{2})$/.exec(date ?? '')?.[1];
+  const persons = [{ name: (f.member || f.name || '').trim(), birthDate: f.birthDate, weddingDate: f.weddingDate },
+    ...(f.people ?? []).map(p => ({ name: (p.name ?? '').trim(), birthDate: p.birthDate, weddingDate: p.weddingDate }))];
+  const weddings = new Map<string, string[]>();
+  for (const p of persons) {
+    const born = md(p.birthDate), wed = md(p.weddingDate);
+    if (born && p.name && !out.some(c => c.kind === 'Birthday' && c.who === p.name)) out.push({ who: p.name, kind: 'Birthday', md: born });
+    if (wed && p.name && !weddings.get(wed)?.includes(p.name)) weddings.set(wed, [...(weddings.get(wed) ?? []), p.name]);
+  }
+  for (const [day, names] of weddings) {
+    if (!out.some(c => c.kind === 'Wedding Anniversary' && c.md === day)) out.push({ who: names.join(' & '), kind: 'Wedding Anniversary', md: day });
+  }
+  return out;
+}
 
 /** Everyone whose birthday or wedding day is today, with their own WhatsApp number. */
 export function wishesFor(families: Family[], md: string): TodayWish[] {

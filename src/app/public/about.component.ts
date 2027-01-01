@@ -27,7 +27,7 @@ import { TrusteesComponent } from './trustees.component';
                 <b class="ta">{{ temple().nameTa }}</b>
                 <b>{{ temple().nameEn }}</b>
                 <p>{{ temple().location }}</p>
-                <a class="btn btn-gold btn-sm" href="#/" (click)="scroll.to('puja', $event)">{{ a().button }}</a>
+                <a class="btn btn-gold btn-sm" href="/" (click)="scroll.to('puja', $event)">{{ a().button }}</a>
               </div>
             </article>
             @for (c of a().checks; track $index) {

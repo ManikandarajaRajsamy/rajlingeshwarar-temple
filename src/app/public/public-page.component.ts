@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ContentService } from '../core/content.service';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { AboutComponent } from './about.component';
 import { ContactComponent } from './contact.component';
 import { EventsComponent } from './events.component';
@@ -26,16 +25,7 @@ import { SiteHeaderComponent } from './site-header.component';
       <app-hero /><app-about />
       <app-puja /><app-honour-board /><app-wishes /><app-events />
       <app-news /><app-contact />
-      <section class="cta-band">
-        <div class="wrap cta-in">
-          <p>Book your pooja with the temple office <b>right now</b></p>
-          <a class="btn btn-gold" [href]="'tel:' + phone()">Call {{ temple().phone }} &rarr;</a>
-        </div>
-      </section>
     </main>
     <app-site-footer />`,
 })
-export class PublicPageComponent {
-  protected readonly temple = inject(ContentService).temple;
-  protected phone = () => this.temple().phone.replace(/[^\d+]/g, '');
-}
+export class PublicPageComponent {}

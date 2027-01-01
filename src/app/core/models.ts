@@ -16,6 +16,17 @@ export interface TempleProfile {
   phone: string;
   email: string;
   address: string;
+  /** Printed on receipts; left blank on the sheet until entered. */
+  pan?: string;
+  reg12a?: string;
+  approval80g?: string;
+  valid80gFrom?: string;
+  valid80gTo?: string;
+  /** Bank name and last four digits of the trust's account. */
+  bankAccount?: string;
+  /** Who takes the money and who checks it, as printed on receipts. */
+  receivedBy?: string;
+  checkedBy?: string;
   /** Short name for the header and footer logo (falls back to the full name). */
   shortTa?: string;
   shortEn?: string;
@@ -78,7 +89,11 @@ export interface Fund {
   image: string;
 }
 
+/** Asked for on an 80G tax receipt. */
+export interface TaxDetails { name: string; pan: string; address: string; }
+
 export interface Donation {
+  tax?: TaxDetails;
   id: string;
   date: string;
   fundId: string;
@@ -96,7 +111,7 @@ export interface Donation {
   /** The name on an event payment was chosen (or confirmed), so it no longer follows the people selected. */
   payerSet?: boolean;
   /** Why a cancelled entry is no longer counted, the day that happened, and the receipt that took its place. */
-  voidKind?: 'Deleted' | 'Edited';
+  voidKind?: 'Deleted' | 'Edited' | 'Replaced';
   voidedOn?: string;
   replacedBy?: string;
   /** Carried only by a receipt opened from its link, where the temple's fund list may differ. */
@@ -167,9 +182,9 @@ export interface Family { /** Photo of the head of the family; `photo` is the fa
   /** Family photo as a small JPEG data URL, uploaded in the admin. */
   photo?: string;
 }
-export interface Trustee { id: string; name: string; designation: string; year: number; bio: string; status: ApprovalStatus; photo?: string; }
+export interface Trustee { id: string; name: string; /** Printed on receipts, which are in English only. */ nameEn?: string; designation: string; year: number; bio: string; status: ApprovalStatus; photo?: string; }
 export interface GalleryItem { id: string; title: string; category: PoojaType; image: string; }
-export interface NewsArticle { id: string; category: string; date: string; title: string; author: string; body: string; image: string; }
+export interface NewsArticle { id: string; category: string; date: string; title: string; author: string; body: string; image: string; video?: string; }
 export interface Enquiry { id: string; date: string; name: string; mobile: string; email: string; subject: string; message: string; }
 export interface AuditEntry { time: string; user: string; action: string; detail: string; }
 

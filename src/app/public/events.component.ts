@@ -35,12 +35,6 @@ import { ScrollService } from '../core/ui.service';
               </article>
             } @empty { <p class="muted">No more poojas this month for this type.</p> }
           </div>
-          <div class="ev-side">
-            <aside class="card tim" appReveal>
-            <h3><span class="ta">தரிசன நேரம்</span><br>Darshan Timings</h3>
-            <ul>@for (t of timings(); track t[0]) { <li><span>{{ t[0] }}</span><b>{{ t[1] }}</b></li> }</ul>
-          </aside>
-          </div>
         </div>
       </div>
     </section>`,
@@ -48,7 +42,6 @@ import { ScrollService } from '../core/ui.service';
 export class EventsComponent {
   protected readonly content = inject(ContentService);
   protected readonly scroll = inject(ScrollService);
-  protected readonly timings = this.content.timings;
   protected book(e: { title: string; titleTa: string; date: string; type: string }): string {
     const d = new Date(`${e.date}T00:00:00`).toLocaleDateString('ta-IN', { day: 'numeric', month: 'long', year: 'numeric' });
     return this.content.whatsappUrl(`வணக்கம் ஐயா / அம்மா\n\n${this.content.temple().nameTa}-இல் நடைபெறும் கீழ்க்கண்ட பூஜையை முன்பதிவு செய்ய விரும்புகிறேன்:\n\n${e.titleTa || e.title}\nநாள்: ${d}\n\nஅதற்கான முறையை அன்புடன் தெரிவிக்குமாறு பணிவுடன் கேட்டுக்கொள்கிறேன்.\n\nமிக்க நன்றி`);

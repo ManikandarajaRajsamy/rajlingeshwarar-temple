@@ -20,6 +20,7 @@ async function main(): Promise<void> {
   app.setGlobalPrefix('api');
   app.enableShutdownHooks();
   await app.listen(port);
+  app.getHttpServer().requestTimeout = 30 * 60_000; // a video on a slow mobile connection takes a while
 }
 
 main().catch(error => { console.error(error.message ?? error); process.exit(1); });

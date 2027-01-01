@@ -1,48 +1,53 @@
-/* themed temple receipt, on screen and in the downloaded PDF */
-.rc { box-sizing: border-box; display: flex; flex-direction: column; max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid #e4d7cf; border-top: 8px solid var(--maroon); color: var(--ink); text-align: left; line-height: 1.55;
+/* temple receipt, on screen and in the downloaded PDF: one font, black on white, thin rules */
+.rc { box-sizing: border-box; max-width: 794px; margin: 0 auto; padding: 36px 52px 16px; background: #fff; color: #1f1f1f; text-align: left; line-height: 1.5; font-family: 'Segoe UI', Roboto, Arial, Helvetica, sans-serif; font-size: 13px;
   -webkit-print-color-adjust: exact; print-color-adjust: exact;
   * { box-sizing: border-box; }
-  .rc-frame { flex: 1; display: flex; flex-direction: column; }
-  header { margin: 0; padding: 16px 36px 20px; background: #fff; color: var(--ink); border: 0; border-bottom: 2px solid var(--gold);
-    p { margin: 0; }
-    .rc-invoke { margin-bottom: 12px; text-align: center; font-size: .8rem; font-weight: 600; color: #9a5b0a; }
-    .rc-brand { display: flex; align-items: center; gap: 18px; > div { min-width: 0; } }
-    .rc-om { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--maroon); font-size: 2rem; line-height: 1; color: var(--gold); }
-    h2 { margin: 0 0 4px; font-size: 1.15rem; line-height: 1.55; color: var(--maroon); }
-    .rc-addr { font-size: .78rem; color: var(--muted); } }
-  .rc-body { flex: 1; padding: 24px 36px; }
-  .rc-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 14px;
-    h3 { margin: 0; font-size: 1.35rem; color: var(--maroon); }
-    dl { display: grid; grid-template-columns: auto auto; gap: 2px 18px; margin: 0; font-size: .84rem; }
-    dt { color: var(--muted); } dd { margin: 0; text-align: right; font-weight: 700; } }
-  .rc-from { margin: 22px 0 18px; padding: 14px 18px; border-left: 4px solid var(--gold); background: #faf6f2;
-    small { display: block; font-size: .76rem; color: var(--muted); }
-    b { display: block; font-size: 1.2rem; color: var(--ink); }
-    > span { font-size: .82rem; color: var(--muted); } }
-  table { width: 100%; min-width: 0; border-collapse: collapse; font-size: .9rem;
-    th, td { padding: 11px 12px; border-bottom: 1px solid #ece3dc; text-align: left; white-space: normal; }
-    th { border-bottom: 2px solid var(--maroon); background: none; color: var(--muted); font-size: .76rem; }
+  p, h2, h3, h4, dl, dt, dd, ul { margin: 0; padding: 0; }
+  .rc-head { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0; padding: 0 0 14px; background: none; color: inherit; border: 0; border-bottom: 2px solid #6b1d2a; text-align: center;
+    > div { min-width: 0; }
+    .rc-om { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border: 1.5px solid #6b1d2a; border-radius: 50%; color: #6b1d2a; font-size: 24px; line-height: 1; }
+    h2 { font-family: inherit; font-size: 18.5px; font-weight: 700; line-height: 1.35; color: #6b1d2a; }
+    .rc-addr { color: #555; font-size: 12px; } }
+  .rc-title { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-top: 16px;
+    h3 { font-family: inherit; font-size: 15px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1f1f1f; }
+    dl { display: flex; gap: 8px; } dl:last-child { justify-content: flex-end; }
+    dt { color: #666; } dd { font-weight: 600; } }
+  .rc-reg { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-top: 12px; padding: 8px 0; border-top: 1px solid #ddd; border-bottom: 1px solid #ddd;
+    > div { min-width: 0; overflow-wrap: anywhere; }
+    dt { color: #666; font-size: 11px; } dd { font-size: 12.5px; font-weight: 600; }
+    .rc-valid { color: #666; font-size: 11px; font-weight: 400; } }
+  .rc-from { margin-top: 16px;
+    > div { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 12px; padding: 4px 0; border-bottom: 1px solid #eee; }
+    dt { color: #666; } dd { overflow-wrap: anywhere; }
+    .rc-name { font-size: 15px; font-weight: 700; } }
+  table { width: 100%; min-width: 0; margin-top: 18px; border-collapse: collapse;
+    th, td { padding: 8px 10px; border: 1px solid #ccc; text-align: left; white-space: normal; vertical-align: middle; }
+    th { background: #f4f4f4; color: #1f1f1f; font-size: 12px; font-weight: 700; text-transform: none; letter-spacing: 0; }
+    td { font-size: 13px; }
     th:last-child, td:last-child { text-align: right; white-space: nowrap; }
-    tfoot td { border-bottom: 0; background: #faf6f2; font-weight: 700; }
-    tfoot td:last-child { font-size: 1.35rem; color: var(--maroon); } }
-  .rc-words { margin: 8px 0 0; text-align: right; font-size: .8rem; color: var(--muted); }
-  .rc-thanks { margin: 26px 0 0; padding: 14px 0; text-align: center; border-top: 1px solid #ece3dc; border-bottom: 1px solid #ece3dc;
-    p { margin: 0; font-size: .88rem; font-weight: 600; color: var(--maroon); } }
-  .rc-sign { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 30px;
-    .rc-bless { margin: 0; font-size: .95rem; font-weight: 700; color: #9a5b0a; }
-    > div { min-width: 220px; margin-left: auto; text-align: center; }
-    img { display: block; width: 150px; height: auto; margin: 0 auto 2px; mix-blend-mode: multiply; }
-    span { display: block; padding-top: 6px; border-top: 1px solid var(--ink); font-size: .76rem; color: var(--muted); }
-    i { font-style: normal; }
-    b { display: block; font-size: .84rem; color: var(--ink); } }
-  footer { margin: 0; padding: 14px 36px 18px; border-top: 2px solid var(--gold); background: #faf6f2; text-align: center;
-    h4 { margin: 0 0 10px; font-size: .8rem; color: var(--maroon); }
-    ul { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 10px 24px; margin: 0; padding: 0; list-style: none; }
-    b { display: block; font-size: .82rem; } small { display: block; font-size: .72rem; color: var(--muted); } }
+    tfoot td { background: #f4f4f4; font-size: 14px; font-weight: 700; } }
+  .rc-words { margin-top: 8px; span { color: #666; } }
+  .rc-pay { margin: 18px 0 0; padding: 0;
+    h4 { padding-bottom: 4px; border-bottom: 1px solid #999; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #1f1f1f; }
+    dl > div { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 12px; padding: 4px 0; border-bottom: 1px solid #eee; }
+    dt { color: #666; } dd { margin: 0; font-weight: 600; text-align: left; } }
+  .rc-tax { margin-top: 10px; font-size: 12px; }
+  .rc-thanks { margin-top: 16px; text-align: center; color: #444; }
+  .rc-sign { display: flex; justify-content: flex-end; margin-top: 18px;
+    > div { min-width: 250px; text-align: center; }
+    img { display: block; width: 104px; height: auto; margin: 0 auto 2px; mix-blend-mode: multiply; }
+    span { display: block; padding-top: 5px; border-top: 1px solid #1f1f1f; color: #555; font-size: 12px; }
+    b { display: block; color: #1f1f1f; } }
+  footer { margin: 18px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid #999; background: none; color: #555; text-align: center; font-size: 11px;
+    h4 { margin-bottom: 8px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1f1f1f; }
+    ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; list-style: none; }
+    li { display: flex; flex: 1 1 140px; flex-direction: column; line-height: 1.45; }
+    li b { color: #1f1f1f; font-size: 12px; }
+    small { display: block; margin-top: 12px; color: #777; font-size: 10px; } }
 }
 /* off-screen A4-shaped copy used to make the PDF */
-.rc-export { position: fixed; left: -10000px; top: 0; width: 720px;
-  .rc { width: 720px; max-width: none; min-height: 1040px; margin: 0; } }
+.rc-export { position: fixed; left: -10000px; top: 0; width: 794px;
+  .rc { width: 794px; max-width: none; min-height: 1152px; margin: 0; } }
 
 // the receipt opened from a donor's link: a summary with the download beside the receipt
 .rcp { min-height: 100vh; min-height: 100dvh; padding: 24px 16px; background: radial-gradient(circle at 50% 0, #fdeccb, #faf5f0 55%);
@@ -60,4 +65,32 @@
     .key { display: flex; gap: 10px; margin: 12px 20px 0; padding: 10px 12px; border-radius: 12px; background: #fdf1db; text-align: left; color: #7a5410;
       svg { flex: none; margin-top: 2px; } p { margin: 0; font-size: .78rem; } .ta { display: block; margin-top: 4px; font-size: .74rem; } }
     > a { display: inline-block; margin-top: 14px; font-size: .8rem; font-weight: 600; color: var(--maroon); text-decoration: none; &:hover { text-decoration: underline; } } }
-  @media (max-width: 560px) { padding: 10px; .rc .rc-body { padding: 16px 14px; } .rc header { padding-inline: 14px; } .rc table { font-size: .78rem; } } }
+  @media (max-width: 560px) { padding: 10px; } }
+
+@media (max-width: 560px) { .rc-export .rc { padding: 36px 52px 16px; } div:not(.rc-export) > .rc { padding: 20px 14px; } }
+
+
+/* on the A4 sheet the spare height goes above the payment, signature and office bearers */
+.rc-export .rc { display: flex; flex-direction: column;
+  > * { flex: none; }
+  > .rc-pay, > .rc-sign, > footer { margin-top: auto; } }
+
+/* restrained temple colours: maroon and gold frame, headings and table */
+.rc { position: relative; padding-bottom: 32px;
+  &::before { content: ''; position: absolute; inset: 14px; border: 2px solid #6b1d2a; pointer-events: none; }
+  &::after { content: ''; position: absolute; inset: 19px; border: 1px solid #c9a24b; pointer-events: none; }
+  .rc-head { border-bottom: 3px double #c9a24b;
+    .rc-om { border: 2px solid #c9a24b; background: #6b1d2a; color: #ffd98a; } }
+  .rc-title h3 { padding: 5px 18px; border-radius: 20px; background: #6b1d2a; color: #fff; font-size: 13px; }
+  .rc-from .rc-name { color: #6b1d2a; }
+  .rc-from .rc-held { color: #6b1d2a; font-weight: 700; }
+  table { th, td { border-color: #e0d0ab; }
+    th { background: #6b1d2a; border-color: #6b1d2a; color: #fff; }
+    tfoot td { background: #fbf3df; color: #6b1d2a; } }
+  .rc-pay h4 { border-bottom: 2px solid #c9a24b; color: #6b1d2a; }
+  .rc-thanks { color: #6b1d2a; font-weight: 600; }
+  footer { border-top: 3px double #c9a24b;
+    h4 { color: #6b1d2a; } } }
+.rc-export .rc { padding-bottom: 32px; }
+@media (max-width: 560px) { .rc-export .rc { padding: 36px 52px 32px; } div:not(.rc-export) > .rc { padding: 26px 22px;
+  &::before { inset: 6px; } &::after { inset: 10px; } } }

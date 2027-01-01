@@ -1184,7 +1184,7 @@ app-contact-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 
 // donors: full width, aligned columns, pages of ten
 .admin-page app-families { display: block;
   .dr { margin: 0; padding: 0; list-style: none;
-    li { display: grid; grid-template-columns: minmax(0, 1fr) 190px 110px 96px 36px; gap: 16px; align-items: center; min-height: 60px; padding: 6px 10px; border-bottom: 1px solid var(--line);
+    li { display: grid; grid-template-columns: minmax(0, 1fr) 190px 110px 96px 72px; gap: 16px; align-items: center; min-height: 60px; padding: 6px 10px; border-bottom: 1px solid var(--line);
       &:not(.dr-head):hover { background: var(--cream); } }
     li.dr-head { min-height: 36px; border-bottom: 0; border-radius: 10px; background: #faf8f6; font-size: .7rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
     li.dr-none { display: block; padding: 28px; text-align: center; color: var(--muted); }
@@ -1196,12 +1196,14 @@ app-contact-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 
     .dr-wa { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 99px; background: #e3f1dd; color: #2f6b24; }
     button { padding: 3px 11px; border: 1px dashed #cdbdb6; border-radius: 99px; background: none; font: inherit; font-size: .74rem; color: var(--muted); cursor: pointer; &:hover { border-color: var(--maroon); color: var(--maroon); } } }
   .dr-edit { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; &:hover { background: #f6ecea; color: var(--maroon); } }
+  .dr-acts { display: flex; justify-content: flex-end; gap: 2px; }
+  .dr-del:hover { background: #fdeeee; color: #c9393f; }
   .dr-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 14px 4px 0; border: 0; font-size: .78rem; color: var(--muted);
     nav { display: flex; align-items: center; gap: 12px; b { color: var(--ink); } button { height: 34px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; color: var(--ink); cursor: pointer; &:hover:not(:disabled) { border-color: var(--maroon); } &:disabled { opacity: .4; cursor: default; } } } }
   @media (max-width: 800px) {
-    .dr li { grid-template-columns: minmax(0, 1fr) auto 36px; gap: 8px; padding-block: 10px; }
+    .dr li { grid-template-columns: minmax(0, 1fr) auto 72px; gap: 8px; padding-block: 10px; }
     .dr li.dr-head, .dr .dr-sum { display: none; }
-    .dr .dl-who { grid-column: 1 / 3; } .dr .dr-edit { grid-column: 3; grid-row: 1; } .dr-tel { grid-column: 1 / 2; } .dr .dl-switch { grid-column: 2 / -1; justify-self: end; } } }
+    .dr .dl-who { grid-column: 1 / 3; } .dr .dr-acts { grid-column: 3; grid-row: 1; } .dr-tel { grid-column: 1 / 2; } .dr .dl-switch { grid-column: 2 / -1; justify-self: end; } } }
 
 // donor rows: the name is a plain, left aligned button
 .admin-page app-families {
@@ -1337,7 +1339,7 @@ app-contact-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 
   .dn-acts { display: flex; gap: 6px; justify-content: flex-end; }
   .dn-get:disabled { opacity: .5; cursor: progress; }
   .dn-get.wa { color: #1f7a45; &:hover { border-color: #1f7a45; background: #eaf5ee; } }
-  li { display: grid; grid-template-columns: 48px minmax(0, 1.4fr) 150px minmax(0, 1fr) 130px 100px 74px; gap: 14px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); &:hover { background: var(--cream); } }
+  li { display: grid; grid-template-columns: 48px minmax(0, 1.4fr) 190px minmax(0, 1fr) 120px 100px 252px; gap: 14px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); &:hover { background: var(--cream); } }
   time { display: grid; justify-items: center; padding: 5px 0; border-radius: 10px; background: #f3eeeb; line-height: 1.2; b { font-size: .95rem; } small { font-size: .62rem; font-weight: 600; text-transform: uppercase; color: var(--muted); } }
   .dn-who, .dn-pay { min-width: 0; b, small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } small { font-size: .76rem; color: var(--muted); } }
   .dn-who b { font-size: .88rem; } .dn-pay b { font-size: .82rem; font-weight: 500; }
@@ -1361,8 +1363,29 @@ app-contact-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 
     .evf-state { flex: none; padding: 2px 11px; border-radius: 99px; background: #f3eeeb; font-size: .72rem; font-style: normal; font-weight: 600; color: var(--muted); &.ok { background: #e3f1dd; color: #2f6b24; } } }
   .evf-pick { gap: 6px; margin: 0; padding: 0 14px 12px; border: 0; button { padding: 4px 12px; font-size: .76rem; } }
   .evf-pay { padding: 12px 14px; border-top: 1px solid var(--line); background: #fbf8f6; }
-  .evf-paid { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 8px; font-size: .9rem;
-    span { margin-right: auto; font-size: .76rem; color: var(--muted); } }
+  .evf-rcpt { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; &.open { border-color: #d7b3ab; } }
+  .evf-paid { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 0; padding: 12px;
+    .tick { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 99px; background: #e3f1dd; color: #2f6b24; font-weight: 700; }
+    .who { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; column-gap: 8px; min-width: 180px;
+      b { font-size: 1.05rem; color: var(--ink); } strong { font-size: .84rem; font-weight: 600; } small { width: 100%; font-size: .74rem; color: var(--muted); } }
+    .acts { display: flex; gap: 8px; margin-left: auto; }
+    .acts button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; &:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; } }
+    .mv { color: var(--maroon); &:hover, &.on { border-color: var(--maroon); background: #f8eeec; } }
+    .rm { color: #b3303a; &:hover { border-color: #e2a6ab; background: #fdeeee; } } }
+  .evf-move { padding: 18px 16px 16px; border-top: 1px solid var(--line); background: var(--cream);
+    h6 { margin: 0 0 12px; font-size: .84rem; font-weight: 700; color: var(--ink); small { margin-left: 6px; font-weight: 400; color: var(--muted); } }
+    input { width: 100%; box-sizing: border-box; height: 40px; min-height: 0; margin: 0 0 14px; padding: 0 14px; border: 1px solid #d9ccc6; border-radius: 10px; background: #fff; font: inherit; font-size: .86rem; color: var(--ink); outline: 0; &:focus { border-color: var(--maroon); box-shadow: 0 0 0 3px rgba(110, 31, 43, .12); } }
+    .list { display: grid; gap: 10px; max-height: 340px; overflow-y: auto; padding: 2px 10px 2px 2px; scrollbar-width: thin;
+      > p { margin: 8px; font-size: .8rem; color: var(--muted); }
+      > button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; color: var(--ink); text-align: left; cursor: pointer;
+        &:hover { border-color: #d7b3ab; } &.on { border-color: var(--maroon); box-shadow: inset 0 0 0 1px var(--maroon); } &:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; } }
+      .dt { flex: none; width: 58px; font-size: .64rem; color: var(--muted); text-align: center; text-transform: uppercase; b { display: block; font-size: 1.1rem; line-height: 1.2; color: var(--maroon); } }
+      .nm { flex: 1; min-width: 0; b { display: block; margin-bottom: 4px; line-height: 1.4; font-size: .84rem; font-weight: 600; } small { font-size: .72rem; color: var(--muted); } em { margin-left: 8px; padding: 0 8px; border-radius: 99px; background: #fff0d9; font-style: normal; font-weight: 600; color: #8a5a00; } }
+      i { flex: none; width: 16px; height: 16px; border: 2px solid #cdbdb6; border-radius: 99px; }
+      .on i { border: 5px solid var(--maroon); } }
+    .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line);
+      p { flex: 1; min-width: 200px; margin: 0; font-size: .74rem; line-height: 1.6; color: var(--muted); } } }
+  .evf-more { width: 100%; min-height: 38px; border: 1px dashed #cdbdb6; border-radius: 10px; background: none; font: inherit; font-size: .8rem; font-weight: 600; color: var(--maroon); cursor: pointer; &:hover { border-color: var(--maroon); background: #fff; } }
   .evf-link { padding: 0; border: 0; background: none; font: inherit; font-size: .78rem; font-weight: 600; color: var(--maroon); cursor: pointer; &:hover { text-decoration: underline; } &:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; } }
   .evf-money { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px;
     .from { display: block; width: 100%; margin: 0; font-size: .76rem; font-weight: 600; color: var(--muted);
@@ -1459,15 +1482,15 @@ app-contact-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 
     .dn > section h4 { margin: 0; }
     .dn-month { gap: 8px; white-space: nowrap; b { font-size: .86rem; } span { font-size: .7rem; } strong { font-size: .88rem; } }
     // three rows: who and how much · fund and status · payment and receipt actions
-    .dn li { grid-template-columns: 42px minmax(0, 1fr) auto; grid-template-areas: 'day who amount' 'day fund state' 'day pay pay'; gap: 6px 10px; align-content: start; padding: 12px;
+    .dn li { grid-template-columns: 42px minmax(0, 1fr) auto; grid-template-areas: 'day who amount' 'day fund state' 'day pay pay' 'day acts acts'; gap: 6px 10px; align-content: start; padding: 12px;
       time { grid-area: day; align-self: start; }
       .dn-who { grid-area: who; b { white-space: normal; line-height: 1.35; } }
       > strong { grid-area: amount; align-self: start; }
       .dn-fund { grid-area: fund; align-self: center; small { display: inline; margin-left: 6px; } }
       .dn-state { grid-area: state; justify-self: end; align-self: center; text-align: right; }
       // the two buttons sit on the payment row without making the amount column wider
-      .dn-pay { grid-area: pay; align-self: center; min-height: 38px; display: grid; align-content: center; padding-right: 88px; b { font-size: .76rem; } small { font-size: .72rem; } }
-      .dn-acts { grid-column: 2 / -1; grid-row: 3; justify-self: end; align-self: center; gap: 8px; }
+      .dn-pay { grid-area: pay; align-self: center; display: grid; align-content: center; b { font-size: .76rem; } small { font-size: .72rem; } }
+      .dn-acts { grid-area: acts; justify-self: end; align-self: center; gap: 8px; }
       .dn-get { width: 38px; height: 38px; border-radius: 10px; } }
     .dn > footer { padding: 12px; } } }
 
@@ -1489,3 +1512,266 @@ app-contact-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 
       > .btn { flex: 1 1 0; min-width: 0; justify-content: center; margin: 0; padding-inline: 6px; white-space: nowrap; }
       > .btn-maroon { order: -1; flex-basis: 100%; }
       > .df-back { margin: 0; } } } }
+
+.nw-share { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: .78rem; font-weight: 600;
+  a { color: #1f7a45; }
+  button { padding: 0; border: 0; background: none; color: var(--maroon); font: inherit; cursor: pointer; text-decoration: underline; }
+  .nw-vid { padding: 2px 9px; border-radius: 99px; background: #f6ecea; color: var(--maroon); } }
+.nw-video { display: grid; gap: 10px; min-width: 0;
+  .nw-video-h { font-size: .82rem; font-weight: 600; color: var(--ink); }
+  p { margin: 0; font-size: .78rem; color: var(--muted); }
+  p button { margin-left: 8px; border: 0; background: none; color: var(--maroon); cursor: pointer; text-decoration: underline; }
+  video { width: 100%; max-height: 240px; border-radius: 8px; background: #000; }
+  progress { width: 100%; accent-color: var(--maroon); }
+  .nw-video-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  label { position: relative; cursor: pointer; }
+  label input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; } }
+
+// plain or tax receipt, and the donor's details for a tax one
+app-tax-details { display: block; min-width: 0; margin: 10px 0; text-align: left;
+  .taxbox { display: grid; gap: 12px; }
+  .tax-kind { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px;
+    button { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+    button.on { border: 2px solid var(--maroon); padding: 10px 13px; background: #f9f1ef; }
+    button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    i { flex: none; width: 16px; height: 16px; border: 2px solid #cbb8ae; border-radius: 50%; }
+    .on i { border: 5px solid var(--maroon); }
+    b { display: block; font-size: .88rem; } small { display: block; font-size: .74rem; color: var(--muted); } }
+  .tax-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; padding: 14px; border: 1px solid #ecd9b0; border-radius: 12px; background: #fdf8ee;
+    label { display: grid; align-content: start; gap: 5px; min-width: 0; margin: 0; font-size: .78rem; font-weight: 600; color: var(--muted); }
+    .tax-wide { grid-column: 1 / -1; }
+    input, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-size: .9rem; font-weight: 500; color: var(--ink); }
+    input[aria-invalid="true"] { border-color: var(--red); }
+    .tax-pan { text-transform: uppercase; letter-spacing: .08em; }
+    .err { color: var(--red); font-size: .74rem; } }
+  .tax-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; b { font-size: .86rem; } span { font-size: .74rem; color: var(--muted); } }
+  .tax-warn, .tax-note { margin: 0; padding: 9px 12px; border-radius: 8px; font-size: .78rem; line-height: 1.55; }
+  .tax-warn { background: #fdecec; color: var(--red); }
+  .tax-note { background: #f6f2ef; color: var(--muted); a { color: var(--maroon); font-weight: 600; } } }
+.admin-page .rd-caps { text-transform: uppercase; }
+
+
+// event booking: one card for a new payment and its receipt type
+.admin-page .evf .evf-new { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff;
+  .evf-new-h { margin: 0 0 10px; font-size: .84rem; font-weight: 700; color: var(--maroon); }
+  .evf-money { align-items: flex-end; gap: 12px;
+    .from { flex: 1 1 220px; width: auto; select { width: 100%; } } }
+  app-tax-details { margin: 12px 0 0; padding-top: 12px; border-top: 1px dashed var(--line); } }
+app-tax-details :is([role=radio], a) { cursor: pointer; }
+.admin-page .evf .evf-new :is(select, .seg button, [role=radio], .rs input[type=number]) { cursor: pointer; }
+.admin-page .evf .evf-new .rs input[type=number] { cursor: text; }
+
+// tax details added to a receipt already paid
+.tax-dialog { display: grid; gap: 12px; text-align: left;
+  h3 { margin: 0; color: var(--maroon); }
+  > p { margin: 0; font-size: .84rem; color: var(--muted); }
+  app-tax-details { margin: 0; }
+  .tax-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; } }
+.admin-page .tag80 { font-style: normal; font-weight: 700; color: #96671a; }
+.admin-page .dn-get.dn-tax { font-size: .68rem; font-weight: 800; cursor: pointer; &.has { background: #fbf1e0; border-color: #e0bd74; color: #7a5410; } }
+
+// receipt details: the form, with the receipt it makes beside it
+.admin-page .panel.rd { text-align: left;
+  > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  > header p { margin: 4px 0 0; }
+  .rd-count { padding: 4px 12px; border-radius: 99px; background: #fbf1e0; color: #7a5410; font-size: .76rem; font-weight: 700; &.all { background: #e3f1dd; color: #2f6b24; } }
+  .rd-body { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 22px; align-items: start; padding: 20px; }
+  .rd-form { display: grid; gap: 14px; }
+  fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; min-width: 0; margin: 0; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 12px; }
+  legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 6px; font-size: .9rem; font-weight: 700; color: var(--ink);
+    i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--maroon); color: #fff; font-style: normal; font-size: .72rem; }
+    small { font-size: .74rem; font-weight: 400; color: var(--muted); } }
+  label { display: grid; align-content: start; gap: 5px; min-width: 0; margin: 0; font-size: .78rem; font-weight: 600; color: var(--muted); }
+  input, select { width: 100%; height: 40px; min-height: 0; margin: 0; padding: 0 12px; border: 1px solid #d9ccc6; border-radius: 9px; background: #fff; font: inherit; font-size: .88rem; font-weight: 500; color: var(--ink); }
+  select { cursor: pointer; }
+  input:focus, select:focus { border-color: var(--maroon); outline: 0; box-shadow: 0 0 0 3px rgba(110, 31, 43, .12); }
+  input[aria-invalid="true"] { border-color: var(--red); }
+  input[type="date"] { cursor: pointer; }
+  .err { color: var(--red); font-size: .74rem; }
+  .rd-wide { grid-column: 1 / -1; }
+  .rd-paper { position: sticky; top: 90px; padding: 16px 18px 18px; border: 1px solid #ead9b8; border-top: 6px solid var(--maroon); border-radius: 10px; background: #fffdf9; box-shadow: 0 10px 26px rgba(110, 31, 43, .1);
+    .rd-tag { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #96671a; }
+    h4 { margin: 6px 0 10px; font-family: 'Times New Roman', Georgia, serif; font-size: 1.15rem; color: var(--maroon); }
+    h5 { margin: 14px 0 8px; padding-top: 12px; border-top: 1px dashed #e0cfa8; font-size: .82rem; color: var(--maroon); }
+    dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+    dt { font-size: .66rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+    dd { margin: 0; font-size: .84rem; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+    dd.none { font-weight: 400; font-style: italic; color: #b3a29a; }
+    .rd-valid { font-size: .72rem; font-weight: 400; color: var(--muted); }
+    p { margin: 14px 0 0; font-size: .74rem; line-height: 1.5; color: var(--muted); } }
+  @media (max-width: 1000px) { .rd-body { grid-template-columns: minmax(0, 1fr); } .rd-paper { position: static; } }
+  @media (max-width: 560px) { .rd-body { padding: 12px; } fieldset { grid-template-columns: minmax(0, 1fr); } } }
+
+// receipt actions: one joined download control (plain | 80G) and a pencil, all 34px high
+.admin-page app-receipt-downloads { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 6px;
+  .rdl-pair { display: inline-flex; border: 1px solid #e0bd74; border-radius: 9px; overflow: hidden; background: #fff; }
+  .rdl { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; height: 32px; margin: 0; padding: 0 11px; border: 0; border-radius: 0; background: #fff; color: var(--maroon); font: inherit; font-size: .76rem; font-weight: 600; white-space: nowrap; cursor: pointer;
+    &:hover { background: #f6ecea; }
+    &:focus-visible { outline: 2px solid var(--maroon); outline-offset: -3px; }
+    &:disabled { opacity: .5; cursor: progress; } }
+  .rdl.tax { border-left: 1px solid #e0bd74; background: #fbf1e0; color: #7a5410; font-weight: 700; &:hover { background: #f6e4c2; } }
+  .rdl.pen { width: 34px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); &:hover { border-color: var(--maroon); color: var(--maroon); } } }
+.admin-page app-donations-admin .dn-acts { flex-wrap: nowrap; align-items: center; }
+.admin-page .recent li .rdl-set { margin-left: auto; }
+.admin-page .recent li strong { min-width: 90px; text-align: right; }
+@media (max-width: 640px) { .admin-page .recent li { flex-wrap: wrap; } }
+
+// add donation, "How much?": one compact row, a small amount box and small quick picks; the words appear once typed
+.admin-page :is(app-manual-collection, app-events-admin) .dn-step .dn-amount { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  app-field { flex: 0 0 170px; }
+  app-field::before { left: 14px; line-height: 40px; font-size: 1.05rem; }
+  input.bigamt { height: 40px; padding-left: 32px; font-size: 1.1rem; border-radius: 9px; background: #fff; border: 1px solid var(--line); &:focus { border-color: var(--maroon); } }
+  .quick { flex: 1 1 320px; min-height: 0; display: flex; flex-wrap: wrap; gap: 6px; margin: 0;
+    button { flex: 0 0 auto; height: 34px; min-width: 0; padding: 0 14px; border-radius: 99px; font-size: .8rem; font-weight: 600; &[aria-pressed='true'] { background: var(--maroon); border-color: var(--maroon); color: #fff; } } }
+  .dn-words { order: 3; flex: 1 0 100%; margin: 0 2px; min-height: 0; font-size: .78rem; color: var(--muted); }
+  .dn-words:empty { display: none; }
+  @media (max-width: 640px) { app-field { flex-basis: 100%; } } }
+
+// step 4 already has its own heading
+.admin-page .dn-step h3 small { font-size: .74rem; font-weight: 500; color: var(--muted); }
+
+// edit receipt page
+.admin-page app-receipt-edit {
+  .pagebar { justify-content: flex-start; gap: 14px; h2 span { font-size: .85rem; font-weight: 600; color: var(--muted); margin-left: 6px; } }
+  .re-back { padding: 7px 14px; border: 1px solid var(--line); border-radius: 9px; background: #fff; font: inherit; font-size: .82rem; font-weight: 600; color: var(--maroon); cursor: pointer; }
+  .re-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .re-line + .re-line, .re-pay { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  .re-wide { grid-column: 1 / -1; }
+  .re-what { margin: 0; font-weight: 700; color: var(--maroon); }
+  label, .re-field { display: grid; align-content: start; gap: 5px; min-width: 0; margin: 0; font-size: .78rem; font-weight: 600; color: var(--muted); }
+  .re-grid input, .re-grid select { box-sizing: border-box; width: 100%; height: 40px; margin: 0; padding: 0 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-size: .9rem; font-weight: 500; color: var(--ink);
+    &:disabled { background: var(--cream); color: var(--muted); } }
+  .re-chips { display: flex; flex-wrap: wrap; gap: 6px; button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 99px; background: #fff; font: inherit; font-size: .76rem; cursor: pointer; &.on { border-color: var(--maroon); background: #f6ecea; color: var(--maroon); font-weight: 700; } } }
+  .re-seg { display: flex; gap: 6px; button { flex: 1; height: 40px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; &.on { border-color: var(--maroon); background: var(--maroon); color: #fff; } } }
+  app-tax-details { margin: 0; .tax-head { display: none; } }
+  .re-note { margin: 0 0 10px; padding: 9px 12px; border-radius: 8px; background: #f6f2ef; font-size: .8rem; color: var(--muted); &.warn { background: #fbf1e0; color: #7a5410; } }
+  .re-cancel { display: block; margin: 10px auto 0; border: 0; background: none; font: inherit; font-size: .82rem; font-weight: 600; color: var(--maroon); text-decoration: underline; cursor: pointer; }
+  @media (max-width: 520px) { .re-grid { grid-template-columns: minmax(0, 1fr); } } }
+
+// one design for payment details on add donation, pooja booking and event booking
+.admin-page app-receipt-name { display: block; margin-top: 12px;
+  label { display: grid; gap: 5px; max-width: 460px; margin: 0; font-size: .78rem; font-weight: 600; color: var(--muted); }
+  input { box-sizing: border-box; width: 100%; height: 42px; margin: 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-size: .9rem; font-weight: 500; color: var(--ink); }
+  .rn-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 99px; background: #fff; font: inherit; font-size: .76rem; cursor: pointer; &.on { border-color: var(--maroon); background: #f6ecea; color: var(--maroon); font-weight: 700; } } } }
+.admin-page app-tax-details { margin: 0; .tax-head { display: none; } }
+
+.admin-page app-pooja-booking {
+  .pb-poojas { margin: 0; min-width: 0; border: 1px solid var(--line); border-radius: 10px; }
+  .pb-cart { margin: 0; li { grid-template-columns: minmax(0, 1fr) 170px 130px 28px; > button { order: 4; } } }
+  @media (max-width: 640px) { .pb-cart li { grid-template-columns: minmax(0, 1fr) 118px; > button { order: 0; } } } }
+
+.admin-page app-events-admin .evf .evf-new {
+  .dn-step { padding: 14px 0; & + .dn-step { border-top: 1px solid var(--line); } &:first-of-type { padding-top: 4px; } &:last-of-type { padding-bottom: 0; } }
+  app-receipt-name { margin-top: 0; }
+  .amt-box { position: relative; flex: 0 0 170px; > i { position: absolute; left: 14px; top: 0; line-height: 40px; font-style: normal; font-size: 1.05rem; font-weight: 600; color: var(--maroon); } }
+  .evf-mode { max-width: 320px; margin-top: 12px; .opts { margin: 0; label { margin: 0; } } }
+  .evf-ref { display: grid; gap: 5px; max-width: 460px; margin: 12px 0 0; font-size: .78rem; font-weight: 600; color: var(--muted); }
+  @media (max-width: 640px) { .amt-box { flex-basis: 100%; } } }
+.admin-page app-events-admin .evf .evf-new {
+  app-tax-details { margin: 0; padding: 0; border: 0; }
+  .dn-amount .quick button { border: 1px solid #ddd5d1; background: #fff; font-family: inherit; color: var(--ink); cursor: pointer; &:hover { border-color: var(--maroon); } &[aria-pressed='true'] { background: var(--maroon); border-color: var(--maroon); color: #fff; } } }
+.admin-page app-receipt-downloads .rdl.pen svg { flex: none; width: 15px; height: 15px; }
+
+// the donation screen when it takes money for an event booking
+.admin-page app-manual-collection {
+  .mc-evbar { justify-content: flex-start; gap: 14px; }
+  .mc-back { padding: 7px 14px; border: 1px solid var(--line); border-radius: 9px; background: #fff; font: inherit; font-size: .82rem; font-weight: 600; color: var(--maroon); cursor: pointer; }
+  .mc-fixed { display: grid; gap: 5px; margin: 0; font-size: .78rem; font-weight: 600; color: var(--muted); input { box-sizing: border-box; width: 100%; height: 42px; margin: 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--cream); font: inherit; font-size: .9rem; color: var(--ink); } }
+  .mc-event { display: grid; gap: 3px; padding: 12px 14px; border: 1px solid var(--maroon); border-radius: 10px; background: var(--cream); b { color: var(--maroon); } small { font-size: .78rem; color: var(--muted); } } }
+.admin-page app-manual-collection .mc-book { display: block; width: 100%; margin-top: 10px; padding: 10px; border: 1px solid var(--maroon); border-radius: 8px; background: #fff; color: var(--maroon); font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; &:disabled { opacity: .45; cursor: default; } }
+
+// step 1 laid out as on the edit page: family and receipt name side by side, members under them, then mobile
+.admin-page :is(app-manual-collection, app-pooja-booking) .dn-step .dn-two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; margin: 0;
+  app-receipt-name { display: contents; }
+  app-receipt-name label { max-width: none; align-content: start; }
+  app-receipt-name .rn-chips { grid-column: 1 / -1; margin: 0; }
+  app-field label, app-phone label, .mc-fixed { font-size: .78rem; font-weight: 600; color: var(--muted); }
+  app-field .f, app-phone .f { margin: 0; }
+  @media (max-width: 640px) { grid-template-columns: minmax(0, 1fr); } }
+
+// New receipt: what it is for
+.admin-page app-receipt-tabs .rt { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: #fff;
+  button { display: grid; gap: 1px; padding: 6px 16px; border: 0; border-radius: 9px; background: none; font: inherit; color: var(--ink); text-align: center; cursor: pointer;
+    b { font-size: .84rem; } small { font-size: .68rem; color: var(--muted); }
+    &.on { background: var(--maroon); color: #fff; small { color: #f3d9a4; } }
+    &:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; } } }
+.admin-page :is(app-manual-collection, app-pooja-booking) .pagebar { flex-wrap: wrap; gap: 12px; h2 { margin: 0; } app-receipt-tabs { margin-right: auto; } .pb-tabs { margin: 0; } }
+
+// New receipt header: row 1 title and today's totals, row 2 the three types and New / History. One height, one gap.
+.admin-page :is(app-manual-collection, app-pooja-booking) .pagebar { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'title stats' 'tabs view'; align-items: center; gap: 14px 16px; margin: 0 0 16px;
+  h2 { grid-area: title; margin: 0; line-height: 1.2; }
+  .todaybar, .mc-back { grid-area: stats; justify-self: end; margin: 0; }
+  .todaybar { display: flex; flex-wrap: wrap; gap: 8px; span { display: inline-flex; align-items: center; gap: 8px; height: 36px; margin: 0; padding: 0 14px; } }
+  app-receipt-tabs { grid-area: tabs; justify-self: start; margin: 0; }
+  .pb-tabs { grid-area: view; justify-self: end; display: inline-flex; margin: 0; padding: 3px; border-radius: 12px; button { height: 36px; padding-block: 0; } }
+  app-receipt-tabs .rt { flex-wrap: nowrap; padding: 3px; button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 36px; min-width: 168px; padding: 0 16px; white-space: nowrap; b { font-size: .82rem; } small { font-size: .72rem; } } }
+  @media (max-width: 900px) { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'title' 'stats' 'tabs' 'view';
+    .todaybar, .mc-back, .pb-tabs { justify-self: start; }
+    app-receipt-tabs { justify-self: stretch; }
+    app-receipt-tabs .rt button { flex: 1; min-width: 0; padding: 0 6px; small { display: none; } } } }
+// the form and its summary start on the same line
+.admin-page :is(app-manual-collection, app-pooja-booking) .dn-layout { margin: 0; > .panel { margin: 0; } }
+
+// New receipt, clean: one line under the type tabs, totals in one strip, tax fields flat in one row
+.admin-page :is(app-manual-collection, app-pooja-booking) {
+  .pagebar { gap: 12px 16px; margin-bottom: 18px;
+    .todaybar { gap: 0; border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden;
+      span { border: 0; border-radius: 0; background: none; height: 34px; } span + span { border-left: 1px solid var(--line); } }
+    app-receipt-tabs { grid-column: 1 / -1; grid-row: 2; display: block; align-self: stretch; justify-self: stretch; border-bottom: 1px solid var(--line); }
+    .pb-tabs { grid-column: 2; grid-row: 2; align-self: center; position: relative; top: -2px; border-radius: 9px; button { height: 30px; border-radius: 7px; } }
+    app-receipt-tabs .rt { gap: 28px; padding: 0; border: 0; border-radius: 0; background: none;
+      button { min-width: 0; height: 44px; margin-bottom: -1px; padding: 0 2px; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--muted);
+        b { font-size: .9rem; }
+        &:hover { color: var(--maroon); }
+        &.on { background: none; color: var(--maroon); border-bottom-color: var(--maroon); small { color: var(--muted); } } } }
+    @media (max-width: 900px) {
+      app-receipt-tabs { grid-column: 1; grid-row: auto; } .pb-tabs { grid-column: 1; grid-row: auto; top: 0; }
+      app-receipt-tabs .rt { gap: 14px; button { flex: 0 1 auto; } } } }
+}
+.admin-page .dn-step app-tax-details .tax-fields { grid-template-columns: minmax(150px, 1fr) minmax(180px, 1.2fr) minmax(0, 2fr); gap: 14px; padding: 0; border: 0; border-radius: 0; background: none;
+  .tax-wide { grid-column: auto; }
+  input, textarea { height: 42px; }
+  textarea { min-height: 42px; resize: vertical; line-height: 1.5; }
+  @media (max-width: 900px) { grid-template-columns: minmax(0, 1fr); } }
+.admin-page .dn-step app-tax-details .taxbox { gap: 10px; }
+
+// back is an icon only
+.admin-page app-receipt-edit .re-back, .admin-page app-manual-collection .pagebar .mc-back { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--maroon); cursor: pointer; &:hover { border-color: var(--maroon); background: #f6ecea; } }
+
+// edit receipt: the same clean style as a new receipt
+.admin-page app-receipt-edit {
+  .pagebar { align-items: center; margin-bottom: 16px; h2 { margin: 0; } }
+  .re-line { grid-template-columns: repeat(3, minmax(0, 1fr)); .re-what { grid-column: 1 / -1; font-size: .88rem; } }
+  .re-pay { margin-top: 12px; padding: 0; border: 0; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); }
+  .re-seg button.on { border-color: var(--maroon); background: #f6ecea; color: var(--maroon); font-weight: 700; }
+  @media (max-width: 700px) { .re-line, .re-pay { grid-template-columns: minmax(0, 1fr); } } }
+// the address box grows with what is in it
+.admin-page .dn-step app-tax-details .tax-fields textarea { height: auto; field-sizing: content; padding-block: 9px; }
+
+// New receipt, event booking: search, month, then a list by date; the chosen one replaces the list
+.admin-page app-manual-collection {
+  .ev-pick { display: grid; gap: 10px; min-width: 0;
+    .ev-search { box-sizing: border-box; width: 100%; height: 42px; margin: 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-size: .9rem; }
+    .ev-months { display: flex; gap: 6px; overflow-x: auto; button { flex: none; padding: 5px 13px; border: 1px solid var(--line); border-radius: 99px; background: #fff; font: inherit; font-size: .76rem; font-weight: 600; cursor: pointer; &.on { border-color: var(--maroon); background: var(--maroon); color: #fff; } } }
+    ul { max-height: 288px; overflow-y: auto; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 10px; }
+    li + li { border-top: 1px solid var(--line); }
+    li.none { padding: 16px; text-align: center; font-size: .82rem; color: var(--muted); }
+    li button { display: flex; align-items: center; gap: 14px; width: 100%; margin: 0; padding: 8px 12px; border: 0; background: #fff; font: inherit; color: var(--ink); text-align: left; cursor: pointer; &:hover { background: var(--cream); } &:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; } } }
+  .ev-pick li button, .mc-event {
+    time { flex: none; display: grid; justify-items: center; width: 42px; padding: 3px 0; border-radius: 8px; background: #f6ecea; color: var(--maroon); line-height: 1.2; b { font-size: 1rem; } small { font-size: .64rem; font-weight: 600; text-transform: uppercase; } }
+    > span { display: grid; gap: 1px; flex: 1; min-width: 0; > b { font-size: .88rem; } > small { font-size: .74rem; color: var(--muted); } }
+    em { flex: none; padding: 2px 9px; border-radius: 99px; background: #e3f1dc; color: #2e6b22; font-size: .68rem; font-style: normal; font-weight: 700; &.need { background: #fbf1e0; color: #7a5410; } } }
+  .mc-event { display: flex; align-items: center; gap: 14px; padding: 10px 14px; > span > b { color: var(--maroon); } > button { flex: none; border: 0; background: none; padding: 4px; font: inherit; font-size: .8rem; font-weight: 600; color: var(--maroon); text-decoration: underline; cursor: pointer; } } }
+
+.admin-page app-receipt-downloads .rdl.pen.bin { color: #b3261e; &:hover { background: #fdecea; border-color: #f0b4ae; } }
+
+/* news cards: one row of icon actions */
+.admin-page app-news-admin {
+  .nw-img .nw-play { position: absolute; right: 10px; bottom: 10px; display: grid; place-items: center; width: 30px; height: 30px; padding-left: 2px; border-radius: 50%; background: rgba(0, 0, 0, .65); color: #fff; font-style: normal; font-size: .7rem; }
+  .nw-text footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line);
+    small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+  .nw-acts { display: flex; flex: none; gap: 5px;
+    > a, > button { display: grid; place-items: center; width: 32px; height: 32px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--maroon); cursor: pointer;
+      &:hover { border-color: var(--maroon); background: #fbf1ee; } &:focus-visible { outline: 2px solid var(--maroon); outline-offset: 2px; } }
+    > .wa { color: #1f7a46; &:hover { border-color: #1f7a46; background: #ecf7ef; } }
+    > .del { color: #b3261e; &:hover { border-color: #b3261e; background: #fdecea; } } } }

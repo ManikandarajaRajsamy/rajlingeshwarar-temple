@@ -1,4 +1,4 @@
-import { wishMessage } from '../core/wishes';
+import { publicCelebrations, wishMessage } from '../core/wishes';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -31,7 +31,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
               <div class="wh-herow">
               <a class="wh-hero" [routerLink]="['/donor', w.family.id]" appReveal>
                 <span class="wh-ph big">
-                  @if (w.family.photo) { <img [src]="w.family.photo" [alt]="w.family.name" /> } @else { <span class="wh-ini">{{ initials(w.who) }}</span> }
+                  @if (photo(w); as src) { <img [src]="src" [alt]="w.who" /> } @else { <span class="wh-ini">{{ initials(w.who) }}</span> }
                 </span>
                 <span class="wh-htext">
                   <small class="wh-tag">Today · {{ w.date.getDate() }} {{ month(w.date) }}</small>
@@ -53,7 +53,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
               <li>
                 <a class="wh-card" [routerLink]="['/donor', w.family.id]" appReveal>
                   <span class="wh-ph">
-                    @if (w.family.photo) { <img [src]="w.family.photo" [alt]="w.family.name" loading="lazy" /> } @else { <span class="wh-ini">{{ initials(w.who) }}</span> }
+                    @if (photo(w); as src) { <img [src]="src" [alt]="w.who" loading="lazy" /> } @else { <span class="wh-ini">{{ initials(w.who) }}</span> }
                   </span>
                   <span class="wh-dt"><b>{{ w.date.getDate() }}</b>{{ month(w.date) }}</span>
                   <span class="wh-kind" [class.ann]="w.kind !== 'Birthday'">{{ w.kind === 'Birthday' ? 'Birthday' : 'Anniversary' }}</span>
@@ -81,12 +81,22 @@ export class WishesComponent {
   ];
   protected readonly tab = signal('all');
 
+  /** The person's own picture. A family's picture only stands for a couple; an individual's donor photo is their own. */
+  protected photo(w: Wish): string {
+    const f = w.family, who = w.who.trim();
+    if (who.includes('&')) return f.photo ?? '';
+    const own = f.people?.find(p => p.name.trim() === who)?.photo;
+    const donor = who === (f.member || f.name).trim() || who === f.name.trim();
+    if (f.kind === 'Individual' && donor) return f.photo || f.headPhoto || '';
+    return (who === (f.member || f.name).trim() ? f.headPhoto || own : own) ?? '';
+  }
+
   private readonly all = computed<Wish[]>(() => {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const out: Wish[] = [];
     for (const f of this.content.honourFamilies()) {
-      (f.celebrations ?? []).forEach((c, i) => {
+      publicCelebrations(f).forEach((c, i) => {
         const m = /^(\d{2})-(\d{2})$/.exec(c.md);
         if (!m || !c.who) return;
         let date = new Date(today.getFullYear(), +m[1] - 1, +m[2]);

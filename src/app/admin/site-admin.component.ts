@@ -29,7 +29,7 @@ const PARTS: { id: PartId; label: string; hint: string; keys: (keyof SiteContent
   template: `
     <div class="pagebar">
       <h2>Page text <span class="ta">பக்க உரை</span></h2>
-      <a class="btn btn-line btn-sm" href="#/" target="_blank" rel="noopener">Open website ↗</a>
+      <a class="btn btn-line btn-sm" href="/" target="_blank" rel="noopener">Open website ↗</a>
     </div>
 
     <div class="pt">
@@ -140,8 +140,6 @@ const PARTS: { id: PartId; label: string; hint: string; keys: (keyof SiteContent
               <label>Title · English<input [value]="site().contact.title" (input)="patchContact({ title: val($event) })" /></label>
               <label>Button text<input [value]="site().contact.button" (input)="patchContact({ button: val($event) })" /></label>
               <label>WhatsApp number that receives messages<input type="tel" placeholder="+91 99424 21611" [value]="site().contact.whatsapp ?? ''" (input)="patchContact({ whatsapp: val($event) })" /></label>
-              <label>Festival name<input [value]="site().contact.festival" (input)="patchContact({ festival: val($event) })" /></label>
-              <label>Greeting above it<input placeholder="HAPPY" [value]="site().contact.festivalWish" (input)="patchContact({ festivalWish: val($event) })" /></label>
             </div>
               </div>
             </section>

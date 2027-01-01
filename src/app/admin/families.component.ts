@@ -12,16 +12,19 @@ import { AvatarComponent } from '../shared/avatar.component';
 import { InrPipe } from '../shared/format.pipes';
 import { StarPickerComponent } from '../shared/star-picker.component';
 import { ContactNumbersComponent } from '../shared/contact-numbers.component';
+import { mobileKey, nameKey, sameDonor } from '../core/donor-match';
 import { isPhone, waDigits } from '../core/phone';
 
 type Step = 'basic' | 'members' | 'more';
 const STEPS: { id: Step; label: string; ta: string }[] = [
   { id: 'basic', label: 'Basic details', ta: 'அடிப்படை விவரம்' }, { id: 'members', label: 'Family members', ta: 'குடும்ப உறுப்பினர்கள்' }, { id: 'more', label: 'Wishes & honour board', ta: 'வாழ்த்து' },
 ];
+import { DatePartsComponent } from '../shared/date-parts.component';
+import { BulkUploadComponent } from './bulk-upload.component';
 
 @Component({
   selector: 'app-families',
-  imports: [ReactiveFormsModule, AvatarComponent, FieldComponent, InrPipe, ImageUploadComponent, StarPickerComponent, ContactNumbersComponent],
+  imports: [BulkUploadComponent, DatePartsComponent, ReactiveFormsModule, AvatarComponent, FieldComponent, InrPipe, ImageUploadComponent, StarPickerComponent, ContactNumbersComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (editing() !== null) {
@@ -63,8 +66,8 @@ const STEPS: { id: Step; label: string; ta: string }[] = [
 
       <section [hidden]="step() !== 'members'">
         <header>
-          @if (isFamily()) { <h3>Family members <em>{{ people().length }}</em></h3><p>Add each member with their pooja details. Used for birthday and wedding day poojas; not shown on the website.</p> }
-          @else { <h3>Pooja details <span class="ta">பூஜை விவரங்கள்</span></h3><p>Used for birthday and wedding day poojas; not shown on the website.</p> }
+          @if (isFamily()) { <h3>Family members <em>{{ people().length }}</em></h3><p>Add each member with their pooja details. Used for birthday and wedding day poojas. For donors listed on the honour board, the day and month also appear as wishes on the website.</p> }
+          @else { <h3>Pooja details <span class="ta">பூஜை விவரங்கள்</span></h3><p>Used for birthday and wedding day poojas. For donors listed on the honour board, the day and month also appear as wishes on the website.</p> }
         </header>
         <div [class.mc]="isFamily()">
           @if (isFamily()) {
@@ -78,8 +81,8 @@ const STEPS: { id: Step; label: string; ta: string }[] = [
             <div class="df-four">
               <app-field label="Rasi (ராசி)" [control]="form.controls.rasi"><select formControlName="rasi" (change)="headRasiChanged()"><option value="" [hidden]="!form.controls.rasi.value">{{ form.controls.rasi.value ? 'Not known' : '' }}</option>@for (r of rasis; track r) { <option [value]="r">{{ r }}</option> }</select></app-field>
               <app-star-picker [rasi]="form.controls.rasi.value" [value]="form.controls.star.value" (picked)="form.controls.star.setValue($event)" />
-              <app-field label="Birthday (பிறந்த நாள்)" [control]="form.controls.birthDate"><input type="date" formControlName="birthDate" /></app-field>
-              <app-field label="Wedding day (திருமணநாள்)" [control]="form.controls.weddingDate"><input type="date" formControlName="weddingDate" /></app-field>
+              <app-field label="Birthday (பிறந்த நாள்)" [control]="form.controls.birthDate"><app-date-parts formControlName="birthDate" /></app-field>
+              <app-field label="Wedding day (திருமணநாள்)" [control]="form.controls.weddingDate"><app-date-parts formControlName="weddingDate" /></app-field>
             </div>
           </div>
         </div>
@@ -105,8 +108,8 @@ const STEPS: { id: Step; label: string; ta: string }[] = [
                   <div class="df-pfour">
                     <label>Rasi (ராசி)<select (change)="setRasi($index, val($event))"><option value="" [hidden]="!p.rasi">{{ p.rasi ? 'Not known' : '' }}</option>@for (r of rasis; track r) { <option [value]="r" [selected]="p.rasi === r">{{ r }}</option> }</select></label>
                     <app-star-picker [rasi]="p.rasi" [value]="p.star" (picked)="setPerson($index, { star: $event })" />
-                    <label>Birthday (பிறந்த நாள்)<input type="date" [value]="p.birthDate ?? ''" (input)="setPerson($index, { birthDate: val($event) })" /></label>
-                    <label>Wedding day (திருமணநாள்)<input type="date" [value]="p.weddingDate ?? ''" (input)="setPerson($index, { weddingDate: val($event) })" /></label>
+                    <app-date-parts label="Birthday (பிறந்த நாள்)" [value]="p.birthDate ?? ''" (valueChange)="setPerson($index, { birthDate: $event })" />
+                    <app-date-parts label="Wedding day (திருமணநாள்)" [value]="p.weddingDate ?? ''" (valueChange)="setPerson($index, { weddingDate: $event })" />
                   </div>
                 }
               </div>
@@ -117,17 +120,16 @@ const STEPS: { id: Step; label: string; ta: string }[] = [
       </section>
 
       <section [hidden]="step() !== 'more'">
-        <header><h3>Birthdays &amp; anniversaries</h3><p>Shown as wishes on the website (month and day only). Add a WhatsApp number only if the person agrees: it becomes part of the public page.</p></header>
+        <header><h3>Birthdays &amp; anniversaries</h3><p>Birthdays and wedding days entered in the earlier step show automatically. Add other occasions or a wish number here; only the day and month are shown. Add a WhatsApp number only if the person agrees: it becomes part of the public page.</p></header>
         @for (c of celebs(); track $index) {
           <div class="df-celeb">
-            <label>Occasion<select [value]="c.kind" (change)="setCeleb($index, { kind: $any($event.target).value })">@for (k of celebKinds; track k) { <option>{{ k }}</option> }</select></label>
+            <label>Occasion<select [value]="c.kind" (change)="setCeleb($index, { kind: $any($event.target).value })">@for (k of celebKinds; track k) { <option [value]="k" [selected]="c.kind === k">{{ k }}</option> }</select></label>
             <label>Whose?<input placeholder="Ravi &amp; Lakshmi" [value]="c.who" (input)="setCeleb($index, { who: val($event) })" /></label>
-            <label>Date<input type="date" [value]="c.md ? '2000-' + c.md : ''" (input)="setCeleb($index, { md: val($event).slice(5) })" /></label>
+            <app-date-parts label="Date" [noYear]="true" [value]="c.md" (valueChange)="setCeleb($index, { md: $event })" />
             <label>WhatsApp<input type="tel" placeholder="Optional" [value]="c.phone ?? ''" (input)="setCeleb($index, { phone: val($event) })" /></label>
             <button type="button" class="df-x" aria-label="Remove occasion" title="Remove" (click)="removeCeleb($index)">×</button>
           </div>
         }
-        @if (hasDates()) { <button type="button" class="df-add df-use" (click)="useDates()">Show the birthdays and wedding days entered for pooja as wishes</button> }
         <button type="button" class="df-add" (click)="addCeleb()">+ Add birthday / anniversary</button>
         <header class="df-second"><h3>Honour board</h3><p>Names only are shown publicly, never amounts.</p></header>
         <label class="df-consent"><input type="checkbox" formControlName="consent" /> Listed on honour board (permission given)</label>
@@ -150,6 +152,7 @@ const STEPS: { id: Step; label: string; ta: string }[] = [
         <span>Families <b>{{ stats().families }}</b></span><span>Individuals <b>{{ stats().individuals }}</b></span><span>On honour board <b>{{ stats().listed }}</b></span><span>Collected <b>{{ stats().collected | inr }}</b></span>
       </div>
     </div>
+    <app-bulk-upload />
     <div class="panel dl">
       <div class="dl-bar">
         <input class="dl-search" type="search" aria-label="Search donors" placeholder="Search name, place or mobile" #q (input)="query.set(q.value); pageNo.set(1)" />
@@ -176,7 +179,7 @@ const STEPS: { id: Step; label: string; ta: string }[] = [
             </div>
             <span class="num dr-sum">@if (collected(f); as sum) { <b>{{ sum | inr }}</b> } @else { <span class="dl-none">—</span> }</span>
             <label class="dl-switch"><input type="checkbox" role="switch" [checked]="f.consent" (change)="toggle(f, $any($event.target).checked)" [attr.aria-label]="'List ' + f.name + ' on the honour board'" /><i></i></label>
-            <button type="button" class="dr-edit" [attr.aria-label]="'Edit ' + f.name" title="Edit" (click)="edit(f)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg></button>
+            <span class="dr-acts"><button type="button" class="dr-edit" [attr.aria-label]="'Edit ' + f.name" title="Edit" (click)="edit(f)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg></button><button type="button" class="dr-edit dr-del" [attr.aria-label]="'Remove ' + f.name" title="Remove donor" (click)="remove(f)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></span>
           </li>
         } @empty { <li class="dr-none">No donors match.</li> }
       </ul>
@@ -229,28 +232,6 @@ export class FamiliesComponent {
     this.setPerson(i, { rasi, star: starsOf(rasi).includes(star) ? star : '' });
   }
 
-  /** Adds the dates from the pooja details to the public wishes list, only when asked to. */
-  protected hasDates(): boolean {
-    const v = this.form.controls;
-    return !!(v.birthDate.value || v.weddingDate.value) || (this.isFamily() && this.people().some(p => p.birthDate || p.weddingDate));
-  }
-
-  protected useDates(): void {
-    const v = this.form.getRawValue();
-    const head = (this.isFamily() && v.member.trim()) || v.name.trim();
-    const dated = [{ who: head, birthDate: v.birthDate, weddingDate: v.weddingDate },
-      ...(this.isFamily() ? this.people().map(p => ({ who: p.name.trim(), birthDate: p.birthDate, weddingDate: p.weddingDate })) : [])];
-    const add: Celebration[] = [];
-    for (const d of dated) {
-      for (const [kind, date] of [['Birthday', d.birthDate], ['Wedding Anniversary', d.weddingDate]] as const) {
-        const md = (date ?? '').slice(5);
-        // a couple shares one anniversary entry; each birthday belongs to its own person
-        const listed = [...this.celebs(), ...add].some(c => c.kind === kind && c.md === md && (kind !== 'Birthday' || c.who === d.who));
-        if (md && d.who && !listed) add.push({ who: d.who, kind, md });
-      }
-    }
-    this.celebs.update(list => [...list, ...add]);
-  }
   protected readonly query = signal('');
   protected isFamily(): boolean { return this.form.controls.kind.value === 'Family'; }
   protected readonly editing = signal<Partial<Family> | null>(null);
@@ -319,6 +300,14 @@ export class FamiliesComponent {
     this.toast.show(consent ? 'Listed on honour board' : 'Removed from honour board');
   }
 
+  protected remove(f: Family): void {
+    const paid = this.collected(f) ? ' Payments and receipts already recorded stay in the accounts.' : '';
+    this.toast.ask(`Remove ${f.name}? Their details and family members are deleted and cannot be brought back.${paid}`, 'Remove', () => {
+      this.content.deleteFamily(f.id);
+      this.toast.show(`${f.name} removed`);
+    });
+  }
+
   protected edit(family?: Family): void { this.router.navigate(['/admin/donors', family?.id ?? 'new']); }
   protected close(): void { this.router.navigateByUrl('/admin/donors'); }
 
@@ -352,6 +341,12 @@ export class FamiliesComponent {
     this.tried.set(true);
     if (!valid(v.mobile, this.headWhatsapp())) { this.step.set('basic'); this.toast.show('Add the mobile and WhatsApp number'); return; }
     if (bad) { this.step.set('members'); this.toast.show(bad.name.trim() ? `Add the mobile and WhatsApp number of ${bad.name.trim()}` : 'Enter the member’s name'); return; }
+    // one donor, one record; an edit is checked only when it changes the number or the names
+    const entry = { name: v.name.trim(), member: family ? v.member.trim() : v.name.trim(), mobile: v.mobile };
+    const before = this.editing();
+    const changed = !before?.id || mobileKey(before.mobile) !== mobileKey(entry.mobile) || nameKey(before as Family) !== nameKey(entry);
+    const twin = changed && this.content.families().find(f => f.id !== before?.id && sameDonor(f, entry));
+    if (twin) { this.step.set('basic'); this.toast.show(`Already a donor: ${twin.name}`); return; }
     const own = (mobile: string | undefined, whatsapp: string | undefined) => whatsapp === mobile ? undefined : whatsapp;
     this.content.saveFamily({ ...v, whatsapp: own(v.mobile, this.headWhatsapp()), address: v.address.trim(), year: v.registeredOn ? Number(v.registeredOn.slice(0, 4)) : v.year, name: v.name.trim(), member: v.kind === 'Family' ? v.member.trim() : v.name.trim(), place: v.place.trim(), people: people.map(p => isHead(p) ? { ...p, name: p.name.trim(), mobile: v.mobile, whatsapp: own(v.mobile, this.headWhatsapp()) } : { ...p, name: p.name.trim(), whatsapp: own(p.mobile, p.whatsapp) }), dedication: v.dedication.trim(), celebrations: this.celebs().filter(c => c.who.trim() && /^\d{2}-\d{2}$/.test(c.md)).map(c => ({ ...c, who: c.who.trim(), phone: (c.phone ?? '').trim() || undefined })), id: this.editing()?.id });
     this.close();

@@ -2,80 +2,99 @@ import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input
 import { ContentService } from '../core/content.service';
 import { FinanceService } from '../core/finance.service';
 import { Donation } from '../core/models';
-import { sumBy } from '../core/utils';
-import { rupeesInTamil, tamilDate } from '../core/tamil';
-import { InrPipe } from './format.pipes';
+import { rupeesInWords, sumBy } from '../core/utils';
 import { jpegToPdf } from './pdf';
 import { FOUNDER_SIGNATURE } from './signature';
 import { ToastService } from '../core/ui.service';
 
-const TAMIL_ADDRESS: Record<string, string> = { 'Alanganallur, Madurai District, Tamil Nadu 625 501': 'அலங்காநல்லூர், மதுரை மாவட்டம், தமிழ்நாடு 625 501' };
-
 /** Temple receipt for one receipt number; download() saves this sheet as a PDF. */
 @Component({
   selector: 'app-receipt',
-  imports: [InrPipe],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (first(); as r) {
+      @let t = temple();
       <article class="rc">
-        <div class="rc-frame">
-          <header>
-            <p class="rc-invoke ta">சிவமயம்</p>
-            <div class="rc-brand">
-              <span class="rc-om" aria-hidden="true">ॐ</span>
-              <div>
-                <h2 class="ta">{{ temple().nameTa }}</h2>
-                <p class="rc-addr ta">{{ address() }} · {{ temple().phone }}</p>
-              </div>
-            </div>
-          </header>
-
-          <div class="rc-body">
-            <div class="rc-title">
-              <h3 class="ta">{{ r.source === 'pooja' ? 'பூஜை ரசீது' : r.eventId ? 'நிகழ்ச்சி முன்பதிவு ரசீது' : 'நன்கொடை ரசீது' }}</h3>
-              <dl><dt class="ta">ரசீது எண்</dt><dd>{{ r.receiptNo }}</dd><dt class="ta">தேதி</dt><dd class="ta">{{ taDate(r.date) }}</dd></dl>
-            </div>
-
-            <p class="rc-from"><small class="ta">பக்தியுடன் வழங்கியவர்</small><b>{{ from(r) }}</b>@if (r.mobile) { <span>{{ r.mobile }}</span> }</p>
-
-            <table>
-              <thead><tr class="ta"><th>விவரம்</th><th>{{ r.source === 'pooja' ? 'பூஜை தேதி' : 'நிதி' }}</th><th>தொகை</th></tr></thead>
-              <tbody>
-                @for (l of lines(); track l.id) {
-                  <tr>
-                    <td class="ta">{{ l.source === 'pooja' || l.eventId ? poojaTa(l.pooja ?? '') : 'ஆலய நன்கொடை' }}</td>
-                    <td class="ta">{{ l.source === 'pooja' ? taDate(l.poojaDate!) : fundTa(l) }}</td>
-                    <td>{{ l.amount | inr }}</td>
-                  </tr>
-                }
-              </tbody>
-              <tfoot><tr><td colspan="2" class="ta">மொத்தம் · {{ r.method === 'UPI' ? 'யு.பி.ஐ' : 'ரொக்கம்' }}@if (r.method === 'UPI' && r.reference !== '—') { ({{ r.reference }}) }</td><td>{{ total() | inr }}</td></tr></tfoot>
-            </table>
-            <p class="rc-words ta">{{ words() }}</p>
-
-            <section class="rc-thanks">
-              <p class="ta">தங்கள் அன்பான காணிக்கைக்கு மனமார்ந்த நன்றி. இறைவன் அருள் தங்கள் குடும்பத்திற்கு என்றும் நிறைந்திருக்கட்டும்.</p>
-            </section>
-
-            <div class="rc-sign">
-              <p class="rc-bless ta">ஓம் நமசிவாய</p>
-              <div>
-                @if (founder(); as f) { <img [src]="signature" alt="நிறுவனத் தலைவரின் கையொப்பம்" /> }
-                <span>@if (founder(); as f) { <b>{{ f.name }}</b> }<i class="ta">அங்கீகரிக்கப்பட்ட கையொப்பம்</i></span>
-              </div>
-            </div>
+        <header class="rc-head">
+          <span class="rc-om" aria-hidden="true">ॐ</span>
+          <div>
+            <h2>{{ t.nameEn }}</h2>
+            <p class="rc-addr">{{ t.address }} · Phone: {{ t.phone }}</p>
           </div>
+        </header>
 
-          @if (trustees().length) {
-            <footer>
-              <h4 class="ta">அறங்காவலர்கள்</h4>
-              <ul>
-                @for (t of trustees(); track t.id) { <li><b>{{ t.name }}</b><small class="ta">{{ roleTa(t.designation) }}</small></li> }
-              </ul>
-            </footer>
-          }
+        <div class="rc-title">
+          <dl><dt>Receipt No.</dt><dd>{{ r.receiptNo }}</dd></dl>
+          <h3>{{ r.tax ? 'Donation Receipt (80G)' : 'Donation Receipt' }}</h3>
+          <dl><dt>Date</dt><dd>{{ date(r.date) }}</dd></dl>
         </div>
+
+        @if (r.tax && (t.pan || t.reg12a || t.approval80g)) {
+          <dl class="rc-reg">
+            @if (t.pan) { <div><dt>Trust PAN</dt><dd>{{ t.pan }}</dd></div> }
+            @if (t.reg12a) { <div><dt>12A / 12AB Registration</dt><dd>{{ t.reg12a }}</dd></div> }
+            @if (t.approval80g) {
+              <div><dt>80G Approval</dt><dd>{{ t.approval80g }}</dd>
+                @if (t.valid80gFrom && t.valid80gTo) { <dd class="rc-valid">Valid {{ date(t.valid80gFrom) }} to {{ date(t.valid80gTo) }}</dd> }
+              </div>
+            }
+          </dl>
+        }
+
+        <dl class="rc-from">
+          <div><dt>Received with thanks from</dt><dd class="rc-name">{{ from(r) }}</dd></div>
+          @if (r.family && r.family !== from(r)) { <div><dt>Family</dt><dd>{{ r.family }}</dd></div> }
+          @if (r.mobile) { <div><dt>Mobile</dt><dd>{{ r.mobile }}</dd></div> }
+          @if (r.tax) { <div><dt>PAN</dt><dd>{{ r.tax.pan }}</dd></div> }
+          @if (r.tax?.address || address(); as a) { <div><dt>Address</dt><dd>{{ a }}</dd></div> }
+          @if (dateHead(); as head) { <div><dt>{{ head }}</dt><dd class="rc-held">{{ heldDays() }}</dd></div> }
+        </dl>
+
+        <table>
+          <thead><tr><th>Particulars</th><th>Fund / Purpose</th><th>Amount (₹)</th></tr></thead>
+          <tbody>
+            @for (l of lines(); track l.id) {
+              <tr><td>{{ l.pooja || 'Donation to the temple' }}</td><td>{{ purpose(l) }}</td><td>{{ money(l.amount) }}</td></tr>
+            }
+          </tbody>
+          <tfoot><tr><td colspan="2">Total</td><td>₹ {{ money(total()) }}</td></tr></tfoot>
+        </table>
+        <p class="rc-words"><span>Amount in words:</span> {{ words() }}</p>
+
+        <section class="rc-pay">
+          <h4>Payment details</h4>
+          <dl>
+            <div><dt>Payment mode</dt><dd>{{ r.method }}</dd></div>
+            @if (r.method !== 'Cash' && r.reference !== '—') { <div><dt>{{ r.method === 'UPI' ? 'UPI transaction ID (UTR)' : 'Transaction / cheque no.' }}</dt><dd>{{ r.reference }}</dd></div> }
+            <div><dt>{{ r.method === 'Cash' ? 'Date cash received' : 'Date of payment' }}</dt><dd>{{ date(r.date) }}</dd></div>
+            <div><dt>Received by</dt><dd>{{ t.receivedBy || 'Temple Office' }}</dd></div>
+            @if (t.bankAccount) { <div><dt>Trust account</dt><dd>{{ t.bankAccount }}</dd></div> }
+            @if (checker(); as name) { <div><dt>Checked by (trustee)</dt><dd>{{ name }}</dd></div> }
+          </dl>
+        </section>
+        @if (r.tax && t.approval80g) {
+          <p class="rc-tax">This donation is eligible for deduction under section 80G of the Income-tax Act.</p>
+        }
+
+        <p class="rc-thanks">Thank you for your generous contribution.</p>
+
+        <div class="rc-sign">
+          <div>
+            @if (founder()) { <img [src]="signature" alt="Signature of the founder" /> }
+            <span>@if (founder(); as f) { <b>{{ f.nameEn || f.name }}</b> }Authorised Signatory, for the Trust</span>
+          </div>
+        </div>
+
+        <footer>
+          @if (trustees().length) {
+            <h4>Office bearers</h4>
+            <ul>
+              @for (b of trustees(); track b.id) { <li><b>{{ b.nameEn || b.name }}</b><span>{{ role(b.designation) }}</span></li> }
+            </ul>
+          }
+          <small>Payments are made only to the trust's own bank account or UPI ID. @if (r.tax) { Keep this receipt for your tax records. } Donor details are kept under the trust's Privacy Notice. Not valid without the authorised signature and seal.</small>
+        </footer>
       </article>
     }`,
 })
@@ -91,24 +110,52 @@ export class ReceiptComponent {
   protected readonly trustees = this.content.approvedTrustees;
   /** The signature belongs to the founder president, so it is printed only while that trustee is listed. */
   protected readonly founder = computed(() => this.trustees().find(t => t.designation.startsWith('Founder')));
+  /** As chosen under Temple & timings, else the treasurer. */
+  protected readonly checker = computed(() => {
+    const chosen = this.temple().checkedBy;
+    const trustee = this.trustees().find(t => chosen ? t.name === chosen : t.designation.startsWith('Treasurer'));
+    return trustee?.nameEn || trustee?.name || chosen || '';
+  });
   protected readonly first = computed(() => this.lines()[0]);
   protected readonly total = computed(() => sumBy(this.lines(), l => l.amount));
-  protected readonly words = computed(() => rupeesInTamil(this.total()));
-  protected readonly taDate = tamilDate;
+  protected readonly words = computed(() => {
+    const text = rupeesInWords(this.total()).replace(/ rupees?$/, '');
+    return text ? `Rupees ${text.replace(/\b[a-z]/g, c => c.toUpperCase())} Only` : '';
+  });
+  /** Known only to signed-in staff: a donor's public link does not carry the address. */
+  protected readonly address = computed(() => {
+    const family = this.first()?.family?.trim().toLowerCase();
+    return family ? this.content.families().find(f => f.name.trim().toLowerCase() === family)?.address ?? '' : '';
+  });
 
-  /** The stored address is in English; the usual one has its Tamil wording here. */
-  protected readonly address = computed(() => TAMIL_ADDRESS[this.temple().address] ?? this.temple().address);
-  protected from(d: Donation): string { return this.finance.donorLabel(d).replace(/ Family\b/g, ' குடும்பம்'); }
-  protected poojaTa(name: string): string {
-    return this.content.site().rates.items.find(r => r.nameEn === name)?.nameTa
-      || this.content.events().find(e => e.title === name)?.titleTa || name;
+  /** The person, not the family: older payments saved in the family's name show its head. */
+  protected from(d: Donation): string { return d.tax?.name || this.finance.payerName(d.family || d.donorName, d.donorName); }
+  /** The day of the event or pooja paid for, which can differ from the day of payment. */
+  protected heldOn(l: Donation): string {
+    const day = l.poojaDate || (l.eventId ? this.content.events().find(e => e.id === l.eventId)?.date : '');
+    return day ? this.date(day) : '';
   }
-  protected fundTa(d: Donation): string {
-    const name = d.fundName ?? this.finance.fundName(d.fundId);
-    return this.finance.fundSummaries().find(s => s.fund.nameEn === name)?.fund.nameTa || name;
+
+  /** Several poojas booked together can be on different days. */
+  protected heldDays(): string { return [...new Set(this.lines().map(l => this.heldOn(l)).filter(Boolean))].join(', '); }
+
+  /** The date row is there only for receipts that paid for an event or a pooja. */
+  protected dateHead(): string {
+    const line = this.lines().find(l => this.heldOn(l));
+    return line ? (line.eventId ? 'Event date' : 'Pooja date') : '';
   }
-  /** Designations are stored as "English · தமிழ்". */
-  protected roleTa(designation: string): string { return designation.split(' · ').at(-1) ?? designation; }
+
+  protected purpose(l: Donation): string {
+    if (l.source === 'pooja') return 'Pooja booking';
+    return l.eventId ? 'Event booking' : l.fundName ?? this.finance.fundName(l.fundId);
+  }
+  protected date(iso: string): string {
+    if (!/^\d{4}-\d{2}-\d{2}/.test(iso)) return iso;
+    return new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  }
+  protected money(n: number): string { return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  /** Designations are stored as "English · தமிழ்": the receipt prints the English. */
+  protected role(designation: string): string { return designation.split(' · ')[0]; }
 
   /** Saves this receipt as a PDF file. */
   async download(lock?: Uint8Array): Promise<void> {

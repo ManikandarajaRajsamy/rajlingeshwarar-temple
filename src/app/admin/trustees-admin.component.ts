@@ -18,6 +18,7 @@ import { FieldComponent } from '../shared/field.component';
         <h3>{{ editing()?.id ? 'Edit' : 'Add' }} trustee</h3>
         <form [formGroup]="form" (ngSubmit)="save()" novalidate class="narrow">
           <app-field label="Name" [control]="form.controls.name" [errors]="{ required: 'Required.' }"><input formControlName="name" /></app-field>
+          <app-field label="Name in English (printed on receipts)" [control]="form.controls.nameEn"><input formControlName="nameEn" maxlength="120" /></app-field>
           <app-field label="Designation" [control]="form.controls.designation" [errors]="{ required: 'Required.' }"><input formControlName="designation" /></app-field>
           <div class="row2">
             <app-field label="Year" [control]="form.controls.year" [errors]="{ required: 'Required.', min: 'Enter a year.' }"><input type="number" formControlName="year" /></app-field>
@@ -51,13 +52,13 @@ export class TrusteesAdminComponent {
   protected readonly photo = signal('');
 
   protected readonly form = this.fb.group({
-    name: ['', [Validators.required, Validators.pattern(/\S/)]], designation: ['', Validators.required],
+    name: ['', [Validators.required, Validators.pattern(/\S/)]], designation: ['', Validators.required], nameEn: [''],
     year: [new Date().getFullYear(), [Validators.required, Validators.min(1900)]],
     status: this.fb.control<Trustee['status']>('Pending'), bio: [''],
   });
 
   protected edit(trustee?: Trustee): void {
-    this.form.reset(trustee ?? { name: '', designation: '', year: new Date().getFullYear(), status: 'Pending', bio: '' });
+    this.form.reset(trustee ?? { name: '', nameEn: '', designation: '', year: new Date().getFullYear(), status: 'Pending', bio: '' });
     this.photo.set(trustee?.photo ?? '');
     this.editing.set(trustee ?? {});
   }
@@ -65,7 +66,7 @@ export class TrusteesAdminComponent {
   protected save(): void {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     const v = this.form.getRawValue();
-    this.content.saveTrustee({ ...v, name: v.name.trim(), designation: v.designation.trim(), photo: this.photo(), id: this.editing()?.id });
+    this.content.saveTrustee({ ...v, name: v.name.trim(), nameEn: v.nameEn.trim(), designation: v.designation.trim(), photo: this.photo(), id: this.editing()?.id });
     this.editing.set(null);
   }
 }

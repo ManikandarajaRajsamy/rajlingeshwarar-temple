@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { ApiError, api, serverMode } from './api';
+import { ApiError, api, serverMode, sendVideo } from './api';
 
 export type Role = 'founder' | 'admin';
 export interface Session { username: string; role: Role; /** Which password the session was opened with. */ stamp: string; last: number; /** The server's proof of sign-in. */ token?: string; }
@@ -34,7 +34,7 @@ export class AuthService {
   private readonly changes = signal(0);
   /** True while the signed-in user has not replaced the starting password. */
   readonly usingStartingPassword = computed(() => { this.changes(); const s = this._session(); return !serverMode() && !!s && !this.passwords()[s.username]; });
-  readonly minPassword = serverMode() ? 10 : 8;
+  readonly minPassword = serverMode() ? 6 : 8;
   /** Set by the store: brings in the records that go with the new sign-in, or with signing out. */
   onSessionChange: () => Promise<void> = async () => {};
 
@@ -48,6 +48,15 @@ export class AuthService {
   /** A request to the server as the signed-in user. */
   async request<T = any>(method: string, path: string, body?: unknown): Promise<T> {
     try { return await api<T>(method, path, body, this._session()?.token); }
+    catch (error) {
+      if (error instanceof ApiError && error.status === 401 && this._session()) this.logout('Your sign-in has ended. Sign in again.');
+      throw error;
+    }
+  }
+
+  /** Sends a video to the server as the signed-in user, and gives back its address. */
+  async uploadVideo(file: File, progress: (percent: number) => void, stop: AbortSignal): Promise<string> {
+    try { return await sendVideo(file, this._session()?.token, progress, stop); }
     catch (error) {
       if (error instanceof ApiError && error.status === 401 && this._session()) this.logout('Your sign-in has ended. Sign in again.');
       throw error;
@@ -138,6 +147,9 @@ export class AuthService {
 
   weakness(username: string, password: string): string {
     if (password.length < this.minPassword) return `Use at least ${this.minPassword} characters.`;
+    // with a server, a number is enough: it locks the account after five wrong tries
+    if (serverMode()) return /^(.)\1*$/.test(password) || '01234567890'.includes(password) || '09876543210'.includes(password) || username.includes(password)
+      ? 'This password is too easy to guess.' : '';
     if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'Use both letters and numbers.';
     if (password.toLowerCase().includes(username) || password === STARTING_PASSWORD) return 'This password is too easy to guess.';
     return '';
@@ -167,7 +179,7 @@ export class AuthService {
   private restore(): Session | null {
     try {
       const s = JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null') as Session | null;
-      if (!s || ROLES[s.username] !== s.role || (serverMode() ? !s.token : s.stamp !== this.stamp(s.username)) || !(Date.now() - s.last <= IDLE_MINUTES * 60_000)) return null;
+      if (!s || (!serverMode() && ROLES[s.username] !== s.role) || (serverMode() ? !s.token : s.stamp !== this.stamp(s.username)) || !(Date.now() - s.last <= IDLE_MINUTES * 60_000)) return null;
       return s;
     } catch { return null; }
   }

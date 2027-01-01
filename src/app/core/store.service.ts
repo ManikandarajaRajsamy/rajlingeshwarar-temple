@@ -88,7 +88,8 @@ export class StoreService {
     }
   }
 
-  private async refresh(): Promise<void> {
+  /** Reads the records again, after a change the server made itself. */
+  async refresh(): Promise<void> {
     if (this.pending || !this.loaded) return;
     const before = this._state();
     const fresh = await this.fetchState().catch(() => null);
@@ -141,6 +142,21 @@ export class StoreService {
       .catch(async error => {
         this.toast.show(`Not saved: ${(error as Error).message}`);
         // show what the server really holds
+        const real = await this.fetchState().catch(() => null);
+        if (real) this.show(real);
+      })
+      .finally(() => this.pending--);
+  }
+
+  /** Server mode: removing a donor is asked for by name, never guessed from what a list no longer holds. */
+  removeFamily(id: string): void {
+    if (!serverMode() || !this.auth.session()) return; // in the browser database the saved list is the record
+    this.pending++;
+    this.queue = this.queue
+      .then(() => this.auth.request('DELETE', `/families/${encodeURIComponent(id)}`))
+      .then(() => this.tabs?.postMessage('saved'))
+      .catch(async error => {
+        this.toast.show(`Not removed: ${(error as Error).message}`);
         const real = await this.fetchState().catch(() => null);
         if (real) this.show(real);
       })

@@ -8,6 +8,7 @@ export const routes: Routes = [
   { path: 'donor/:id', loadComponent: () => import('./public/donor-page.component').then(m => m.DonorPageComponent) },
   { path: 'news/:id', loadComponent: () => import('./public/news-page.component').then(m => m.NewsPageComponent) },
   { path: 'founder/:id', loadComponent: () => import('./public/founder-page.component').then(m => m.FounderPageComponent) },
+  { path: 'privacy', loadComponent: () => import('./public/privacy-page.component').then(m => m.PrivacyPageComponent) },
   { path: 'admin/login', canActivate: [signedOut], loadComponent: () => import('./admin/login.component').then(m => m.LoginComponent) },
   // one route for everything under /admin, so the portal is not rebuilt when the section changes
   { matcher: url => url[0]?.path === 'admin' ? { consumed: url } : null, canActivate: [signedIn], loadComponent: () => import('./admin/admin-page.component').then(m => m.AdminPageComponent) },

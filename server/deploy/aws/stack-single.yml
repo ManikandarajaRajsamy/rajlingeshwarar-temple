@@ -1,0 +1,145 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Temple website on one EC2 t4g.micro, for accounts that may not use CloudFront yet: Caddy (HTTPS and the
+  website), the NestJS API and PostgreSQL as three Docker containers, with a fixed IP address.
+
+Parameters:
+  VpcId:                { Type: 'AWS::EC2::VPC::Id', Description: Default VPC }
+  SubnetId:             { Type: 'AWS::EC2::Subnet::Id', Description: A default-VPC subnet }
+  BudgetEmail:          { Type: String }
+  SiteDomain:           { Type: String, Default: srirajlingeshwarar.com }
+  AmiId: { Type: 'AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>', Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64 }
+
+Resources:
+  Budget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget: { BudgetName: temple-monthly, BudgetType: COST, TimeUnit: MONTHLY, BudgetLimit: { Amount: 15, Unit: USD } }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 80 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+
+  # the website is public; no SSH, and the database is not exposed
+  WebSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Temple website - HTTP and HTTPS only
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0 }
+
+  # releases of the API, and daily backups
+  DataBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+      BucketEncryption: { ServerSideEncryptionConfiguration: [{ ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 } }] }
+      LifecycleConfiguration:
+        Rules:
+          - { Id: backups-30d, Status: Enabled, Prefix: backups/, ExpirationInDays: 30 }
+
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement: [{ Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: sts:AssumeRole }]
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore]
+      Policies:
+        - PolicyName: own-params-and-data
+          PolicyDocument:
+            Statement:
+              - { Effect: Allow, Action: ssm:GetParametersByPath, Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/temple/prod*' }
+              - { Effect: Allow, Action: [s3:GetObject, s3:PutObject], Resource: !Sub '${DataBucket.Arn}/*' }
+  ApiProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: { Roles: [!Ref ApiRole] }
+
+  Api:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: t4g.micro
+      ImageId: !Ref AmiId
+      IamInstanceProfile: !Ref ApiProfile
+      SubnetId: !Ref SubnetId
+      SecurityGroupIds: [!Ref WebSg]
+      MetadataOptions: { HttpTokens: required }
+      BlockDeviceMappings: [{ DeviceName: /dev/xvda, Ebs: { VolumeSize: 20, VolumeType: gp3, Encrypted: true, DeleteOnTermination: false } }]
+      Tags: [{ Key: Name, Value: temple-api }]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euo pipefail
+          # swap: 1 GB of memory is tight for building the API and running PostgreSQL
+          fallocate -l 2G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile
+          echo '/swapfile none swap sw 0 0' >> /etc/fstab
+          dnf install -y docker cronie
+          systemctl enable --now docker crond
+          docker network create temple
+          mkdir -p /opt/temple /var/lib/temple-pg /var/lib/temple-files /var/lib/temple-caddy
+          chown 1000:1000 /var/lib/temple-files
+
+          cat > /opt/temple/env.sh <<'SCRIPT'
+          #!/bin/bash
+          # settings come from SSM /temple/prod/ (encrypted)
+          set -euo pipefail
+          umask 077
+          aws ssm get-parameters-by-path --region ${AWS::Region} --path /temple/prod/ --with-decryption \
+            --query 'Parameters[].[Name,Value]' --output text | sed -E 's#^/temple/prod/##; s#\t#=#' > /opt/temple/api.env
+          pw=$(grep '^DB_PASSWORD=' /opt/temple/api.env | cut -d= -f2-)
+          echo "DATABASE_URL=postgres://temple:$pw@temple-db:5432/temple" >> /opt/temple/api.env
+          SCRIPT
+
+          cat > /opt/temple/deploy.sh <<'SCRIPT'
+          #!/bin/bash
+          # builds the uploaded release and starts it
+          set -euo pipefail
+          /opt/temple/env.sh
+          pw=$(grep '^DB_PASSWORD=' /opt/temple/api.env | cut -d= -f2-)
+          if ! docker ps --format '{{.Names}}' | grep -qx temple-db; then
+            docker rm -f temple-db 2>/dev/null || true
+            docker run -d --name temple-db --network temple --restart unless-stopped \
+              -e POSTGRES_USER=temple -e POSTGRES_DB=temple -e POSTGRES_PASSWORD="$pw" \
+              -v /var/lib/temple-pg:/var/lib/postgresql/data postgres:17-alpine -c shared_buffers=96MB -c max_connections=40
+          fi
+          rm -rf /opt/temple/src; mkdir /opt/temple/src
+          aws s3 cp "s3://${DataBucket}/release/api.tar.gz" /opt/temple/api.tar.gz --region ${AWS::Region}
+          tar -xzf /opt/temple/api.tar.gz -C /opt/temple/src
+          docker build -t temple-api -f /opt/temple/src/deploy/Dockerfile /opt/temple/src
+          until docker exec temple-db pg_isready -U temple; do sleep 2; done
+          docker rm -f temple-api 2>/dev/null || true
+          docker run -d --name temple-api --network temple --network-alias api --restart unless-stopped --memory 450m \
+            --env-file /opt/temple/api.env -v /var/lib/temple-files:/data/files temple-api
+          docker rm -f temple-web 2>/dev/null || true
+          docker run -d --name temple-web --network temple --restart unless-stopped -p 80:80 -p 443:443 \
+            -e SITE_DOMAIN=${SiteDomain} -v /opt/temple/src/deploy/Caddyfile:/etc/caddy/Caddyfile:ro \
+            -v /opt/temple/src/deploy/site/browser:/srv/site:ro -v /var/lib/temple-caddy:/data caddy:2-alpine
+          docker image prune -f >/dev/null
+          SCRIPT
+
+          cat > /opt/temple/backup.sh <<'SCRIPT'
+          #!/bin/bash
+          set -euo pipefail
+          day=$(date -u +%F)
+          docker exec temple-db pg_dump -U temple temple | gzip > /tmp/db.sql.gz
+          tar -C /var/lib -czf /tmp/files.tar.gz temple-files
+          aws s3 cp /tmp/db.sql.gz "s3://${DataBucket}/backups/db-$day.sql.gz" --region ${AWS::Region}
+          aws s3 cp /tmp/files.tar.gz "s3://${DataBucket}/backups/files-$day.tar.gz" --region ${AWS::Region}
+          rm -f /tmp/db.sql.gz /tmp/files.tar.gz
+          SCRIPT
+          chmod 700 /opt/temple/*.sh
+          echo '30 20 * * * root /opt/temple/backup.sh >> /var/log/temple-backup.log 2>&1' > /etc/cron.d/temple-backup
+
+  Address:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      InstanceId: !Ref Api
+      Tags: [{ Key: Name, Value: temple-web }]
+
+Outputs:
+  IpAddress:  { Value: !Ref Address }
+  DataBucket: { Value: !Ref DataBucket }
+  InstanceId: { Value: !Ref Api }

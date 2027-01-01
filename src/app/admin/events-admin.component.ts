@@ -5,20 +5,22 @@ import { ContentService } from '../core/content.service';
 import { FinanceService } from '../core/finance.service';
 import { InrPipe, ShortDatePipe } from '../shared/format.pipes';
 import { ToastService } from '../core/ui.service';
-import { Donation, EVENT_FUND_ID, Family, PaymentMethod, POOJA_TYPES, PoojaEvent } from '../core/models';
+import { Donation, Family, POOJA_TYPES, PoojaEvent } from '../core/models';
 import { foldSpelling, offsetIso, todayIso } from '../core/utils';
 import { AvatarComponent } from '../shared/avatar.component';
 import { MonthPickerComponent } from '../shared/month-picker.component';
 import { FieldComponent } from '../shared/field.component';
 
 type Step = 'details' | 'sponsors' | 'publish';
-interface Pay { amount: number | null; method: PaymentMethod; reference: string; /** Family member who paid, '' for the family; unset until chosen. */ from?: string; }
 interface Chooser { id: string; name: string; persons: { id: string; name: string }[]; }
-const NO_PAY: Pay = { amount: null, method: 'Cash', reference: '' };
+
+
+
+import { ReceiptDownloadsComponent } from './receipt-downloads.component';
 
 @Component({
   selector: 'app-events-admin',
-  imports: [ReactiveFormsModule, AvatarComponent, MonthPickerComponent, FieldComponent, InrPipe, ShortDatePipe],
+  imports: [ReceiptDownloadsComponent, ReactiveFormsModule, AvatarComponent, MonthPickerComponent, FieldComponent, InrPipe, ShortDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (editing(); as ed) {
@@ -48,7 +50,7 @@ const NO_PAY: Pay = { amount: null, method: 'Cash', reference: '' };
             <app-field label="Title (English)" [control]="form.controls.title" [errors]="{ required: 'Required.', pattern: 'Required.' }"><input formControlName="title" /></app-field>
             <app-field label="தலைப்பு (Tamil)" [control]="form.controls.titleTa"><input formControlName="titleTa" /></app-field>
             <app-field label="Date" [control]="form.controls.date" [errors]="{ required: 'Required.', past: 'This day is over. Choose today or later.' }"><input type="date" [min]="today" formControlName="date" /></app-field>
-            <app-field label="Pooja type" [control]="form.controls.type"><select formControlName="type">@for (t of types; track t) { <option>{{ t }}</option> }</select></app-field>
+            <app-field label="Pooja type" [control]="form.controls.type"><select formControlName="type">@for (t of types; track t) { <option [value]="t">{{ t }}</option> }</select></app-field>
           </div>
           <label class="df-consent"><input type="checkbox" formControlName="special" /> Special day – should be booked by a family</label>
         </section>
@@ -74,13 +76,11 @@ const NO_PAY: Pay = { amount: null, method: 'Cash', reference: '' };
           @if (choosers().length) {
             <dl class="evf-sum">
               <div><dt>Received</dt><dd>{{ collected(editing()?.id ?? '') | inr }}</dd></div>
-              <div><dt>Receiving now</dt><dd [class.live]="entered()">{{ entered() | inr }}</dd></div>
               <div><dt>Goes to fund</dt><dd>Event bookings</dd></div>
             </dl>
           }
           @for (c of choosers(); track c.id) {
             @let paid = paidBy(c.name);
-            @let pay = payFor(c.id);
             <article class="evf-sp">
               <header>
                 <app-avatar [name]="c.name" [photo]="c.photo" />
@@ -96,26 +96,42 @@ const NO_PAY: Pay = { amount: null, method: 'Cash', reference: '' };
               }
               <div class="evf-pay">
                 @for (d of paid; track d.id) {
-                  <p class="evf-paid"><b>{{ d.amount | inr }}</b><span><strong>{{ d.donorName }}</strong> · {{ d.method }} · {{ d.receiptNo }} · {{ d.date | shortDate }}</span></p>
-                }
-                @if (!paid.length || adding().includes(c.id)) {
-                  <div class="evf-money">
-                    @if (c.persons.length) {
-                      <label class="from">Received from
-                        <select (change)="setPay(c.id, { from: $any($event.target).value })">
-                          <option value="" [selected]="!payerOf(c)">{{ c.name }}</option>
-                          @for (m of c.persons; track m.id) { <option [value]="m.name" [selected]="m.name === payerOf(c)">{{ m.name }}</option> }
-                        </select></label>
+                  <div class="evf-rcpt" [class.open]="moving() === d.id">
+                    <div class="evf-paid">
+                      <span class="tick" aria-hidden="true">✓</span>
+                      <div class="who"><b>{{ d.amount | inr }}</b><strong>{{ d.tax?.name || d.donorName }}</strong><small>{{ d.method }} · {{ d.receiptNo }} · {{ d.date | shortDate }}@if (d.tax) { · <em class="tag80">80G</em> }</small></div>
+                      <div class="acts">
+                        <app-receipt-downloads [donation]="d" />
+                        <button type="button" class="mv" [class.on]="moving() === d.id" [attr.aria-expanded]="moving() === d.id" [attr.aria-label]="'Move payment ' + d.receiptNo" (click)="toggleMove(d.id)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13m-4-4 4 4-4 4M20 16H7m4-4-4 4 4 4"/></svg>Move</button>
+                        <button type="button" class="rm" [attr.aria-label]="'Delete payment ' + d.receiptNo" (click)="deletePayment(d)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>Delete</button>
+                      </div>
+                    </div>
+                    @if (moving() === d.id) {
+                      <div class="evf-move">
+                        <h6>Move to which pooja? <small>Today or later</small></h6>
+                        <input type="search" aria-label="Search poojas" placeholder="Search by pooja name" [value]="moveQuery()" (input)="moveQuery.set($any($event.target).value)" />
+                        <div class="list" role="radiogroup" aria-label="Poojas">
+                          @for (e of moveTargets(); track e.id) {
+                            <button type="button" role="radio" [attr.aria-checked]="moveTo() === e.id" [class.on]="moveTo() === e.id" (click)="moveTo.set(e.id)">
+                              <span class="dt"><b>{{ day(e.date) }}</b>{{ monthYear(e.date) }}</span>
+                              <span class="nm"><b>{{ e.title }}</b><small>{{ e.type }}@if (e.status === 'Draft') { <em>Draft</em> }</small></span>
+                              <i aria-hidden="true"></i>
+                            </button>
+                          } @empty { <p>No pooja matches.</p> }
+                        </div>
+                        <div class="foot">
+                          <p>The booking moves with the money, and that pooja is shown on the website. Unsaved changes on this page are dropped.</p>
+                          <button type="button" class="btn btn-line btn-sm" (click)="toggleMove(d.id)">Cancel</button>
+                          <button type="button" class="btn btn-maroon btn-sm" [disabled]="!moveTo() || busy()" (click)="movePayment(d)">Move {{ d.amount | inr }}</button>
+                        </div>
+                      </div>
                     }
-                    <span class="rs"><i aria-hidden="true">₹</i><input type="number" min="1" inputmode="numeric" [attr.aria-label]="'Amount from ' + c.name" placeholder="Amount (if paid)" [value]="pay.amount ?? ''" (input)="setPay(c.id, { amount: $any($event.target).valueAsNumber || null })" /></span>
-                    <div class="seg" role="group" aria-label="Paid by">@for (m of methods; track m) { <button type="button" [class.on]="pay.method === m" [attr.aria-pressed]="pay.method === m" (click)="setPay(c.id, { method: m })">{{ m }}</button> }</div>
-                    @if (pay.method === 'UPI') { <input class="ref" aria-label="UPI reference" placeholder="UPI reference" [value]="pay.reference" (input)="setPay(c.id, { reference: $any($event.target).value })" /> }
                   </div>
-                } @else { <button type="button" class="evf-link evf-more" (click)="addMore(c.id)">+ Add another payment</button> }
+                }
+                <button type="button" class="evf-more" (click)="pay(c.id)">{{ paid.length ? '+ Add another payment' : '+ Record a payment' }}</button>
               </div>
             </article>
           } @empty { <p class="evf-none">No booking yet. Search above to add one.</p> }
-          @if (entered()) { <p class="evf-total">The amount is recorded when you save the event.</p> }
         </section>
 
         <section [hidden]="step() !== 'publish'">
@@ -170,9 +186,9 @@ const NO_PAY: Pay = { amount: null, method: 'Cash', reference: '' };
                     <button type="button" class="ag-name" (click)="edit(e)"><b>{{ e.title }}</b><small><span class="ta">{{ e.titleTa }}</span>@if (e.titleTa) { · }{{ e.type }}</small></button>
                     <div class="ag-who">
                       @for (id of e.sponsorIds ?? []; track id) { <span [title]="nameOf(id)">{{ nameOf(id) }}</span> }
-                      @if (!e.sponsorIds?.length) { <button type="button" [class.need]="e.special" (click)="edit(e, 'sponsors')">{{ e.special ? '+ Needs booking' : '+ Add booking' }}</button> }
+                      @if (!e.sponsorIds?.length) { <button type="button" [class.need]="e.special" (click)="book(e)">{{ e.special ? '+ Needs booking' : '+ Add booking' }}</button> }
                     @else if (collected(e.id); as sum) { <i class="got">{{ sum | inr }} received</i> }
-                    @else { <button type="button" class="need" (click)="edit(e, 'sponsors')">Collect payment</button> }
+                    @else { <button type="button" class="need" (click)="book(e)">Collect payment</button> }
                     </div>
                     <label class="dl-switch" [title]="e.status === 'Published' ? 'Shown on the website' : 'Draft'"><input type="checkbox" role="switch" [checked]="e.status === 'Published'" (change)="content.togglePublish(e.id)" [attr.aria-label]="'Show ' + e.title + ' on the website'" /><i></i></label>
                     <div class="ag-acts">
@@ -194,55 +210,49 @@ export class EventsAdminComponent {
   protected readonly content = inject(ContentService);
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly types = POOJA_TYPES;
-  protected readonly methods: PaymentMethod[] = ['Cash', 'UPI'];
-  /** Sponsors who have paid and are giving again. */
-  protected readonly adding = signal<string[]>([]);
-  protected addMore(id: string): void { this.adding.update(list => [...list, id]); }
   protected sumOf(list: Donation[]): number { return list.reduce((sum, d) => sum + d.amount, 0); }
-  /** Who the money came from: as chosen, else the only person booking, else the family. */
-  protected payerOf(c: Chooser): string {
-    return this.pays()[c.id]?.from ?? this.onlyPerson(c);
-  }
   protected readonly finance = inject(FinanceService);
   private readonly toast = inject(ToastService);
 
-  /** Money being received now from each chosen family, recorded when the event is saved. */
-  private readonly pays = signal<Record<string, Pay>>({});
-  protected payFor(id: string): Pay { return this.pays()[id] ?? NO_PAY; }
-  protected setPay(id: string, patch: Partial<Pay>): void { this.pays.update(p => ({ ...p, [id]: { ...(p[id] ?? NO_PAY), ...patch } })); }
-  protected readonly entered = computed(() => {
-    const chosen = new Set(this.picked().map(id => id.split('#')[0]));
-    return Object.entries(this.pays()).reduce((sum, [id, p]) => sum + (chosen.has(id) && p.amount && p.amount > 0 ? p.amount : 0), 0);
-  });
   private readonly payments = computed(() => this.finance.donations().filter(d => d.eventId && d.status === 'Registered'));
   protected collected(eventId: string): number { return this.payments().filter(d => d.eventId === eventId).reduce((sum, d) => sum + d.amount, 0); }
   protected paidBy(family: string): Donation[] { return this.payments().filter(d => d.eventId === this.editing()?.id && d.family === family); }
-  private onlyPerson(c: Chooser): string {
-    const mine = this.picked().filter(id => id.split('#')[0] === c.id);
-    return mine.length === 1 ? c.persons.find(m => m.id === mine[0])?.name ?? '' : '';
+
+  /** For a payment entered by mistake: it leaves the event and the totals, and is kept in the accounts as deleted. */
+  protected deletePayment(d: Donation): void {
+    this.toast.ask(`Delete the payment of ₹${d.amount.toLocaleString('en-IN')} (${d.receiptNo})? It is removed from this event and the totals.`, 'Delete', () => {
+      this.finance.cancel(d.id, 'Deleted').then(
+        () => this.toast.show('Payment deleted'),
+        (error: Error) => this.toast.show(`Not deleted: ${error.message}`));
+    });
   }
 
-  /** One receipt for each family that paid; a single chosen person is named on it. */
-  private async recordPayments(eventId: string, title: string, date: string): Promise<void> {
-    // taken now: the form is closed while the payments are being saved
-    const due = this.choosers().flatMap(c => {
-      const pay = this.pays()[c.id];
-      if (!pay?.amount || pay.amount <= 0) return [];
-      const person = this.payerOf(c);
-      return [{
-        family: c.name, person, mobile: this.finance.mobileFor(c.name, person), fundId: EVENT_FUND_ID, amount: pay.amount,
-        method: pay.method, reference: pay.method === 'UPI' ? pay.reference.trim() : '', date: todayIso(), eventId, pooja: title, poojaDate: date,
-      }];
-    });
-    let total = 0;
-    try {
-      for (const payment of due) { await this.finance.recordManual(payment); total += payment.amount; }
-    } catch (error) {
-      this.toast.show(`Event saved, but a payment was not recorded: ${(error as Error).message}`);
-      return;
-    }
-    this.toast.show(total ? `Event saved · ₹${total.toLocaleString('en-IN')} received` : 'Event saved');
+  /** Id of the payment whose list of poojas is open. */
+  protected readonly moving = signal('');
+  protected readonly moveQuery = signal('');
+  protected readonly moveTo = signal('');
+  protected readonly busy = signal(false);
+  protected readonly moveTargets = computed(() => {
+    const q = foldSpelling(this.moveQuery().trim());
+    return this.content.events()
+      .filter(e => e.id !== this.editing()?.id && e.date >= todayIso() && (!q || foldSpelling(`${e.title} ${e.titleTa}`).includes(q)))
+      .sort((a, b) => a.date.localeCompare(b.date));
+  });
+  protected toggleMove(id: string): void {
+    this.moving.update(open => open === id ? '' : id);
+    this.moveQuery.set('');
+    this.moveTo.set('');
   }
+  protected movePayment(d: Donation): void {
+    const to = this.content.events().find(e => e.id === this.moveTo());
+    if (!to || this.busy()) return;
+    this.busy.set(true);
+    this.finance.move(d.id, to.id).then(
+      // this page still holds the old booking, so it is closed rather than saved over the change
+      () => { this.busy.set(false); this.toggleMove(d.id); this.close(); this.toast.show(`Payment moved to ${to.title}`); },
+      (error: Error) => { this.busy.set(false); this.toast.show(`Not moved: ${error.message}`); });
+  }
+
   private readonly router = inject(Router);
   /** Last part of the address: '' is the list, 'new' adds an event, otherwise the id of the event being edited. */
   readonly page = input('');
@@ -346,6 +356,13 @@ export class EventsAdminComponent {
     this.startStep = step;
     this.router.navigate(['/admin/events', event?.id ?? 'new']);
   }
+  /** Booking from the list opens the payment screen; with several families booked, the event itself, to choose one. */
+  protected book(e: PoojaEvent): void {
+    if (e.date < todayIso()) return;
+    const families = [...new Set((e.sponsorIds ?? []).map(s => s.split('#')[0]))];
+    if (families.length > 1) { this.edit(e, 'sponsors'); return; }
+    void this.router.navigate(['/admin/add-donation/event', e.id, ...families]).then(() => window.scrollTo({ top: 0 }));
+  }
   protected close(): void { this.router.navigateByUrl('/admin/events'); }
 
   private open(page: string): void {
@@ -354,23 +371,35 @@ export class EventsAdminComponent {
     // unknown ids and days that are over go back to the list
     if (page !== 'new' && (!event || event.date < todayIso())) { this.close(); return; }
     this.picked.set(event?.sponsorIds ?? []);
-    this.pays.set({});
-    this.adding.set([]);
     this.query.set('');
     this.form.reset({ special: false, ...(event ?? { title: '', titleTa: '', date: offsetIso(7), type: 'Daily Pooja', status: 'Draft', description: '' }) });
-    this.step.set(this.startStep);
+    // coming back from a payment opens the bookings again
+    this.step.set(history.state?.step ?? this.startStep);
     this.startStep = 'details';
     this.editing.set(event ?? {});
     window.scrollTo({ top: 0 });
   }
 
   protected save(): void {
-    if (this.form.invalid) { this.step.set('details'); this.form.markAllAsTouched(); return; }
-    const v = this.form.getRawValue();
-    const id = this.content.saveEvent({ ...v, title: v.title.trim(), sponsorIds: this.picked(), id: this.editing()?.id });
-    void this.recordPayments(id, v.title.trim(), v.date);
-    if (this.month() !== 'all') this.month.set(v.date.slice(0, 7));
+    if (!this.keep()) return;
+    this.toast.show('Event saved');
     this.close();
+  }
+
+  /** Money is taken on the same screen as a donation. The event is saved first, so the booking is not lost. */
+  protected pay(familyId: string): void {
+    const id = this.keep();
+    if (id) void this.router.navigate(['/admin/add-donation/event', id, familyId]).then(() => window.scrollTo({ top: 0 }));
+  }
+
+  private keep(): string | null {
+    if (this.form.invalid) { this.step.set('details'); this.form.markAllAsTouched(); return null; }
+    const v = this.form.getRawValue();
+    // a booked family is shown on the website, which lists published poojas only
+    const status = this.picked().length ? 'Published' : v.status;
+    const id = this.content.saveEvent({ ...v, status, title: v.title.trim(), sponsorIds: this.picked(), id: this.editing()?.id });
+    if (this.month() !== 'all') this.month.set(v.date.slice(0, 7));
+    return id;
   }
 
   protected remove(event: PoojaEvent): void {
