@@ -42,7 +42,7 @@ const MONTHS = TA_MONTHS;
                   <span class="wh-bless">{{ w.kind === 'Birthday' ? 'ஸ்ரீ ராஜ் லிங்கேஸ்வரர் அருளால் நலமும் மகிழ்ச்சியும் என்றும் நிறைக.' : 'அன்பும் ஒற்றுமையும் ஆனந்தமும் என்றும் நிறைக.' }}</span>
                 </span>
               </a>
-              <div class="wh-acts"><a class="wh-send" [href]="wishUrl(w)" target="_blank" rel="noopener"><ng-container *ngTemplateOutlet="wa" />WhatsApp-இல் வாழ்த்து அனுப்ப</a>@if (w.phone) { <a class="wh-send call" [href]="'tel:+' + w.phone" [attr.aria-label]="w.who + ' – அழைக்க'"><ng-container *ngTemplateOutlet="ph" />அழைக்க</a> }</div>
+              <div class="wh-acts"><a class="wh-send" [href]="wishUrl(w)" target="_blank" rel="noopener"><ng-container *ngTemplateOutlet="wa" />வாழ்த்து</a></div>
               </div>
             }
           </div>
@@ -70,7 +70,6 @@ const MONTHS = TA_MONTHS;
         }
       </div>
     </section>
-    <ng-template #ph><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></ng-template>
     <ng-template #wa><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.200zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.6.1a6.700 6.700 0 0 1-3.300-2.900c-.2-.4.200-.4.700-1.300.1-.2 0-.3 0-.5s-.6-1.500-.8-2c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.200 5.200 5.200 0 0 0 1.100 2.700 11.900 11.900 0 0 0 4.600 4.100c1.700.7 2.400.8 3.200.7a2.700 2.700 0 0 0 1.800-1.300 2.200 2.200 0 0 0 .2-1.300c-.1-.1-.2-.2-.5-.3z"/></svg></ng-template>`,
 })
 export class WishesComponent {

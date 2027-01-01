@@ -159,7 +159,7 @@ import { BulkUploadComponent } from './bulk-upload.component';
           <input type="checkbox" role="switch" formControlName="consent" /><i aria-hidden="true"></i>
         </label>
         <label class="ow-switch">
-          <span><b>Wishes go straight to their WhatsApp</b><small>Anyone who visits the website can then see their numbers, and WhatsApp or call them. Turn on only when the family agrees.</small></span>
+          <span><b>Wishes go straight to their WhatsApp</b><small>Anyone who visits the website can then see their numbers. Turn on only when the family agrees.</small></span>
           <input type="checkbox" role="switch" formControlName="wishDirect" /><i aria-hidden="true"></i>
         </label>
         <app-field label="Dedication / message (optional)" [control]="form.controls.dedication"><textarea rows="2" placeholder="Shown on the donor's page" formControlName="dedication"></textarea></app-field>

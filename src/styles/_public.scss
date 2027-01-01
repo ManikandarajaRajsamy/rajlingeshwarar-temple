@@ -2312,10 +2312,3 @@ main #wishes .wh-grid .wh-card .wh-fam { white-space: normal; line-height: 1.35;
       i { min-width: 0; height: auto; padding: 0; background: none; color: inherit; font-size: 1.15rem; font-style: normal; font-weight: 800; line-height: 1.2; }
       &[aria-pressed='true'] { background: none; color: var(--maroon, #6e1f2b); border-bottom-color: var(--red, #c9393f); i { background: none; color: var(--red, #c9393f); } } } }
 }
-
-// phone: the wish button keeps one line; calling shrinks to a round icon beside it
-@media (max-width: 480px) {
-  .wh-today .wh-acts { flex-wrap: nowrap; }
-  .wh-today .wh-acts .wh-send:not(.call) { flex: 1 1 auto; min-width: 0; white-space: nowrap; font-size: .76rem; padding-inline: 10px; gap: 6px; justify-content: center; }
-  .wh-today .wh-acts .wh-send.call { flex: 0 0 48px; width: 48px; padding: 0; justify-content: center; font-size: 0; }
-}
