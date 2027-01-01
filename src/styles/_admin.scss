@@ -1912,3 +1912,29 @@ app-tax-details :is([role=radio], a) { cursor: pointer; }
   @media (max-width: 1300px) { span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
   @media (max-width: 900px) { gap: 2px; padding: 3px; .btn { width: 34px; padding: 0; gap: 0; font-size: 0; } } }
 @media (max-width: 640px) { .admin-page .ahdr:has(#page-actions:not(:empty)) .crumb { font-size: 0; b { font-size: .82rem; } > span { display: none; } } }
+
+/* Donor form, wishes step: dates already known, one card per extra occasion, honour-board switch */
+.admin-page .dform {
+  .ow-auto { margin-bottom: 14px; padding: 12px 14px; border-radius: 12px; background: #fbf7f3;
+    > b { font-size: .78rem; color: var(--muted); }
+    ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+    li { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    i { min-width: 56px; padding: 7px 6px; border-radius: 8px; background: var(--maroon); color: #fff; font-style: normal; font-size: .76rem; font-weight: 700; text-align: center; &.ann { background: #a8720f; } }
+    span { display: grid; font-size: .84rem; font-weight: 600; } small { font-size: .7rem; font-weight: 500; color: var(--muted); } }
+  .ow-card { margin-bottom: 10px; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  .ow-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .ow-kind { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: #f4ece7;
+    button { padding: 6px 14px; border: 0; border-radius: 7px; background: none; font: inherit; font-size: .8rem; font-weight: 600; color: var(--muted); cursor: pointer;
+      &[aria-pressed='true'] { background: var(--maroon); color: #fff; } } }
+  .ow-fields { display: grid; grid-template-columns: minmax(0, 1.3fr) 190px minmax(0, 1fr); gap: 14px; align-items: start;
+    > label { display: block; margin: 0; }
+    > label > span { display: block; margin-bottom: 4px; font-size: .78rem; font-weight: 600; color: var(--muted); em { font-style: normal; font-weight: 400; } }
+    > label input { box-sizing: border-box; width: 100%; height: 42px; margin: 0; padding: 0 12px; border: 1px solid #d9ccc6; border-radius: 10px; background: #fff; font: inherit; font-size: .9rem; } }
+  .ow-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer;
+    span { display: grid; gap: 2px; } b { font-size: .9rem; } small { font-size: .76rem; color: var(--muted); }
+    input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    i { flex: none; position: relative; width: 44px; height: 24px; border-radius: 99px; background: #d8d0cc; transition: background .2s; &::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; } }
+    input:checked + i { background: var(--maroon); &::after { transform: translateX(20px); } }
+    input:focus-visible + i { outline: 2px solid var(--gold); outline-offset: 2px; } }
+  @media (max-width: 800px) { .ow-fields { grid-template-columns: minmax(0, 1fr); } }
+}

@@ -1,3 +1,4 @@
+import { publicCelebrations } from '../core/wishes';
 import { tamilWords } from '../core/tamil';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
@@ -125,20 +126,39 @@ import { BulkUploadComponent } from './bulk-upload.component';
       </section>
 
       <section [hidden]="step() !== 'more'">
-        <header><h3>Birthdays &amp; anniversaries</h3><p>Birthdays and wedding days entered in the earlier step show automatically. Add other occasions or a wish number here; only the day and month are shown. Add a WhatsApp number only if the person agrees: it becomes part of the public page.</p></header>
+        <header><h3>Birthdays &amp; anniversaries</h3><p>Only the day and month appear on the website.</p></header>
+        @if (autoDates(); as auto) {
+          @if (auto.length) {
+            <div class="ow-auto">
+              <b>Already added from family details</b>
+              <ul>@for (c of auto; track $index) { <li><i [class.ann]="c.kind !== 'Birthday'">{{ dayMonth(c.md) }}</i><span>{{ c.who }}<small>{{ c.kind }}</small></span></li> }</ul>
+            </div>
+          }
+        }
         @for (c of celebs(); track $index) {
-          <div class="df-celeb">
-            <label>Occasion<select [value]="c.kind" (change)="setCeleb($index, { kind: $any($event.target).value })">@for (k of celebKinds; track k) { <option [value]="k" [selected]="c.kind === k">{{ k }}</option> }</select></label>
-            <label>Whose?<input placeholder="Ravi &amp; Lakshmi" [value]="c.who" (input)="setCeleb($index, { who: val($event) })" /></label>
-            <app-date-parts label="Date" [noYear]="true" [value]="c.md" (valueChange)="setCeleb($index, { md: $event })" />
-            <label>WhatsApp<input type="tel" placeholder="Optional" [value]="c.phone ?? ''" (input)="setCeleb($index, { phone: val($event) })" /></label>
-            <button type="button" class="df-x" aria-label="Remove occasion" title="Remove" (click)="removeCeleb($index)">×</button>
+          <div class="ow-card">
+            <div class="ow-top">
+              <div class="ow-kind" role="group" aria-label="Occasion">
+                @for (k of celebKinds; track k) { <button type="button" [attr.aria-pressed]="c.kind === k" (click)="setCeleb($index, { kind: k })">{{ k }}</button> }
+              </div>
+              <button type="button" class="df-x" aria-label="Remove occasion" title="Remove" (click)="removeCeleb($index)">×</button>
+            </div>
+            <div class="ow-fields">
+              <label><span>Whose?</span><input list="ow-names" autocomplete="off" placeholder="Pick or type a name" [value]="c.who" (input)="setCeleb($index, { who: val($event) })" /></label>
+              <app-date-parts label="Date" [noYear]="true" [value]="c.md" (valueChange)="setCeleb($index, { md: $event })" />
+              <label><span>WhatsApp <em>optional</em></span><input type="tel" placeholder="Only with their consent" [value]="c.phone ?? ''" (input)="setCeleb($index, { phone: val($event) })" /></label>
+            </div>
           </div>
         }
-        <button type="button" class="df-add" (click)="addCeleb()">+ Add birthday / anniversary</button>
+        <datalist id="ow-names">@for (n of familyNames(); track n) { <option [value]="n"></option> }</datalist>
+        <button type="button" class="df-add" (click)="addCeleb()">+ Add another occasion</button>
+
         <header class="df-second"><h3>Honour board</h3><p>Names only are shown publicly, never amounts.</p></header>
-        <label class="df-consent"><input type="checkbox" formControlName="consent" /> Listed on honour board (permission given)</label>
-        <app-field label="Dedication / message" [control]="form.controls.dedication"><textarea rows="2" formControlName="dedication"></textarea></app-field>
+        <label class="ow-switch">
+          <span><b>Show on the honour board</b><small>Tick only when the donor has given permission.</small></span>
+          <input type="checkbox" role="switch" formControlName="consent" /><i aria-hidden="true"></i>
+        </label>
+        <app-field label="Dedication / message (optional)" [control]="form.controls.dedication"><textarea rows="2" placeholder="Shown on the donor's page" formControlName="dedication"></textarea></app-field>
       </section>
 
       <div class="df-actions">
@@ -243,6 +263,19 @@ export class FamiliesComponent {
 
   protected readonly celebKinds = CELEBRATION_KINDS;
   protected readonly celebs = signal<Celebration[]>([]);
+  /** The dates the website already takes from the pooja details, so they are not entered twice. */
+  protected autoDates(): Celebration[] {
+    const v = this.form.getRawValue();
+    return publicCelebrations({ ...v, id: '', member: v.member || v.name, people: v.kind === 'Family' ? this.people() : [], celebrations: [] } as Family);
+  }
+  /** Names to choose from under "Whose?". */
+  protected familyNames(): string[] {
+    const v = this.form.getRawValue();
+    return [...new Set([v.member || v.name, ...this.people().map(p => p.name)].map(n => (n ?? '').trim()).filter(Boolean))];
+  }
+  protected dayMonth(md: string): string {
+    return new Date(2000, +md.slice(0, 2) - 1, +md.slice(3)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  }
   protected addCeleb(): void { this.celebs.update(l => [...l, { who: '', kind: 'Birthday', md: '' }]); }
   protected removeCeleb(i: number): void { this.celebs.update(l => l.filter((_, j) => j !== i)); }
   protected setCeleb(i: number, patch: Partial<Celebration>): void { this.celebs.update(l => l.map((c, j) => j === i ? { ...c, ...patch } : c)); }

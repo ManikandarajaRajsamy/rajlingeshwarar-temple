@@ -2295,3 +2295,7 @@ main #wishes {
   }
 }
 @media (max-width: 640px) { main #wishes .tabs { flex-wrap: nowrap; gap: 6px; button { padding: 8px 12px; font-size: .74rem; white-space: nowrap; } } }
+/* the coming days use the whole width of the screen, however wide */
+main #wishes .wh-grid { box-sizing: border-box; width: calc(100vw - 48px); max-width: none; margin-inline: calc(50% - 50vw + 24px); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+main #wishes .wh-sub { max-width: none; width: calc(100vw - 48px); margin-inline: calc(50% - 50vw + 24px); }
+@media (max-width: 640px) { main #wishes .wh-grid, main #wishes .wh-sub { width: auto; margin-inline: 0; } }
