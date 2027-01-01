@@ -105,7 +105,7 @@ export class WishesComponent {
       `*இனிய ${occasion} நல்வாழ்த்துகள்!*`,
       birthday ? 'ஸ்ரீ ராஜ் லிங்கேஸ்வரர் அருளால் நீண்ட ஆயுள், நல்ல உடல்நலம், அமைதி, மகிழ்ச்சி என்றும் நிறையட்டும்.'
         : 'ஸ்ரீ ராஜ் லிங்கேஸ்வரர் அருளால் உங்கள் இல்லறம் அன்பும் ஒற்றுமையும் ஆனந்தமும் நிறைந்து விளங்கட்டும்.',
-      `– அன்புடன்,\n${temple.nameTa}`,
+      `– அன்புடன்,\n${temple.nameTa.replace(/\s*ஆலயம்$/, '')} ஆலயக் குடும்பத்தினர்`,
     ].join('\n\n');
     // The wish is always for the person, never the temple office. Without their number (the family has not
     // agreed to show it) WhatsApp opens its contact list and the sender picks them.
