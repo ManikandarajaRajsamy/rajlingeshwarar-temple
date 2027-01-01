@@ -2299,3 +2299,10 @@ main #wishes {
 main #wishes .wh-grid { box-sizing: border-box; width: calc(100vw - 48px); max-width: none; margin-inline: calc(50% - 50vw + 24px); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
 main #wishes .wh-sub { max-width: none; width: calc(100vw - 48px); margin-inline: calc(50% - 50vw + 24px); }
 @media (max-width: 640px) { main #wishes .wh-grid, main #wishes .wh-sub { width: auto; margin-inline: 0; } }
+/* Phones: Tamil tab names are long, so the three share one bar under the title instead of running off the screen */
+@media (max-width: 640px) {
+  .hx-news .hx-news-head { gap: 10px; }
+  .hx-news .hx-news-tabs { box-sizing: border-box; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; width: 100%; margin: 0; padding: 4px; overflow: visible; border-radius: 12px; background: #f4ece7;
+    button { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; margin: 0; padding: 7px 4px; border-radius: 9px; font-size: .72rem; line-height: 1.3; white-space: nowrap; i { flex: none; } } }
+}
+@media (max-width: 340px) { .hx-news .hx-news-tabs button { font-size: .66rem; i { display: none; } } }
