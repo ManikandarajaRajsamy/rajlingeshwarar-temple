@@ -1927,10 +1927,9 @@ footer#footer { background: #fff; padding-top: 64px; border-top: 0;
     .fd-phone { justify-content: center; }
     .fd-go { justify-content: center; } } }
 
-/* article text set as in a newspaper: two columns where there is room, even word spacing, short paragraph gaps */
+/* article text: one column under the picture or video, even word spacing, short paragraph gaps */
 
 .news-page.np-read .np-body { max-width: 746px; display: block; text-align: left; hyphens: manual; overflow-wrap: break-word; font-size: .96rem; line-height: 1.75; }
-@media (min-width: 900px) { .news-page.np-read .np-body { columns: 2; column-gap: 34px; column-rule: 1px solid rgba(110, 31, 43, 0.14); } }
 @media (max-width: 560px) { .news-page.np-read .np-body { font-size: .9rem; } }
 
 /* ---- hero: temple notices, fixed along the bottom of the banner while the slides change ---- */
@@ -2257,3 +2256,42 @@ main app-section-heading .kick { margin-bottom: 6px !important; }
   }
 }
 @media (max-width: 420px) { #hdr .logo-tab { gap: 7px; padding-inline: 10px; .om { font-size: 1.35rem; } b { font-size: .72rem; } } }
+
+/* Wishes: one aligned column – today's greeting with its button under the words, then the coming days as rows */
+main #wishes {
+  .wh-today, .wh-sub, .wh-grid { max-width: 880px; margin-inline: auto; }
+  .wh-today { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .wh-herow { overflow: hidden; border-radius: 16px; color: #fff; background: linear-gradient(120deg, #5a1822, var(--maroon) 55%, #8a2a37); box-shadow: 0 16px 36px rgba(70, 16, 26, .22); }
+  .wh-hero { display: grid; grid-template-columns: 132px minmax(0, 1fr); justify-items: stretch; align-items: center; gap: 28px; padding: 26px 30px 12px; background: none; box-shadow: none; border-radius: 0; text-align: left; }
+  .wh-hero .wh-ph.big { width: 132px; height: 132px; margin: 0; }
+  .wh-htext { justify-items: start; gap: 2px; }
+  .wh-tag { justify-self: start; }
+  .wh-script { margin-top: 8px; font-family: inherit; font-style: normal; font-weight: 700; font-size: clamp(1.15rem, 2.2vw, 1.5rem); line-height: 1.4; }
+  .wh-htext b { font-size: 1.55rem; line-height: 1.3; }
+  .wh-bless { margin-top: 6px; font-size: .86rem; }
+  /* lined up with the words: picture + gap + card padding */
+  .wh-herow .wh-acts { position: static; width: auto; gap: 10px; padding: 0 30px 24px 190px;
+    .wh-send { position: static; flex: none; border-radius: 99px; padding: 10px 20px; } .wh-send.call { background: rgba(255, 255, 255, .16); } }
+
+  .wh-sub { margin-block: 26px 12px; }
+  .wh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 12px; }
+  .wh-grid > li { width: 100%; }
+  .wh-card { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; grid-template-rows: auto auto auto; align-content: center; justify-items: start; column-gap: 14px; row-gap: 1px; min-height: 0; padding: 12px 14px; border-radius: 12px; text-align: left; }
+  .wh-card .wh-ph { grid-column: 1; grid-row: 1 / 4; align-self: center; width: 56px; height: 56px; margin: 0; }
+  .wh-card .wh-kind { grid-column: 2; grid-row: 3; margin-top: 4px; padding: 2px 9px; font-size: .62rem; }
+  .wh-card .wh-name { grid-column: 2; grid-row: 1; display: block; min-height: 0; margin: 0; font-size: .96rem; }
+  .wh-card .wh-fam { grid-column: 2; grid-row: 2; display: block; min-height: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .76rem; }
+  .wh-card .wh-dt { position: static; grid-column: 3; grid-row: 1 / 3; align-self: end; justify-self: center; min-width: 50px; padding: 5px 8px; border-radius: 8px; }
+  .wh-card .wh-in { grid-column: 3; grid-row: 3; justify-self: center; width: auto; margin: 4px 0 0; padding: 0; border: 0; font-size: .68rem; white-space: nowrap; }
+}
+@media (max-width: 640px) {
+  main #wishes {
+    .wh-hero { grid-template-columns: 76px minmax(0, 1fr); gap: 14px; padding: 16px 16px 12px; }
+    .wh-hero .wh-ph.big { width: 76px; height: 76px; }
+    .wh-script { font-size: 1rem; }
+    .wh-htext b { font-size: 1.15rem; }
+    .wh-bless { font-size: .76rem; }
+    .wh-herow .wh-acts { padding: 0 16px 16px; .wh-send { flex: 1; } .wh-send.call { flex: 0 0 auto; } }
+  }
+}
+@media (max-width: 640px) { main #wishes .tabs { flex-wrap: nowrap; gap: 6px; button { padding: 8px 12px; font-size: .74rem; white-space: nowrap; } } }
