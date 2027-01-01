@@ -1,0 +1,104 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { ContentService } from '../core/content.service';
+import { offsetIso } from '../core/utils';
+import { celebrantPhoto, comingCelebrations } from '../core/wishes';
+import { NOTICE_DEFAULTS } from '../core/site-defaults';
+
+type NoticeKind = 'news' | 'wish';
+interface Notice {
+  key: string; kind: NoticeKind; tag: string; title: string; detail: string;
+  /** days until a wish; not used for news */
+  days: number; when: string; date: Date; image?: string; video?: string; link: string[];
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** The banner's notice list: recent news first, then the coming wishes. The admin sets how far back and ahead. */
+@Component({
+  selector: 'app-notices',
+  imports: [RouterLink, NgTemplateOutlet],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (set().show && all().length) {
+      <div class="hx-news-head">
+        <b><i aria-hidden="true"></i>News &amp; Wishes</b>
+        <span class="hx-news-tabs" role="group" aria-label="Filter news and wishes">
+          @for (t of tabs; track t.id) { <button type="button" [attr.aria-pressed]="tab() === t.id" (click)="tab.set(t.id); expanded.set(false)">{{ t.label }} <i>{{ count(t.id) }}</i></button> }
+        </span>
+      </div>
+      <ul class="hx-news-list" [style.--rows]="rowsPerColumn()">
+        @for (n of shown(); track n.key) {
+          <li [class.now]="n.kind === 'wish' && n.days === 0">
+            <a class="hx-news-item" [routerLink]="n.link"><ng-container *ngTemplateOutlet="row; context: { $implicit: n }" /></a>
+          </li>
+        } @empty { <li class="hx-news-none">{{ tab() === 'news' ? 'No news in the past ' + set().newsDays + ' days.' : 'No wishes in the coming ' + set().wishDays + ' days.' }}</li> }
+      </ul>
+      @if (hidden() || expanded()) {
+        <div class="hx-news-foot"><button type="button" [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">{{ expanded() ? 'Show less' : 'Show all (' + count(tab()) + ')' }}</button></div>
+      }
+    }
+    <ng-template #row let-n>
+      <span class="hx-news-pic">
+        @if (n.image) { <img [src]="n.image" alt="" /> }
+        @else if (n.video) { <video [src]="n.video + '#t=1'" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video> }
+        @else { <span class="hx-news-day"><b>{{ n.date.getDate() }}</b>{{ month(n.date) }}</span> }
+      </span>
+      <span class="hx-news-txt">
+        <span class="hx-news-title">{{ n.title }}</span>
+        <small><em [class]="'k-' + n.kind">{{ n.tag }}</em>{{ n.detail }}</small>
+      </span>
+      <span class="hx-news-when">{{ n.when }}</span>
+    </ng-template>`,
+})
+export class NoticesComponent {
+  private readonly content = inject(ContentService);
+  protected readonly tabs: { id: 'all' | NoticeKind; label: string }[] = [
+    { id: 'all', label: 'All' }, { id: 'news', label: 'News' }, { id: 'wish', label: 'Wishes' },
+  ];
+  protected readonly tab = signal<'all' | NoticeKind>('all');
+
+  protected readonly set = computed(() => ({ ...NOTICE_DEFAULTS, ...this.content.site().notices }));
+
+  private readonly wishes = computed<Notice[]>(() => comingCelebrations(this.content.honourFamilies(), this.set().wishDays).map(c => ({
+    key: `w-${c.key}`, kind: 'wish' as const, days: c.days, date: c.date, when: this.when(c.days, c.date),
+    tag: c.kind === 'Birthday' ? 'Birthday' : 'Anniversary',
+    // the greeting is for the day itself; before that it is only announced
+    title: c.days === 0 ? `${c.kind === 'Birthday' ? 'Happy Birthday' : 'Happy Wedding Anniversary'}, ${c.who}` : `Upcoming ${c.kind === 'Birthday' ? 'birthday' : 'wedding anniversary'}: ${c.who}`,
+    detail: [c.family.name, c.family.place].filter(Boolean).join(' · '),
+    image: celebrantPhoto(c.family, c.who), link: ['/donor', c.family.id],
+  })));
+
+  private readonly news = computed<Notice[]>(() => this.content.news().filter(n => n.date >= offsetIso(-this.set().newsDays)).sort((a, b) => b.date.localeCompare(a.date)).map(n => {
+    const date = new Date(`${n.date}T00:00:00`);
+    return {
+      key: `n-${n.id}`, kind: 'news' as const, days: 0, date, when: this.when(-1, date), tag: 'News', title: n.title,
+      detail: n.body.split('\n')[0], image: n.image, video: n.video, link: ['/news', n.id],
+    };
+  }));
+
+  protected readonly all = computed(() => [...this.news(), ...this.wishes()]);
+  /** Closed, the list shows only the first few; "Show all" opens the whole record. */
+  protected readonly expanded = signal(false);
+  protected readonly shown = computed(() => {
+    const tab = this.tab(), open = this.expanded();
+    const rows = this.set().rows;
+    if (tab !== 'all') return this.all().filter(n => n.kind === tab).slice(0, open ? undefined : rows * 2);
+    if (open) return this.all();
+    const news = this.news().slice(0, rows);
+    return [...news, ...this.wishes().slice(0, rows * 2 - news.length)];
+  });
+  protected count = (tab: 'all' | NoticeKind) => tab === 'all' ? this.all().length : tab === 'news' ? this.news().length : this.wishes().length;
+  protected readonly hidden = computed(() => this.count(this.tab()) > this.shown().length);
+  /** Two columns, filled downwards. Under All, the news has the first column to itself and the wishes start the second. */
+  protected readonly rowsPerColumn = computed(() => {
+    const half = Math.max(1, Math.ceil(this.shown().length / 2));
+    return this.tab() === 'all' ? Math.max(half, this.shown().filter(n => n.kind === 'news').length) : half;
+  });
+
+  protected month = (d: Date) => MONTHS[d.getMonth()];
+  private when(days: number, date: Date): string {
+    return days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  }
+}

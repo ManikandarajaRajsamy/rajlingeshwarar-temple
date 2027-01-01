@@ -41,8 +41,8 @@ export class PujaComponent {
   protected readonly v = computed(() => this.content.site().puja);
   protected readonly categories: ('All' | PoojaType)[] = ['All', ...POOJA_TYPES];
   protected readonly category = signal<'All' | PoojaType>('All');
-  protected readonly limit = signal(8);
-  protected more(): void { this.limit.update(n => n + 8); }
+  protected readonly limit = signal(10);
+  protected more(): void { this.limit.update(n => n + 10); }
   protected readonly shown = computed(() => this.items().slice(0, this.limit()));
   protected readonly items = computed<GalleryItem[]>(() => this.gallery().filter(g => this.category() === 'All' || g.category === this.category()));
 

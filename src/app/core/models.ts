@@ -37,8 +37,23 @@ export interface SectionText { kickerTa: string; kicker: string; titleTa: string
 export interface ServiceCard { titleTa: string; title: string; text: string; target: string; highlight?: boolean; }
 export interface SocialLink { name: string; short: string; url: string; }
 /** All fixed wording and pictures of the public page that are not part of another list. */
+/** The news and wishes list under the banner. */
+export interface NoticeSettings { show: boolean; newsDays: number; wishDays: number; /** Rows of each kind before "Show all". */ rows: number; }
+
+/** The point of a picture kept in view (percent), and how far it is zoomed. */
+export interface Focus { x: number; y: number; zoom: number; }
+
+export type AboutLayout = 'feature' | 'grid' | 'rows' | 'slider' | 'mosaic' | 'circles' | 'spotlight' | 'timeline';
+
 export interface SiteContent {
-  about: SectionText & { checks: string[]; images: string[]; button: string };
+  /** Missing in data saved before the notice list existed: the defaults apply. */
+  notices?: NoticeSettings;
+  /** Order of the home page sections, which the top menu follows. Missing: the original order. */
+  order?: string[];
+  /** `details` has the longer words of each highlight card, in the order of `checks`; `layout` is the chosen template. */
+  about: SectionText & { checks: string[]; images: string[]; button: string; details?: string[]; layout?: AboutLayout;
+    /** `focus` goes with `images`. The card words, when empty, are the temple's name and place. */
+    focus?: (Focus | null)[]; cardTitleTa?: string; cardTitle?: string; cardPlace?: string };
   services: SectionText & { cards: ServiceCard[] };
   donors: SectionText;
   wishes: SectionText;
@@ -53,7 +68,7 @@ export interface SiteContent {
   rates: { titleTa: string; title: string; note: string; items: { nameTa: string; nameEn: string; price: number | null }[] };
 }
 
-export interface HeroSlide { titleTa: string; titleEn: string; text: string; image: string; /** Which part of the picture shows: 0–100 across and down, and how far it is zoomed (1–2). */ x?: number; y?: number; zoom?: number; }
+export interface HeroSlide { titleTa: string; titleEn: string; text: string; image: string; /** Which part of the picture shows: 0–100 across and down, and how far it is zoomed (1–2). */ x?: number; y?: number; zoom?: number; /** The same for phones, where the picture is tall; without them the values above are used. */ mx?: number; my?: number; mzoom?: number; }
 
 export interface PoojaEvent {
   id: string;

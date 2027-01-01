@@ -35,7 +35,7 @@ import { CreditsDialogComponent } from './dialogs';
               <li><button type="button" class="link plain" (click)="modal.open(credits)">Photo credits</button></li>
             </ul>
           </div>
-          <div>
+          <div class="ft-recent">
             <h4>Recent Posts</h4>
             @for (n of news(); track n.id) {
               <a class="rp" [routerLink]="['/news', n.id]">

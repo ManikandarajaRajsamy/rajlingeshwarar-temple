@@ -1,3 +1,4 @@
+import { PreviewService } from '../core/preview';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAX_VIDEO_MB, serverMode } from '../core/api';
@@ -103,7 +104,7 @@ function frameOf(video: HTMLVideoElement): string {
             <p class="nw-by">Shown on the website as typed. Blank line: new paragraph. Start a line with <b>-</b> for a bullet, or <b>1.</b> for a numbered list.</p>
             <p class="nw-by">Posted by <b>{{ editing()?.author || me() }}</b></p>
           </div>
-          <footer><button type="button" class="btn btn-line" (click)="close()">Cancel</button><button class="btn btn-maroon" [disabled]="progress() !== null">{{ editing()?.id ? 'Save changes' : 'Publish article' }}</button></footer>
+          <footer><button type="button" class="btn btn-line" (click)="close()">Cancel</button><button type="button" class="btn btn-line pv-btn" [disabled]="progress() !== null" (click)="openPreview()">Preview</button><button class="btn btn-maroon" [disabled]="progress() !== null">{{ editing()?.id ? 'Save changes' : 'Publish article' }}</button></footer>
         </form>
       </aside>
     }`,
@@ -189,11 +190,24 @@ export class NewsAdminComponent {
   protected copy(n: NewsArticle): void {
     navigator.clipboard.writeText(newsLink(n.id)).then(() => this.toast.show('Link copied'), () => this.toast.show(newsLink(n.id)));
   }
+  private readonly previews = inject(PreviewService);
+  /** The article as it would be saved; a new one gets its id here. */
+  private draft(id = this.editing()?.id ?? `n${Date.now()}`): NewsArticle {
+    const v = this.form.getRawValue(), old = this.editing()!;
+    return { id, author: old.author || this.me(), image: this.image(), title: v.title.trim(), category: v.category.trim(), date: v.date, body: v.body.trim(), ...(this.video() ? { video: this.video() } : {}) };
+  }
+  protected openPreview(): void {
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    const article = this.draft(), list = this.content.news();
+    const news = this.editing()?.id ? list.map(n => n.id === article.id ? article : n) : [article, ...list];
+    if (!this.previews.open({ patch: { news }, path: `news/${article.id}`, dirty: true, save: () => this.save() }))
+      this.toast.show('This article is too large to preview. Publish it, then open the website.');
+  }
   protected save(): void {
     if (this.progress() !== null) return;
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
-    const v = this.form.getRawValue(), old = this.editing()!;
-    const article: NewsArticle = { id: old.id ?? `n${Date.now()}`, author: old.author || this.me(), image: this.image(), title: v.title.trim(), category: v.category.trim(), date: v.date, body: v.body.trim(), ...(this.video() ? { video: this.video() } : {}) };
+    const old = this.editing()!;
+    const article = this.draft();
     const list = this.content.news();
     this.content.saveNews(old.id ? list.map(n => n.id === old.id ? article : n) : [article, ...list]);
     this.editing.set(null);

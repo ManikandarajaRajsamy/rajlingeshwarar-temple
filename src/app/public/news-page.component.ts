@@ -23,7 +23,7 @@ import { SiteHeaderComponent } from './site-header.component';
       <div class="wrap">
         <nav class="crumbs" aria-label="Breadcrumb">
           <a href="/" (click)="scroll.to('home', $event)">Home</a><span>/</span>
-          <a href="/" (click)="scroll.to('news', $event)">News</a>
+          <a routerLink="/news">News</a>
         </nav>
         @if (article(); as n) {
           <div class="np-layout">

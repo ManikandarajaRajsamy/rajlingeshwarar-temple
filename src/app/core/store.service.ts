@@ -1,4 +1,5 @@
-import { Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { previewDraft } from './preview';
+import { Injectable, effect, inject, signal, untracked, computed } from '@angular/core';
 import { api, serverMode } from './api';
 import { AuthService } from './auth.service';
 import { openDb, readState, writeState } from './idb';
@@ -25,7 +26,9 @@ export class StoreService {
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly _state = signal<AppState>(createSampleState());
-  readonly state = this._state.asReadonly();
+  /** In the admin's preview frame the unsaved changes are laid over what was loaded, and are never saved. */
+  private readonly draft = previewDraft()?.patch;
+  readonly state = this.draft ? computed(() => ({ ...this._state(), ...this.draft })) : this._state.asReadonly();
 
   private db: IDBDatabase | null = null;
   private saved: AppState | null = null;

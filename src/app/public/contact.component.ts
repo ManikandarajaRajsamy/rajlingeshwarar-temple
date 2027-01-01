@@ -27,6 +27,10 @@ import { RevealDirective } from '../shared/reveal.directive';
             <app-field label="First name" [control]="form.controls.first" [errors]="{ required: 'Name is required.' }"><input formControlName="first" autocomplete="given-name" /></app-field>
             <app-field label="Last name" [control]="form.controls.last"><input formControlName="last" autocomplete="family-name" /></app-field>
           </div>
+          @if (other()) {
+            <app-field label="Subject" [control]="form.controls.subject"><input formControlName="subject" placeholder="What would you like to talk about?" /></app-field>
+          }
+          <div class="row2 row-reach">
           <app-field label="Mobile number" [control]="form.controls.mobile" [errors]="{ required: 'Mobile number is required.', mobile: mobileHint() }">
               <div class="phone-in">
 <div class="cc" (keydown)="onKey($event)">
@@ -47,10 +51,8 @@ import { RevealDirective } from '../shared/reveal.directive';
                 <input formControlName="mobile" inputmode="tel" maxlength="16" autocomplete="tel-national" [placeholder]="placeholder()" />
               </div>
             </app-field>
-          @if (other()) {
-            <app-field label="Subject" [control]="form.controls.subject"><input formControlName="subject" placeholder="What would you like to talk about?" /></app-field>
-          }
           <app-field label="Email address (optional)" [control]="form.controls.email" [errors]="{ email: 'Enter a valid email.' }"><input type="email" formControlName="email" autocomplete="email" /></app-field>
+          </div>
           <app-field label="Message (at least 10 characters)" [control]="form.controls.message" [errors]="{ required: 'Message is required.', minlength: 'Message must be at least 10 characters.' }">
             <textarea formControlName="message" maxlength="2000"></textarea>
           </app-field>

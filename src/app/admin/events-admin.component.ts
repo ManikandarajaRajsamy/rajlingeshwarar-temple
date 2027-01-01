@@ -1,3 +1,4 @@
+import { PreviewService } from '../core/preview';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -145,6 +146,7 @@ import { ReceiptDownloadsComponent } from './receipt-downloads.component';
           @if (nextStep(-1); as prev) { <button type="button" class="btn btn-line df-back" (click)="step.set(prev)">← Back</button> }
           <button type="button" class="btn btn-line" (click)="close()">Cancel</button>
           @if (nextStep(1); as next) { <button type="button" class="btn btn-line" (click)="step.set(next)">Next →</button> }
+          <button type="button" class="btn btn-line pv-btn" (click)="openPreview()">Preview</button>
           <button class="btn btn-maroon">Save event</button>
         </div>
       </div>
@@ -390,6 +392,15 @@ export class EventsAdminComponent {
   protected pay(familyId: string): void {
     const id = this.keep();
     if (id) void this.router.navigate(['/admin/add-donation/event', id, familyId]).then(() => window.scrollTo({ top: 0 }));
+  }
+
+  private readonly previews = inject(PreviewService);
+  protected openPreview(): void {
+    if (this.form.invalid) { this.step.set('details'); this.form.markAllAsTouched(); return; }
+    const v = this.form.getRawValue(), id = this.editing()?.id ?? 'preview';
+    const event = { ...this.editing(), ...v, id, title: v.title.trim(), sponsorIds: this.picked(), status: 'Published' } as PoojaEvent;
+    const events = [...this.content.events().filter(e => e.id !== id), event];
+    this.previews.open({ patch: { events }, section: 'events', dirty: true, save: () => this.save() });
   }
 
   private keep(): string | null {

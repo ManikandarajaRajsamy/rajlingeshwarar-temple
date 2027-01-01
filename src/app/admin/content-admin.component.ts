@@ -1,3 +1,5 @@
+import { TopbarDirective } from '../shared/topbar.directive';
+import { PreviewService } from '../core/preview';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ContentService } from '../core/content.service';
 import { TempleProfile } from '../core/models';
@@ -13,6 +15,7 @@ const to12 = (t: string) => { const [h, m] = t.split(':').map(Number); return `$
 
 /** Temple profile and darshan timings, saved together. News, gallery and banner have their own screens. */
 @Component({
+  imports: [TopbarDirective],
   selector: 'app-content-admin',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -128,10 +131,11 @@ const to12 = (t: string) => { const [h, m] = t.split(':').map(Number); return `$
       <button type="button" class="df-add tt-add" (click)="addRow()">+ Add timing</button>
     </div>
 
-    <div class="pt-save" [class.dirty]="dirty()" role="status">
-      <span>@if (dirty()) { <b>Changes not saved yet.</b> They are lost if you leave this screen. } @else { Everything is saved. }</span>
-      <button type="button" class="btn btn-line btn-sm" [disabled]="!dirty()" (click)="discard()">Discard</button>
-      <button type="button" class="btn btn-maroon btn-sm" [disabled]="!dirty()" (click)="save()">Save changes</button>
+    <div appTopbar class="pt-save" [class.dirty]="dirty()" role="status">
+      <span>@if (dirty()) { <b>Unsaved changes</b> <i>Preview them, then save. Leaving this screen loses them.</i> } @else { Everything is saved. }</span>
+      <button type="button" class="btn btn-line btn-sm act-cancel" title="Discard changes" [disabled]="!dirty()" (click)="discard()">Discard changes</button>
+      <button type="button" class="btn btn-line btn-sm pv-btn" title="Preview" (click)="openPreview()">Preview</button>
+      <button type="button" class="btn btn-maroon btn-sm act-save" title="Save changes" [disabled]="!dirty()" (click)="save()">Save changes</button>
     </div>`,
 })
 export class ContentAdminComponent {
@@ -184,6 +188,13 @@ export class ContentAdminComponent {
     this.timings.set(this.stored());
     this.saved.set(this.snapshot());
     this.toast.show('Temple details saved');
+  }
+
+  private readonly previews = inject(PreviewService);
+  protected openPreview(): void {
+    const timingsText = this.timings().filter(t => t.label.trim()).map(t => `${t.label.trim()} | ${t.text?.trim() ?? (t.from && t.to ? `${to12(t.from)} – ${to12(t.to)}` : '')}`).join('\n');
+    if (!this.previews.open({ patch: { temple: this.profile(), timingsText }, section: 'contact', dirty: this.dirty(), save: () => this.save() }))
+      this.toast.show('The preview could not be opened. Save, then open the website.');
   }
 
   private stored(): TimingRow[] {

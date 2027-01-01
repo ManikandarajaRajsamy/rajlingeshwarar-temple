@@ -1,3 +1,4 @@
+import { SitePreviewComponent } from '../shared/site-preview.component';
 import { ChangeDetectionStrategy, Component, HostListener, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
@@ -36,10 +37,11 @@ const PATHS: Record<TabId, string> = {
 
 @Component({
   selector: 'app-admin-shell',
-  imports: [ReceiptEditComponent, SiteAdminComponent, GalleryAdminComponent, HeroAdminComponent, NewsAdminComponent, AuditLogComponent, ContentAdminComponent, DashboardComponent, DonationsAdminComponent, EnquiriesComponent, EventsAdminComponent,
+  imports: [SitePreviewComponent, ReceiptEditComponent, SiteAdminComponent, GalleryAdminComponent, HeroAdminComponent, NewsAdminComponent, AuditLogComponent, ContentAdminComponent, DashboardComponent, DonationsAdminComponent, EnquiriesComponent, EventsAdminComponent,
     ExpensesComponent, FamiliesComponent, FundsComponent, ManualCollectionComponent, PoojaBookingComponent, ReportsComponent, TrusteesAdminComponent, PasswordAdminComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <app-site-preview />
     <div class="adm" [class.menu-open]="menu()">
       <aside class="aside" id="admin-nav">
         <a class="abrand" href="/admin" aria-label="Temple admin home" (click)="$event.preventDefault(); pick('dash')">
@@ -60,6 +62,7 @@ const PATHS: Record<TabId, string> = {
         <header class="ahdr">
           <button type="button" class="burger" aria-label="Menu" aria-controls="admin-nav" [attr.aria-expanded]="menu()" (click)="menu.set(!menu())"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
           <div class="crumb">{{ currentGroup() }} <span aria-hidden="true">/</span> <b>{{ currentLabel() }}</b></div>
+          <div id="page-actions"></div>
           <input class="goto" type="search" list="admin-sections" placeholder="Go to a section…" aria-label="Go to a section" (change)="goTo($any($event.target))" />
           <datalist id="admin-sections">@for (g of menuGroups(); track g.title) { @for (t of g.tabs; track t.id) { <option [value]="t.label"></option> } }</datalist>
           <button type="button" class="tbtn site" aria-label="View website" title="View website" (click)="router.navigateByUrl('/')"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg></button>

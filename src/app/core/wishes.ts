@@ -85,3 +85,33 @@ export function wishMessage(who: string, kind: CelebrationKind, temple: TemplePr
       : 'Happy Wedding Anniversary! May Lord Raj Lingeshwarar bless your life together with love and joy.'}\n\n– With love from the ${temple.nameEn} family`,
   ].join('\n\n');
 }
+
+export interface ComingCelebration { key: string; who: string; kind: CelebrationKind; family: Family; date: Date; days: number; phone?: string; }
+
+/** Wishes of the listed families within the next `window` days, the soonest first. */
+export function comingCelebrations(families: Family[], window: number): ComingCelebration[] {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const out: ComingCelebration[] = [];
+  for (const f of families) {
+    publicCelebrations(f).forEach((c, i) => {
+      const m = /^(\d{2})-(\d{2})$/.exec(c.md);
+      if (!m || !c.who) return;
+      let date = new Date(today.getFullYear(), +m[1] - 1, +m[2]);
+      if (date < today) date = new Date(today.getFullYear() + 1, +m[1] - 1, +m[2]);
+      const days = Math.round((date.getTime() - today.getTime()) / 86400000);
+      if (days <= window) out.push({ key: `${f.id}-${i}`, who: c.who, kind: c.kind, family: f, date, days, phone: c.phone });
+    });
+  }
+  return out.sort((a, b) => a.days - b.days);
+}
+
+/** The person's own picture. A family's picture only stands for a couple; an individual's donor photo is their own. */
+export function celebrantPhoto(f: Family, name: string): string {
+  const who = name.trim();
+  if (who.includes('&')) return f.photo ?? '';
+  const own = f.people?.find(p => p.name.trim() === who)?.photo;
+  const donor = who === (f.member || f.name).trim() || who === f.name.trim();
+  if (f.kind === 'Individual' && donor) return f.photo || f.headPhoto || '';
+  return (who === (f.member || f.name).trim() ? f.headPhoto || own : own) ?? '';
+}

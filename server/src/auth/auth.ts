@@ -1,3 +1,4 @@
+import { ApiBody } from '@nestjs/swagger';
 import { Body, CanActivate, Controller, ExecutionContext, ForbiddenException, Get, HttpCode, HttpException, Injectable, Module, OnApplicationBootstrap, Post, UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
@@ -58,6 +59,7 @@ export class AuthController {
   constructor(private readonly db: Db, private readonly jwt: JwtService) {}
 
   @Public() @Throttle({ default: { limit: 10, ttl: 60_000 } }) @Post('login') @HttpCode(200)
+  @ApiBody({ schema: { type: 'object', required: ['username', 'password'], properties: { username: { type: 'string' }, password: { type: 'string', format: 'password' } } } })
   async login(@Body() body: LoginDto) {
     const [user] = await this.db.query<UserRow>('select * from users where username = $1', [body.username.trim().toLowerCase()]);
     if (user?.locked_until && user.locked_until.getTime() > Date.now()) throw new HttpException('Too many wrong attempts. Try again later.', 429);

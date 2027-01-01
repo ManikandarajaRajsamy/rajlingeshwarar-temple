@@ -6,6 +6,7 @@ export const routes: Routes = [
   { path: 'r/s/:token', loadComponent: () => import('./public/receipt-page.component').then(m => m.ReceiptPageComponent) },
   { path: 'r/:data', loadComponent: () => import('./public/receipt-page.component').then(m => m.ReceiptPageComponent) },
   { path: 'donor/:id', loadComponent: () => import('./public/donor-page.component').then(m => m.DonorPageComponent) },
+  { path: 'news', loadComponent: () => import('./public/news-list-page.component').then(m => m.NewsListPageComponent), pathMatch: 'full' },
   { path: 'news/:id', loadComponent: () => import('./public/news-page.component').then(m => m.NewsPageComponent) },
   { path: 'founder/:id', loadComponent: () => import('./public/founder-page.component').then(m => m.FounderPageComponent) },
   { path: 'privacy', loadComponent: () => import('./public/privacy-page.component').then(m => m.PrivacyPageComponent) },

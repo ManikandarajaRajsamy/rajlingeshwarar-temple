@@ -2,14 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ContentService } from '../core/content.service';
 import { POOJA_TYPES, PoojaType } from '../core/models';
 import { toIsoDate } from '../core/utils';
-import { SponsorLineComponent } from './sponsor-line.component';
-import { RevealDirective } from '../shared/reveal.directive';
+import { AvatarComponent } from '../shared/avatar.component';
 import { SectionHeadingComponent } from '../shared/section-heading.component';
 import { ScrollService } from '../core/ui.service';
 
 @Component({
   selector: 'app-events',
-  imports: [SponsorLineComponent, RevealDirective, SectionHeadingComponent],
+  imports: [AvatarComponent, SectionHeadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section id="events" class="band">
@@ -21,21 +20,28 @@ import { ScrollService } from '../core/ui.service';
             <button type="button" [attr.aria-pressed]="t === type()" (click)="type.set(t)">{{ t }}</button>
           }
         </div>
-        <div class="ev2">
-          <div class="evlist" aria-live="polite" tabindex="0" aria-label="Upcoming poojas this month">
-            @for (e of events(); track e.id) {
-              <article class="card evc" appReveal>
-                <div class="evd"><b>{{ day(e.date) }}</b><small>{{ month(e.date) }}</small><span class="evt">{{ e.type }}</span></div>
-                <div class="evb">
-                  <h4><span class="ta">{{ e.titleTa }}</span> · {{ e.title }}</h4>
-                  <p>{{ e.description }}</p>
-                  <app-sponsor-line [event]="e" />
-                  <a class="ev-book" [href]="book(e)" target="_blank" rel="noopener" [attr.aria-label]="'Book ' + e.title + ' on WhatsApp'">Book now</a>
-                </div>
-              </article>
-            } @empty { <p class="muted">No more poojas this month for this type.</p> }
-          </div>
-        </div>
+        <ul class="cal-list" aria-live="polite" aria-label="Upcoming poojas this month">
+          @for (e of shown(); track e.id) {
+            <li>
+              <time [attr.datetime]="e.date"><b>{{ day(e.date) }}</b><small>{{ month(e.date) }}</small></time>
+              <div class="cal-what">
+                <h4><span class="ta">{{ e.titleTa }}</span><span class="cal-en">{{ e.title }}</span></h4>
+                <p [title]="e.description"><em>{{ e.type }}</em><span class="cal-desc">{{ e.description }}</span></p>
+                @if (content.sponsorsOf(e); as by) {
+                  @if (by.length) {
+                    <span class="cal-by">@for (f of by; track f.id) { <app-avatar [name]="f.name" [photo]="f.photo" /> }<span><span class="cal-label"><span class="ta">முன்பதிவு</span> · </span>Booked by <b>{{ names(by) }}</b></span></span>
+                  } @else if (e.special && !e.sponsorIds?.length) {
+                    <span class="cal-by open"><span class="cal-label"><span class="ta">முன்பதிவு</span> · </span>Open for booking</span>
+                  }
+                }
+              </div>
+              <a class="cal-book" [href]="book(e)" target="_blank" rel="noopener" [attr.aria-label]="'Book ' + e.title + ' on WhatsApp'">Book</a>
+            </li>
+          } @empty { <li class="cal-none">No more poojas this month for this type.</li> }
+        </ul>
+        @if (events().length > first) {
+          <p class="cal-more"><button type="button" [attr.aria-expanded]="all()" (click)="all.set(!all())">{{ all() ? 'Show less' : 'Show all (' + events().length + ')' }}</button></p>
+        }
       </div>
     </section>`,
 })
@@ -59,6 +65,11 @@ export class EventsComponent {
     .filter(e => e.date.startsWith(this.today.slice(0, 7)) && e.date >= this.today)
     .filter(e => this.type() === 'All' || e.type === this.type()));
 
+  /** The next few poojas; the rest open on request. */
+  protected readonly first = matchMedia('(max-width: 900px)').matches ? 5 : 8;
+  protected readonly all = signal(false);
+  protected readonly shown = computed(() => this.all() ? this.events() : this.events().slice(0, this.first));
+  protected names = (by: { name: string }[]) => by.map(f => f.name).join(', ');
   protected day = (iso: string) => iso.slice(8, 10);
   protected month = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { month: 'short' });
 }

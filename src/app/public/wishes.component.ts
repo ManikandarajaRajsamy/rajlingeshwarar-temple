@@ -1,4 +1,4 @@
-import { publicCelebrations, wishMessage } from '../core/wishes';
+import { celebrantPhoto, comingCelebrations, wishMessage } from '../core/wishes';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -81,32 +81,10 @@ export class WishesComponent {
   ];
   protected readonly tab = signal('all');
 
-  /** The person's own picture. A family's picture only stands for a couple; an individual's donor photo is their own. */
-  protected photo(w: Wish): string {
-    const f = w.family, who = w.who.trim();
-    if (who.includes('&')) return f.photo ?? '';
-    const own = f.people?.find(p => p.name.trim() === who)?.photo;
-    const donor = who === (f.member || f.name).trim() || who === f.name.trim();
-    if (f.kind === 'Individual' && donor) return f.photo || f.headPhoto || '';
-    return (who === (f.member || f.name).trim() ? f.headPhoto || own : own) ?? '';
-  }
+  protected photo = (w: Wish) => celebrantPhoto(w.family, w.who);
 
-  private readonly all = computed<Wish[]>(() => {
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const out: Wish[] = [];
-    for (const f of this.content.honourFamilies()) {
-      publicCelebrations(f).forEach((c, i) => {
-        const m = /^(\d{2})-(\d{2})$/.exec(c.md);
-        if (!m || !c.who) return;
-        let date = new Date(today.getFullYear(), +m[1] - 1, +m[2]);
-        if (date < today) date = new Date(today.getFullYear() + 1, +m[1] - 1, +m[2]);
-        const days = Math.round((date.getTime() - today.getTime()) / 86400000);
-        if (days <= WINDOW_DAYS) out.push({ key: `${f.id}-${i}`, who: c.who, kind: c.kind, family: f, date, days, phone: this.digits(c.phone) });
-      });
-    }
-    return out.sort((a, b) => a.days - b.days);
-  });
+  private readonly all = computed<Wish[]>(() => comingCelebrations(this.content.honourFamilies(), WINDOW_DAYS)
+    .map(c => ({ ...c, phone: this.digits(c.phone) })));
   private readonly filtered = computed(() => this.all().filter(w => this.tab() === 'all' || w.kind === this.tab()));
   protected readonly today = computed(() => this.filtered().filter(w => w.days === 0));
   protected readonly upcoming = computed(() => this.filtered().filter(w => w.days > 0).slice(0, 8));

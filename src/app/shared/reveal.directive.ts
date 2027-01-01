@@ -1,5 +1,7 @@
 import { Directive, ElementRef, OnDestroy, OnInit, inject, output, signal } from '@angular/core';
 
+import { isPreview } from '../core/preview';
+
 /** Fades and raises an element into view once it scrolls on screen (CSS honours reduced motion). */
 @Directive({
   selector: '[appReveal]',
@@ -13,7 +15,8 @@ export class RevealDirective implements OnInit, OnDestroy {
   private observer?: IntersectionObserver;
 
   ngOnInit(): void {
-    if (typeof IntersectionObserver === 'undefined') {
+    // the admin's preview shows the page as it ends up: nothing waits to be scrolled to
+    if (isPreview() || typeof IntersectionObserver === 'undefined') {
       this.reveal();
       return;
     }

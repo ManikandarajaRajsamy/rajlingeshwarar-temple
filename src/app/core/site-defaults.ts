@@ -1,12 +1,15 @@
-import { SiteContent } from './models';
+import { SiteContent, NoticeSettings } from './models';
 
 /** Starting wording of the public page. Everything here can be changed in Admin → Website → Page text. */
+export const NOTICE_DEFAULTS: NoticeSettings = { show: true, newsDays: 10, wishDays: 15, rows: 3 };
+
 export const createSiteContent = (): SiteContent => ({
   about: {
     kickerTa: 'ஆலய வரலாறு', kicker: 'About the Temple', titleTa: 'அமைதியும் பக்தியும் நிறைந்த இடம்', title: 'A Place of Peace and Devotion',
     text: 'Daily poojas, festivals, annadhanam and community service.',
     checks: ['Daily poojas and festival abhishekam', 'Annadhanam for all devotees', 'Care of the temple by the community', 'Open to everyone'],
-    images: ['images/gallery-1.jpg', 'images/gallery-2.jpg', 'images/temple-front.jpg'],
+    // the main card's picture, then one for each highlight
+    images: ['images/gallery-1.jpg', 'images/pooja-3.jpg', 'images/fund-annadhanam.jpg', 'images/fund-renovation.jpg', 'images/gallery-2.jpg'],
     button: 'Learn More',
   },
   services: {
@@ -34,6 +37,7 @@ export const createSiteContent = (): SiteContent => ({
     kickerTa: 'உதவும் வழிகள்', kicker: 'Ways we can help', titleTa: 'உங்கள் ஆதரவே எங்கள் பலம்', title: 'Your support is our blessing', text: '',
     phoneNote: 'Call to donate or book a pooja', newsletterLabel: 'Temple newsletter / enquiry',
   },
+  notices: { ...NOTICE_DEFAULTS },
   news: { kickerTa: 'செய்திகள்', kicker: 'News', titleTa: 'செய்தித் தொகுப்பு', title: 'News Feed', text: '' },
   calendar: { titleTa: 'பூஜை நாட்காட்டி', title: 'Pooja Calendar', dailyNote: 'Kalasanthi 6:00 AM · Uchikala 12:00 PM · Sayaratchai 6:00 PM' },
   contact: {

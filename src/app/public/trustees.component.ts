@@ -14,7 +14,7 @@ import { RevealDirective } from '../shared/reveal.directive';
       @if (head(); as t) {
         <div class="fd-media" appParallax>
           <span class="fd-block" aria-hidden="true"></span>
-          @if (t.photo) { <img class="fd-img" [src]="t.photo" [alt]="t.name" /> } @else { <span class="fd-init" aria-hidden="true">{{ initials(t.name) }}</span> }
+          @if (t.photo) { <span class="fd-face"><img class="fd-img" [src]="t.photo" [alt]="t.name" /></span> } @else { <span class="fd-init" aria-hidden="true">{{ initials(t.name) }}</span> }
           <aside class="fd-note">
             <span class="fd-ic" aria-hidden="true">ॐ</span>
             <span><b>{{ t.name }}</b><small>{{ roles(t)[0] }}</small></span>
@@ -27,7 +27,7 @@ import { RevealDirective } from '../shared/reveal.directive';
           @if (v().text) { <p class="fd-lead">{{ v().text }}</p> }
           @if (t.bio) { <p class="fd-bio">{{ t.bio }}</p> }
           <div class="fd-bar">
-            <span class="fd-phone"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>{{ temple().phone }}</span>
+            <a class="fd-phone" [href]="'tel:' + temple().phone.replaceAll(' ', '')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>{{ temple().phone }}</a>
             <a class="fd-go" [routerLink]="['/founder', t.id]">Read full profile</a>
           </div>
         </div>

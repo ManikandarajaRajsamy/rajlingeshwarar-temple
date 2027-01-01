@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, HostListener, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, computed, inject, input, signal } from '@angular/core';
+import { SECTIONS, sectionOrder } from '../core/sections';
 import { ContentService } from '../core/content.service';
 import { ModalService, ScrollService } from '../core/ui.service';
 import { SearchDialogComponent } from './dialogs';
@@ -12,7 +13,7 @@ import { SearchDialogComponent } from './dialogs';
         <div class="hleft">
           <button type="button" class="burger" aria-label="Menu" aria-controls="main-nav" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
           <nav id="main-nav" aria-label="Main" [class.open]="menuOpen()">
-            @for (item of items; track item.id) {
+            @for (item of items(); track item.id) {
               <a href="/" (click)="go(item.id, $event)">{{ item.label }}</a>
             }
           </nav>
@@ -43,10 +44,10 @@ export class SiteHeaderComponent {
 
   protected readonly scrolled = signal(false);
   protected readonly menuOpen = signal(false);
-  protected readonly items = [
-    { id: 'home', label: 'Home' }, { id: 'about', label: 'About' }, { id: 'puja', label: 'Puja' }, { id: 'donors', label: 'Donors' },
-    { id: 'events', label: 'Events' }, { id: 'news', label: 'News' }, { id: 'contact', label: 'Contact' },
-  ];
+  private readonly content = inject(ContentService);
+  /** Home first, then the sections in the order the page shows them. */
+  protected readonly items = computed(() => [{ id: 'home', label: 'Home' },
+    ...sectionOrder(this.content.site().order).flatMap(id => SECTIONS.filter(x => x.id === id && x.menu).map(x => ({ id, label: x.menu! })))]);
 
   @HostListener('window:scroll')
   protected onScroll(): void { this.scrolled.set(window.scrollY > 40); }

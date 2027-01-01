@@ -8,7 +8,7 @@ import { RevealDirective } from '../shared/reveal.directive';
 import { SectionHeadingComponent } from '../shared/section-heading.component';
 import { RouterLink } from '@angular/router';
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 10;
 
 /**
  * Donor honour wall: all donors as compact name plaques, with no categories. Only families that gave consent are shown,
