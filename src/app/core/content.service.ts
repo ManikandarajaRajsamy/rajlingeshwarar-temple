@@ -1,3 +1,4 @@
+import { inTamil, tamilNameOf } from './tamil';
 import { Injectable, computed, inject } from '@angular/core';
 import {
   Enquiry, Family, GalleryItem, HeroSlide, NewsArticle, PoojaEvent, PoojaType, SiteContent, TempleProfile, Trustee,
@@ -40,7 +41,7 @@ export class ContentService {
     .sort((a, b) => a.date.localeCompare(b.date)));
 
   /** Families that consented to be listed – names only, never amounts. */
-  readonly honourFamilies = computed(() => this.families().filter(f => f.consent));
+  readonly honourFamilies = computed(() => this.families().filter(f => f.consent).map(inTamil));
 
   // ---- profile & text blocks ----
   saveProfile(temple: TempleProfile): void { this.store.patch({ temple }); this.store.log('save-profile', 'temple profile'); }
@@ -51,6 +52,14 @@ export class ContentService {
   get dayScheduleText(): string { return this.store.state().dayScheduleText; }
   get timingsText(): string { return this.store.state().timingsText; }
   get scheduleText(): string { return this.store.state().scheduleText; }
+
+  /** A donor's record by the family name that payments are saved under. */
+  familyNamed(name: string | undefined): Family | undefined {
+    const key = name?.trim().toLowerCase();
+    return key ? this.families().find(f => f.name.trim().toLowerCase() === key) : undefined;
+  }
+  /** The Tamil spelling of a donor's name, where one was entered. */
+  tamilName(name: string, familyName = name): string { return tamilNameOf(this.familyNamed(familyName), name); }
 
   /** Sponsor family name for public display – only families that gave consent are named. */
   sponsorName(e: PoojaEvent): string { return this.sponsorsOf(e).map(f => f.name).join(', '); }
@@ -63,7 +72,7 @@ export class ContentService {
    * of it ("m1#head", "m1#1"); the website names the family in both cases.
    */
   sponsorOf(id?: string): Sponsor | undefined {
-    const f = id ? this.families().find(x => x.id === id.split('#')[0] && x.consent) : undefined;
+    const f = id ? this.honourFamilies().find(x => x.id === id.split('#')[0]) : undefined;
     return f && { id: f.id, name: f.name, photo: f.photo, kind: f.kind ?? 'Family', place: f.place };
   }
   /** Name of a sponsor id for admin lists (no consent check). */
@@ -71,8 +80,8 @@ export class ContentService {
     const [fid, idx] = id.split('#');
     const f = this.families().find(x => x.id === fid);
     if (!f) return id;
-    if (idx === undefined) return f.name;
-    return `${(idx === 'head' ? f.member : f.people?.[+idx]?.name) ?? '?'} (${f.name})`;
+    if (idx === undefined) return tamilNameOf(f, f.name);
+    return `${tamilNameOf(f, (idx === 'head' ? f.member : f.people?.[+idx]?.name) ?? '?')} (${tamilNameOf(f, f.name)})`;
   }
   /** Published, upcoming poojas sponsored by a family (keeps the donor wall and calendar in sync). */
   sponsoredBy(familyId: string): PoojaEvent[] {

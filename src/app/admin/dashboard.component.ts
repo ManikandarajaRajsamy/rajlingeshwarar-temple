@@ -42,7 +42,7 @@ export type DashboardLink = 'book' | 'don' | 'man' | 'fund' | 'exp' | 'events' |
           <div class="phead"><h3>Today’s wishes <span class="ta">இன்றைய வாழ்த்து</span></h3><span class="muted small">{{ wishes().length }} today</span></div>
           <ul>
             @for (w of wishes(); track w.who + w.kind + w.family) {
-              <li><span><b>{{ w.who }}</b><small>{{ w.kind }} · {{ w.family }}@if (w.rasi) { · {{ w.rasi }} }@if (w.star) { · {{ w.star }} }</small></span>
+              <li><span><b>{{ content.tamilName(w.who, w.family) }}</b><small>{{ w.kind }} · {{ content.tamilName(w.family) }}@if (w.rasi) { · {{ w.rasi }} }@if (w.star) { · {{ w.star }} }</small></span>
                 @if (w.phone) { <a class="btn btn-maroon btn-sm" [href]="wishUrl(w)" target="_blank" rel="noopener">Send on WhatsApp</a> } @else { <em>No number saved</em> }</li>
             }
           </ul>
@@ -108,7 +108,7 @@ export class DashboardComponent {
   readonly go = output<DashboardLink>();
   protected readonly auth = inject(AuthService);
   protected readonly finance = inject(FinanceService);
-  private readonly content = inject(ContentService);
+  protected readonly content = inject(ContentService);
   protected readonly today = todayIso();
   protected readonly wishes = computed(() => wishesFor(this.content.families(), todayIso().slice(5)));
   protected wishUrl(w: TodayWish): string {

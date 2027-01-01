@@ -4,10 +4,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   selector: 'app-section-heading',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <span class="kick">{{ kickerTa() }}@if (kickerTa()) { · }{{ kicker() }}</span>
+    <span class="kick">{{ kickerTa() || kicker() }}</span>
     <h2 class="h2">
-      @if (titleTa()) { <span class="ta">{{ titleTa() }}</span> }
-      {{ title() }}
+      {{ titleTa() || title() }}
     </h2>`,
 })
 export class SectionHeadingComponent {

@@ -1,3 +1,4 @@
+import { initialsOf } from '../core/tamil';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 
 /** Round portrait: the uploaded photo, or the initials on a maroon badge when there is none. */
@@ -18,5 +19,5 @@ export class AvatarComponent {
   /** A photo that cannot be loaded gives way to the initials; a new photo gets a new chance. */
   protected readonly broken = linkedSignal({ source: this.photo, computation: () => false });
   protected readonly initials = computed(() =>
-    this.name().replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).slice(-2).map(w => w[0]).join('').toUpperCase());
+    initialsOf(this.name().replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).slice(-2)));
 }

@@ -1,3 +1,4 @@
+import { onWebsite } from '../core/tamil';
 import { ChangeDetectionStrategy, Component, computed, forwardRef, input, model, signal } from '@angular/core';
 import { AbstractControl, ControlValueAccessor, NG_VALUE_ACCESSOR, ValidationErrors } from '@angular/forms';
 import { COUNTRIES, Country, formatPhone, isPhone, parsePhone } from '../core/phone';
@@ -15,16 +16,17 @@ let nextId = 0;
   template: `
     <div class="ph-top"><label [attr.for]="id">{{ label() }}</label><ng-content /></div>
     <div class="ph-box" [class.bad]="message()" [class.off]="disabled()">
-      <span class="ph-cc"><span aria-hidden="true">{{ country().dial === '+' ? 'Other' : country().dial }} ▾</span>
-        <select aria-label="Country code" [disabled]="disabled()" (change)="pick($any($event.target).value)">
+      <span class="ph-cc"><span aria-hidden="true">{{ country().dial === '+' ? (web ? 'பிற' : 'Other') : country().dial }} ▾</span>
+        <select [attr.aria-label]="web ? 'நாட்டுக் குறியீடு' : 'Country code'" [disabled]="disabled()" (change)="pick($any($event.target).value)">
           @for (c of countries; track c.code) { <option [value]="c.code" [selected]="c.code === country().code">{{ c.name }}{{ c.dial === '+' ? '' : ' (' + c.dial + ')' }}</option> }
         </select></span>
       <input [id]="id" type="tel" inputmode="tel" autocomplete="off" [disabled]="disabled()" [value]="number()" [attr.aria-invalid]="!!message()"
-        [placeholder]="country().code === 'IN' ? '98765 43210' : 'Mobile number'" (input)="type($any($event.target).value)" (blur)="leave()" />
+        [placeholder]="country().code === 'IN' ? '98765 43210' : web ? 'கைபேசி எண்' : 'Mobile number'" (input)="type($any($event.target).value)" (blur)="leave()" />
     </div>
     @if (message()) { <small class="err" role="alert">{{ message() }}</small> }`,
 })
 export class PhoneInputComponent implements ControlValueAccessor {
+  protected readonly web = onWebsite();
   readonly label = input('Mobile number');
   readonly value = model<string>('');
   readonly disabled = input(false);
@@ -39,8 +41,8 @@ export class PhoneInputComponent implements ControlValueAccessor {
   protected readonly number = computed(() => parsePhone(this.value()).number);
   protected readonly message = computed(() => {
     if (this.disabled() || isPhone(this.value())) return '';
-    if (!this.value()) return this.showError() ? 'Required.' : '';
-    return this.showError() || this.left() ? `Check the number${this.country().dial === '+' ? ' (start with the country code)' : ''}.` : '';
+    if (!this.value()) return this.showError() ? (this.web ? 'தேவை.' : 'Required.') : '';
+    return this.showError() || this.left() ? this.web ? 'எண்ணைச் சரிபார்க்கவும்.' : `Check the number${this.country().dial === '+' ? ' (start with the country code)' : ''}.` : '';
   });
 
   protected pick(code: string): void {

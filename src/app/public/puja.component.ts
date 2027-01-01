@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ta } from '../core/tamil';
 import { ContentService } from '../core/content.service';
 import { GalleryItem, POOJA_TYPES, PoojaType } from '../core/models';
 import { ParallaxDirective } from '../shared/parallax.directive';
@@ -16,26 +17,27 @@ import { SectionHeadingComponent } from '../shared/section-heading.component';
       <div class="wrap">
         <app-section-heading [kickerTa]="v().kickerTa" [kicker]="v().kicker" [titleTa]="v().titleTa" [title]="v().title" />
         <app-rates />
-        <h3 class="sub-h" id="gallery"><span class="ta">பூஜை படங்கள்</span> · Gallery</h3>
-        <div class="tabs" role="group" aria-label="Filter gallery">
-          @for (c of categories; track c) { <button type="button" [attr.aria-pressed]="c === category()" (click)="category.set(c); limit.set(8)">{{ c }}</button> }
+        <h3 class="sub-h" id="gallery"><span class="ta">பூஜை படங்கள்</span></h3>
+        <div class="tabs" role="group" aria-label="படத் தேர்வு">
+          @for (c of categories; track c) { <button type="button" [attr.aria-pressed]="c === category()" (click)="category.set(c); limit.set(8)">{{ label(c) }}</button> }
         </div>
         <div class="grid g3">
           @for (g of shown(); track g.id) {
             <figure class="gl-card" appReveal>
               <app-photo [src]="g.image" [alt]="g.title" />
-              <span class="gl-chip">{{ g.category }}</span>
+              <span class="gl-chip">{{ label(g.category) }}</span>
               <figcaption><b>{{ g.title }}</b></figcaption>
             </figure>
-          } @empty { <p class="muted">No items.</p> }
+          } @empty { <p class="muted">படங்கள் இல்லை.</p> }
         </div>
         @if (items().length > shown().length) {
-          <p class="center mt"><button type="button" class="btn btn-gold" (click)="more()">See more</button></p>
+          <p class="center mt"><button type="button" class="btn btn-gold" (click)="more()">மேலும் காண</button></p>
         }
       </div>
     </section>`,
 })
 export class PujaComponent {
+  protected readonly label = ta;
   private readonly content = inject(ContentService);
   private readonly gallery = this.content.gallery;
   protected readonly v = computed(() => this.content.site().puja);

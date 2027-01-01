@@ -1,3 +1,4 @@
+import { tamilWords } from '../core/tamil';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -56,8 +57,11 @@ import { BulkUploadComponent } from './bulk-upload.component';
         <div class="df-fields">
             <app-field class="df-wide" [label]="isFamily() ? 'Family name (குடும்பம்)' : 'Full name (பெயர்)'" [control]="form.controls.name" [errors]="{ required: 'Required.' }"><input formControlName="name" /></app-field>
             @if (isFamily()) { <app-field label="Head of family" [control]="form.controls.member"><input formControlName="member" /></app-field> }
+            <app-field class="df-wide" label="Name in Tamil (shown on the website)" [control]="form.controls.nameTa"><input formControlName="nameTa" /></app-field>
+            @if (isFamily()) { <app-field label="Head of family in Tamil" [control]="form.controls.memberTa"><input formControlName="memberTa" /></app-field> }
             <app-contact-numbers class="df-full" [mobile]="form.controls.mobile.value" (mobileChange)="form.controls.mobile.setValue($event)" [whatsapp]="headWhatsapp()" (whatsappChange)="headWhatsapp.set($event)" [showError]="tried()" />
             <app-field label="Place / village" [control]="form.controls.place"><input formControlName="place" /></app-field>
+            <app-field label="Place in Tamil" [control]="form.controls.placeTa"><input formControlName="placeTa" /></app-field>
             <app-field label="Registration date (பதிவு நாள்)" [control]="form.controls.registeredOn"><input type="date" formControlName="registeredOn" /></app-field>
             <app-field label="Fund supported" [control]="form.controls.fundId"><select formControlName="fundId"><option value="">—</option>@for (s of finance.openFunds(); track s.fund.id) { <option [value]="s.fund.id">{{ s.fund.nameEn }}</option> }</select></app-field>
             <app-field class="df-full" label="Address (விலாசம்)" [control]="form.controls.address"><textarea rows="2" formControlName="address"></textarea></app-field>
@@ -97,6 +101,7 @@ import { BulkUploadComponent } from './bulk-upload.component';
                 </header>
                 <div class="mc-grid">
                   <label>Name *<input [value]="p.name" (input)="setPerson($index, { name: val($event) })" /></label>
+                  <label>Name in Tamil<input [value]="p.nameTa ?? ''" (input)="setPerson($index, { nameTa: val($event) })" /></label>
                   <label>Relation<input placeholder="Wife, Son, Daughter…" [value]="p.relation ?? ''" (input)="setPerson($index, { relation: val($event) })" /></label>
                 </div>
                 @if (p.name && p.name.trim() === form.controls.member.value.trim()) {
@@ -170,7 +175,7 @@ import { BulkUploadComponent } from './bulk-upload.component';
         <li class="dr-head" aria-hidden="true"><span>Donor</span><span>Mobile</span><span class="num">Collected</span><span>Honour board</span><span></span></li>
         @for (f of pageRows(); track f.id) {
           <li>
-            <button type="button" class="dl-who" (click)="edit(f)"><app-avatar [name]="f.name" [photo]="f.photo" /><span><b>{{ f.name }}@if (f.kind === 'Individual') { <em>Individual</em> }</b><small>{{ about(f) }}</small></span></button>
+            <button type="button" class="dl-who" (click)="edit(f)"><app-avatar [name]="f.nameTa || f.name" [photo]="f.photo" /><span><b>{{ f.nameTa || f.name }}@if (f.kind === 'Individual') { <em>Individual</em> }</b><small>{{ about(f) }}</small></span></button>
             <div class="dr-tel">
               @if (f.mobile) {
                 <a [href]="'tel:' + f.mobile">{{ f.mobile }}</a>
@@ -261,7 +266,7 @@ export class FamiliesComponent {
   protected readonly rows = computed(() => {
     const q = this.query().trim().toLowerCase();
     const list = this.content.families().filter(f => (!this.kindFilter() || (this.kindFilter() === 'nomobile' ? this.missingNumber(f) : (f.kind ?? 'Family') === this.kindFilter()))
-      && (!q || [f.name, f.member, f.place, f.mobile, ...(f.people ?? []).map(p => p.name)].join(' ').toLowerCase().includes(q)));
+      && (!q || [f.name, f.member, f.place, f.mobile, ...(f.people ?? []).map(p => p.name), tamilWords(f)].join(' ').toLowerCase().includes(q)));
     if (this.sort() === 'recent') return list.reverse(); // stored in the order added
     return list.sort((a, b) => this.sort() === 'amount' ? this.collected(b) - this.collected(a) : a.name.localeCompare(b.name));
   });
@@ -283,12 +288,12 @@ export class FamiliesComponent {
   /** Second line under the name: place, members, and the head of family when the family name does not already say it. */
   protected about(f: Family): string {
     const members = f.people?.length ?? 0;
-    const head = f.member && !f.name.toLowerCase().includes(f.member.toLowerCase()) ? f.member : '';
-    return [head, f.place, members ? `${members} member${members > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+    const head = f.member && !f.name.toLowerCase().includes(f.member.toLowerCase()) ? f.memberTa || f.member : '';
+    return [head, f.placeTa || f.place, members ? `${members} member${members > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
   }
 
   protected readonly form = this.fb.group({
-    name: ['', [Validators.required, Validators.pattern(/\S/)]], member: [''],
+    name: ['', [Validators.required, Validators.pattern(/\S/)]], member: [''], nameTa: [''], memberTa: [''], placeTa: [''],
     kind: this.fb.control<DonorKind>('Family'), year: [new Date().getFullYear(), [Validators.required, Validators.min(1900)]], consent: [false],
     mobile: [''], rasi: [''], star: [''], birthDate: [''], weddingDate: [''], address: [''], registeredOn: [''], place: [''], dedication: [''], fundId: [''], photo: [''], headPhoto: [''],
   });
@@ -323,7 +328,7 @@ export class FamiliesComponent {
     this.celebs.set((family?.celebrations ?? []).map(c => ({ ...c })));
     this.headWhatsapp.set(family?.whatsapp);
     this.tried.set(false);
-    this.form.reset({ mobile: '', rasi: '', star: '', birthDate: '', weddingDate: '', address: '', registeredOn: family ? '' : todayIso(), place: '', dedication: '', fundId: '', photo: '', headPhoto: '', ...(family ?? { name: '', member: '', kind: 'Family', year: new Date().getFullYear(), consent: false }) });
+    this.form.reset({ nameTa: '', memberTa: '', placeTa: '', mobile: '', rasi: '', star: '', birthDate: '', weddingDate: '', address: '', registeredOn: family ? '' : todayIso(), place: '', dedication: '', fundId: '', photo: '', headPhoto: '', ...(family ?? { name: '', member: '', kind: 'Family', year: new Date().getFullYear(), consent: false }) });
     this.step.set('basic');
     this.editing.set(family ?? {});
     window.scrollTo({ top: 0 });

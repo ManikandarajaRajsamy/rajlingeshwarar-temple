@@ -18,37 +18,36 @@ const AUTO_ADVANCE_MS = 6000;
   imports: [PhotoComponent, ParallaxDirective, NoticesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section id="home" class="hx" aria-roledescription="carousel" aria-label="Temple highlights"
+    <section id="home" class="hx" aria-roledescription="carousel" aria-label="ஆலயச் சிறப்புகள்"
       (mouseenter)="paused.set(true)" (mouseleave)="paused.set(false)" (focusin)="paused.set(true)" (focusout)="paused.set(false)">
       <div class="wrap hx-in">
         <div class="hx-text">
           <div class="hx-slide">
             <!-- every slide keeps its place, so the banner is as tall as the longest one and never jumps -->
             @for (s of slides(); track $index; let i = $index) {
-              <div class="hx-copy" [class.on]="i === index()" role="group" aria-roledescription="slide" [attr.aria-label]="'Slide ' + (i + 1) + ' of ' + slides().length">
-                <span class="hx-ta">{{ s.titleTa }}</span>
-                <h1>{{ s.titleEn }}</h1>
+              <div class="hx-copy" [class.on]="i === index()" role="group" aria-roledescription="slide" [attr.aria-label]="'படம் ' + (i + 1) + ' / ' + slides().length">
+                                <h1>{{ s.titleTa || s.titleEn }}</h1>
                 <p>{{ s.text }}</p>
               </div>
             }
           </div>
           <dl class="hx-stats">
-            <div><dt>{{ stats().donors }}</dt><dd>Donor families</dd></div>
-            <div><dt>{{ stats().poojas }}</dt><dd>Poojas this month</dd></div>
-            <div><dt>{{ stats().services }}</dt><dd>Pooja services</dd></div>
+            <div><dt>{{ stats().donors }}</dt><dd>நன்கொடைக் குடும்பங்கள்</dd></div>
+            <div><dt>{{ stats().poojas }}</dt><dd>இம்மாதப் பூஜைகள்</dd></div>
+            <div><dt>{{ stats().services }}</dt><dd>பூஜை சேவைகள்</dd></div>
           </dl>
           <div class="hx-acts">
-            <a class="btn btn-red" href="/" (click)="scroll.to('events', $event)">View Poojas</a>
-            <a class="btn btn-line" [href]="'tel:' + phone()">Call {{ temple().phone }}</a>
+            <a class="btn btn-red" href="/" (click)="scroll.to('events', $event)">பூஜைகளைக் காண</a>
+            <a class="btn btn-line" [href]="'tel:' + phone()">அழைக்க {{ temple().phone }}</a>
           </div>
           <div class="hx-ctl">
-            <button type="button" class="hx-arr" aria-label="Previous slide" (click)="go(index() - 1)">&#10094;</button>
+            <button type="button" class="hx-arr" aria-label="முந்தைய படம்" (click)="go(index() - 1)">&#10094;</button>
             <span class="hx-dots">
               @for (s of slides(); track $index; let i = $index) {
-                <button type="button" [attr.aria-label]="'Go to slide ' + (i + 1)" [attr.aria-current]="i === index()" (click)="go(i)"></button>
+                <button type="button" [attr.aria-label]="'படம் ' + (i + 1)" [attr.aria-current]="i === index()" (click)="go(i)"></button>
               }
             </span>
-            <button type="button" class="hx-arr" aria-label="Next slide" (click)="go(index() + 1)">&#10095;</button>
+            <button type="button" class="hx-arr" aria-label="அடுத்த படம்" (click)="go(index() + 1)">&#10095;</button>
             <span class="hx-count"><b>{{ pad(index() + 1) }}</b> / {{ pad(slides().length) }}</span>
           </div>
         </div>
@@ -56,7 +55,7 @@ const AUTO_ADVANCE_MS = 6000;
           <span class="hx-block" aria-hidden="true"></span>
           <div class="hx-frame">
             @for (s of slides(); track $index; let i = $index) {
-              <app-photo class="hx-photo" [class.on]="i === index()" [src]="s.image" [alt]="s.titleEn" [style.--x.%]="s.x ?? 50" [style.--y.%]="s.y ?? 50" [style.--zoom]="s.zoom ?? 1" [style.--mx.%]="s.mx ?? s.x ?? 50" [style.--my.%]="s.my ?? s.y ?? 50" [style.--mzoom]="s.mzoom ?? s.zoom ?? 1" />
+              <app-photo class="hx-photo" [class.on]="i === index()" [src]="s.image" [alt]="s.titleTa || s.titleEn" [style.--x.%]="s.x ?? 50" [style.--y.%]="s.y ?? 50" [style.--zoom]="s.zoom ?? 1" [style.--mx.%]="s.mx ?? s.x ?? 50" [style.--my.%]="s.my ?? s.y ?? 50" [style.--mzoom]="s.mzoom ?? s.zoom ?? 1" />
             }
           </div>
         </div>

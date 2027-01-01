@@ -2,13 +2,13 @@
 export const SECTIONS: readonly { id: string; label: string; menu?: string }[] = [
   { id: 'notices', label: 'News & Wishes list' },
   { id: 'trustees', label: 'Founder president' },
-  { id: 'about', label: 'About the temple', menu: 'About' },
-  { id: 'puja', label: 'Pooja rates and gallery', menu: 'Puja' },
-  { id: 'donors', label: 'Donors', menu: 'Donors' },
+  { id: 'about', label: 'About the temple', menu: 'ஆலயம்' },
+  { id: 'puja', label: 'Pooja rates and gallery', menu: 'பூஜை' },
+  { id: 'donors', label: 'Donors', menu: 'நன்கொடையாளர்' },
   { id: 'wishes', label: 'Wishes' },
-  { id: 'events', label: 'Events', menu: 'Events' },
-  { id: 'news', label: 'News', menu: 'News' },
-  { id: 'contact', label: 'Connect with us', menu: 'Contact' },
+  { id: 'events', label: 'Events', menu: 'நிகழ்வுகள்' },
+  { id: 'news', label: 'News', menu: 'செய்திகள்' },
+  { id: 'contact', label: 'Connect with us', menu: 'தொடர்பு' },
 ];
 
 /** The saved order; a section it does not name (added later) keeps its place at the end. */

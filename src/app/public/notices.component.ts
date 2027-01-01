@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { TA_MONTHS } from '../core/tamil';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ContentService } from '../core/content.service';
@@ -13,7 +14,7 @@ interface Notice {
   days: number; when: string; date: Date; image?: string; video?: string; link: string[];
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS = TA_MONTHS;
 
 /** The banner's notice list: recent news first, then the coming wishes. The admin sets how far back and ahead. */
 @Component({
@@ -23,8 +24,8 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
   template: `
     @if (set().show && all().length) {
       <div class="hx-news-head">
-        <b><i aria-hidden="true"></i>News &amp; Wishes</b>
-        <span class="hx-news-tabs" role="group" aria-label="Filter news and wishes">
+        <b><i aria-hidden="true"></i>செய்திகள் &amp; வாழ்த்துகள்</b>
+        <span class="hx-news-tabs" role="group" aria-label="செய்திகள், வாழ்த்துகள் தேர்வு">
           @for (t of tabs; track t.id) { <button type="button" [attr.aria-pressed]="tab() === t.id" (click)="tab.set(t.id); expanded.set(false)">{{ t.label }} <i>{{ count(t.id) }}</i></button> }
         </span>
       </div>
@@ -33,10 +34,10 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
           <li [class.now]="n.kind === 'wish' && n.days === 0">
             <a class="hx-news-item" [routerLink]="n.link"><ng-container *ngTemplateOutlet="row; context: { $implicit: n }" /></a>
           </li>
-        } @empty { <li class="hx-news-none">{{ tab() === 'news' ? 'No news in the past ' + set().newsDays + ' days.' : 'No wishes in the coming ' + set().wishDays + ' days.' }}</li> }
+        } @empty { <li class="hx-news-none">{{ tab() === 'news' ? 'கடந்த ' + set().newsDays + ' நாட்களில் செய்தி இல்லை.' : 'வரும் ' + set().wishDays + ' நாட்களில் வாழ்த்து இல்லை.' }}</li> }
       </ul>
       @if (hidden() || expanded()) {
-        <div class="hx-news-foot"><button type="button" [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">{{ expanded() ? 'Show less' : 'Show all (' + count(tab()) + ')' }}</button></div>
+        <div class="hx-news-foot"><button type="button" [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">{{ expanded() ? 'குறைவாகக் காட்டு' : 'அனைத்தும் (' + count(tab()) + ')' }}</button></div>
       }
     }
     <ng-template #row let-n>
@@ -55,7 +56,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export class NoticesComponent {
   private readonly content = inject(ContentService);
   protected readonly tabs: { id: 'all' | NoticeKind; label: string }[] = [
-    { id: 'all', label: 'All' }, { id: 'news', label: 'News' }, { id: 'wish', label: 'Wishes' },
+    { id: 'all', label: 'அனைத்தும்' }, { id: 'news', label: 'செய்திகள்' }, { id: 'wish', label: 'வாழ்த்துகள்' },
   ];
   protected readonly tab = signal<'all' | NoticeKind>('all');
 
@@ -63,9 +64,9 @@ export class NoticesComponent {
 
   private readonly wishes = computed<Notice[]>(() => comingCelebrations(this.content.honourFamilies(), this.set().wishDays).map(c => ({
     key: `w-${c.key}`, kind: 'wish' as const, days: c.days, date: c.date, when: this.when(c.days, c.date),
-    tag: c.kind === 'Birthday' ? 'Birthday' : 'Anniversary',
+    tag: c.kind === 'Birthday' ? 'பிறந்தநாள்' : 'திருமண நாள்',
     // the greeting is for the day itself; before that it is only announced
-    title: c.days === 0 ? `${c.kind === 'Birthday' ? 'Happy Birthday' : 'Happy Wedding Anniversary'}, ${c.who}` : `Upcoming ${c.kind === 'Birthday' ? 'birthday' : 'wedding anniversary'}: ${c.who}`,
+    title: c.days === 0 ? `${c.kind === 'Birthday' ? 'இனிய பிறந்தநாள் வாழ்த்துகள்' : 'இனிய திருமண நாள் வாழ்த்துகள்'}, ${c.who}` : `வரவிருக்கும் ${c.kind === 'Birthday' ? 'பிறந்தநாள்' : 'திருமண நாள்'}: ${c.who}`,
     detail: [c.family.name, c.family.place].filter(Boolean).join(' · '),
     image: celebrantPhoto(c.family, c.who), link: ['/donor', c.family.id],
   })));
@@ -73,7 +74,7 @@ export class NoticesComponent {
   private readonly news = computed<Notice[]>(() => this.content.news().filter(n => n.date >= offsetIso(-this.set().newsDays)).sort((a, b) => b.date.localeCompare(a.date)).map(n => {
     const date = new Date(`${n.date}T00:00:00`);
     return {
-      key: `n-${n.id}`, kind: 'news' as const, days: 0, date, when: this.when(-1, date), tag: 'News', title: n.title,
+      key: `n-${n.id}`, kind: 'news' as const, days: 0, date, when: this.when(-1, date), tag: 'செய்தி', title: n.title,
       detail: n.body.split('\n')[0], image: n.image, video: n.video, link: ['/news', n.id],
     };
   }));
@@ -99,6 +100,6 @@ export class NoticesComponent {
 
   protected month = (d: Date) => MONTHS[d.getMonth()];
   private when(days: number, date: Date): string {
-    return days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+    return days === 0 ? 'இன்று' : days === 1 ? 'நாளை' : `${date.getDate()} ${MONTHS[date.getMonth()]}`;
   }
 }

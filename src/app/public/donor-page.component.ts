@@ -17,17 +17,17 @@ import { SiteHeaderComponent } from './site-header.component';
     <app-site-header [solid]="true" />
     <main id="main" class="donor-page">
       <div class="wrap">
-        <nav class="crumbs" aria-label="Breadcrumb">
-          <a href="/" (click)="scroll.to('home', $event)">Home</a><span>/</span>
-          <a href="/" (click)="scroll.to('donors', $event)">Donors</a><span>/</span>
-          <b>{{ family()?.name ?? 'Not found' }}</b>
+        <nav class="crumbs" aria-label="வழித்தடம்">
+          <a href="/" (click)="scroll.to('home', $event)">முகப்பு</a><span>/</span>
+          <a href="/" (click)="scroll.to('donors', $event)">நன்கொடையாளர்கள்</a><span>/</span>
+          <b>{{ family()?.name ?? 'கிடைக்கவில்லை' }}</b>
         </nav>
         @if (family(); as f) {
           <app-donor-detail [family]="f" />
         } @else {
-          <p class="muted">This donor is not listed.</p>
+          <p class="muted">இந்த நன்கொடையாளர் பட்டியலில் இல்லை.</p>
         }
-        <p class="mt"><a class="btn btn-line" href="/" (click)="scroll.to('donors', $event)">Back to all donors</a></p>
+        <p class="mt"><a class="btn btn-line" href="/" (click)="scroll.to('donors', $event)">அனைத்து நன்கொடையாளர்களும்</a></p>
       </div>
     </main>
     <app-site-footer />`,

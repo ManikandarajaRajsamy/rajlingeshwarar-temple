@@ -1,3 +1,4 @@
+import { tamilWords } from '../core/tamil';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ContentService } from '../core/content.service';
@@ -68,7 +69,7 @@ const kindOf = (d: Donation): Kind => d.eventId ? 'event' : d.source === 'pooja'
                 @for (d of part.items; track d.id) {
                   <li [class.void]="d.status !== 'Registered'">
                     <time [attr.datetime]="d.date"><b>{{ d.date.slice(8) }}</b><small>{{ weekday(d.date) }}</small></time>
-                    <div class="dn-who"><b>{{ d.tax?.name || d.donorName }}</b><small>@if (d.family && d.family !== d.donorName) { {{ d.family }} · }{{ contactOf(d) || 'No mobile' }}</small></div>
+                    <div class="dn-who"><b>{{ content.tamilName(d.tax?.name || d.donorName, d.family) }}</b><small>@if (d.family && d.family !== d.donorName) { {{ content.tamilName(d.family) }} · }{{ contactOf(d) || 'No mobile' }}</small></div>
                     <div class="dn-fund">@if (d.pooja) { <span [title]="d.pooja">{{ d.pooja }}</span><small>{{ d.poojaDate! | shortDate }}</small> } @else { <span>{{ finance.fundName(d.fundId) }}</span> }</div>
                     <div class="dn-pay"><b>{{ d.method }}@if (d.reference && d.reference !== '—') { · {{ d.reference }} }</b><small>{{ d.receiptNo || 'No receipt' }}</small></div>
                     <div class="dn-state"><span [attr.data-s]="statusOf(d)">{{ statusOf(d) }}</span>@if (d.voidedOn) { <small>{{ d.voidedOn | shortDate }}@if (d.replacedBy) { · now {{ d.replacedBy }} }</small> }</div>
@@ -92,7 +93,7 @@ const kindOf = (d: Donation): Kind => d.eventId ? 'event' : d.source === 'pooja'
 })
 export class DonationsAdminComponent {
   protected readonly finance = inject(FinanceService);
-  private readonly content = inject(ContentService);
+  protected readonly content = inject(ContentService);
   private readonly store = inject(StoreService);
   private readonly toast = inject(ToastService);
 
@@ -148,7 +149,7 @@ export class DonationsAdminComponent {
   protected readonly rows = computed(() => {
     const q = this.query().trim().toLowerCase();
     const list = this.all().filter(d => (!this.kind() || kindOf(d) === this.kind()) && (this.history() || d.status === 'Registered') && (!this.fund() || d.fundId === this.fund()) && (!this.method() || d.method === this.method())
-      && (!q || [d.donorName, d.family, d.mobile, d.reference, d.receiptNo, d.pooja].join(' ').toLowerCase().includes(q)));
+      && (!q || [d.donorName, d.family, d.mobile, d.reference, d.receiptNo, d.pooja, tamilWords(this.content.familyNamed(d.family))].join(' ').toLowerCase().includes(q)));
     const by: Record<SortKey, (a: Donation, b: Donation) => number> = {
       dateDesc: (a, b) => b.date.localeCompare(a.date), dateAsc: (a, b) => a.date.localeCompare(b.date),
       amountDesc: (a, b) => b.amount - a.amount, amountAsc: (a, b) => a.amount - b.amount,

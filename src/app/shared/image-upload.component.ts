@@ -1,3 +1,4 @@
+import { onWebsite } from '../core/tamil';
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 
 /**
@@ -11,19 +12,20 @@ import { ChangeDetectionStrategy, Component, input, output, signal } from '@angu
   template: `
     <div class="imgup" [class.square]="shape() === 'square'">
       <div class="imgup-prev">
-        @if (value()) { <img [src]="value()" [alt]="label()" /> } @else { <span>No image</span> }
+        @if (value()) { <img [src]="value()" [alt]="label()" /> } @else { <span>{{ web ? 'படம் இல்லை' : 'No image' }}</span> }
       </div>
       <div class="imgup-act">
         <label class="btn btn-line btn-sm">
-          {{ value() ? 'Change image' : 'Upload image' }}
+          {{ value() ? (web ? 'படத்தை மாற்று' : 'Change image') : (web ? 'படம் சேர்' : 'Upload image') }}
           <input type="file" accept="image/*" hidden (change)="pick($event)" />
         </label>
-        @if (value()) { <button type="button" class="btn btn-line btn-sm" (click)="changed.emit('')">Remove</button> }
+        @if (value()) { <button type="button" class="btn btn-line btn-sm" (click)="changed.emit('')">{{ web ? 'நீக்கு' : 'Remove' }}</button> }
         @if (error()) { <small class="err" role="alert">{{ error() }}</small> }
       </div>
     </div>`,
 })
 export class ImageUploadComponent {
+  protected readonly web = onWebsite();
   readonly value = input<string | undefined>('');
   readonly label = input('Image');
   readonly shape = input<'square' | 'wide'>('square');
@@ -36,7 +38,7 @@ export class ImageUploadComponent {
     const file = el.files?.[0];
     el.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) { this.error.set('Please choose an image file.'); return; }
+    if (!file.type.startsWith('image/')) { this.error.set(this.web ? 'படக் கோப்பைத் தேர்வு செய்யவும்.' : 'Please choose an image file.'); return; }
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
@@ -59,7 +61,7 @@ export class ImageUploadComponent {
         const transparent = file.type !== 'image/jpeg' && !!ctx && ctx.getImageData(0, 0, canvas.width, canvas.height).data.some((v, i) => i % 4 === 3 && v < 250);
         this.changed.emit(transparent ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.8));
       };
-      img.onerror = () => this.error.set('That image could not be read.');
+      img.onerror = () => this.error.set(this.web ? 'படத்தைப் படிக்க முடியவில்லை.' : 'That image could not be read.');
       img.src = String(reader.result);
     };
     reader.readAsDataURL(file);

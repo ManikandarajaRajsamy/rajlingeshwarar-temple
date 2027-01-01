@@ -24,11 +24,10 @@ import { SectionHeadingComponent } from '../shared/section-heading.component';
             @case ('feature') {
               <div class="av-grid" [class.few]="beside() < 4" [class.none]="!cards().length">
                 <article class="av-feature" appReveal>
-                  @if (pictures()[0]) { <app-photo [src]="pictures()[0]" alt="Temple" [style.--x.%]="focus()[0].x" [style.--y.%]="focus()[0].y" [style.--zoom]="focus()[0].zoom" /> } @else { <span class="av-none" aria-hidden="true">ॐ</span> }
+                  @if (pictures()[0]) { <app-photo [src]="pictures()[0]" alt="ஆலயம்" [style.--x.%]="focus()[0].x" [style.--y.%]="focus()[0].y" [style.--zoom]="focus()[0].zoom" /> } @else { <span class="av-none" aria-hidden="true">ॐ</span> }
                   <div class="av-fbody">
                     <b class="ta">{{ a().cardTitleTa?.trim() || temple().nameTa }}</b>
-                    <b>{{ a().cardTitle?.trim() || temple().nameEn }}</b>
-                    <p>{{ a().cardPlace?.trim() || temple().location }}</p>
+                                        <p>{{ a().cardPlace?.trim() || temple().locationTa || temple().location }}</p>
                     <a class="btn btn-gold btn-sm" href="/" (click)="scroll.to('puja', $event)">{{ a().button }}</a>
                   </div>
                 </article>
@@ -70,7 +69,7 @@ import { SectionHeadingComponent } from '../shared/section-heading.component';
             @case ('spotlight') {
               @if (cards().length) {
                 <div class="av-spot" [class.one]="cards().length === 1">
-                  <div class="av-picks" role="group" aria-label="Temple highlights">
+                  <div class="av-picks" role="group" aria-label="ஆலயச் சிறப்புகள்">
                     @for (c of cards(); track $index) {
                       <button type="button" [attr.aria-pressed]="$index === picked()" (click)="pick.set($index)"><b aria-hidden="true">{{ $index + 1 }}</b><span>{{ c.title }}</span></button>
                     }
@@ -81,12 +80,12 @@ import { SectionHeadingComponent } from '../shared/section-heading.component';
             }
             @case ('slider') {
               <div class="av-slider" [class.fits]="cards().length < 4">
-                <div class="av-track" #track tabindex="0" role="group" aria-label="Temple highlights">
+                <div class="av-track" #track tabindex="0" role="group" aria-label="ஆலயச் சிறப்புகள்">
                   @for (c of cards(); track $index) { <article class="av-card"><ng-container *ngTemplateOutlet="card; context: { $implicit: c }" /></article> }
                 </div>
                 <div class="av-arrows">
-                  <button type="button" aria-label="Previous" (click)="slide(track, -1)">‹</button>
-                  <button type="button" aria-label="Next" (click)="slide(track, 1)">›</button>
+                  <button type="button" aria-label="முந்தையது" (click)="slide(track, -1)">‹</button>
+                  <button type="button" aria-label="அடுத்தது" (click)="slide(track, 1)">›</button>
                 </div>
               </div>
             }

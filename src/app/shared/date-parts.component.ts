@@ -1,6 +1,8 @@
+import { TA_MONTHS, onWebsite } from '../core/tamil';
 import { ChangeDetectionStrategy, Component, computed, effect, forwardRef, input, output, signal, untracked } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+const TAMIL = TA_MONTHS;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const two = (n: string) => n.padStart(2, '0');
 
@@ -14,11 +16,11 @@ const two = (n: string) => n.padStart(2, '0');
   providers: [{ provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(() => DatePartsComponent) }],
   template: `
     @if (label()) { <span class="cap">{{ label() }}</span> }
-    <div class="box" role="group" [attr.aria-label]="label() || 'Date'" [class.bad]="problem()" (focusout)="touched()">
-      <select class="d" aria-label="Day" [class.empty]="!day()" (change)="pick(day, $event)"><option value="">Day</option>@for (d of days; track d) { <option [value]="d" [selected]="day() === d">{{ +d }}</option> }</select>
-      <select class="m" aria-label="Month" [class.empty]="!month()" (change)="pick(month, $event)"><option value="">Month</option>@for (m of months; track m.value) { <option [value]="m.value" [selected]="month() === m.value">{{ m.name }}</option> }</select>
-      @if (!noYear()) { <input class="y" aria-label="Year" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Year" [value]="year()" (input)="pick(year, $event)" /> }
-      <button type="button" class="x" aria-label="Clear date" title="Clear date" [class.off]="!day() && !month() && !year()" (click)="clear()">×</button>
+    <div class="box" role="group" [attr.aria-label]="label() || (web ? 'தேதி' : 'Date')" [class.bad]="problem()" (focusout)="touched()">
+      <select class="d" [attr.aria-label]="web ? 'நாள்' : 'Day'" [class.empty]="!day()" (change)="pick(day, $event)"><option value="">{{ web ? 'நாள்' : 'Day' }}</option>@for (d of days; track d) { <option [value]="d" [selected]="day() === d">{{ +d }}</option> }</select>
+      <select class="m" [attr.aria-label]="web ? 'மாதம்' : 'Month'" [class.empty]="!month()" (change)="pick(month, $event)"><option value="">{{ web ? 'மாதம்' : 'Month' }}</option>@for (m of months; track m.value) { <option [value]="m.value" [selected]="month() === m.value">{{ m.name }}</option> }</select>
+      @if (!noYear()) { <input class="y" [attr.aria-label]="web ? 'ஆண்டு' : 'Year'" inputmode="numeric" maxlength="4" autocomplete="off" [placeholder]="web ? 'ஆண்டு' : 'Year'" [value]="year()" (input)="pick(year, $event)" /> }
+      <button type="button" class="x" [attr.aria-label]="web ? 'தேதியை அழி' : 'Clear date'" [class.off]="!day() && !month() && !year()" (click)="clear()">×</button>
     </div>
     @if (problem()) { <small class="bad" role="alert">{{ problem() }}</small> } @else if (summary()) { <small>{{ summary() }}</small> }`,
   // one field with three parts; !important because the forms style every select and input on their own
@@ -41,13 +43,14 @@ const two = (n: string) => n.padStart(2, '0');
     small.bad { color: var(--red, #c9393f); }`,
 })
 export class DatePartsComponent implements ControlValueAccessor {
+  protected readonly web = onWebsite();
   readonly label = input('');
   readonly value = input<string | undefined>(undefined);
   readonly noYear = input(false);
   readonly valueChange = output<string>();
 
   protected readonly days = Array.from({ length: 31 }, (_, i) => two(String(i + 1)));
-  protected readonly months = MONTHS.map((name, i) => ({ name, value: two(String(i + 1)) }));
+  protected readonly months = (onWebsite() ? TAMIL : MONTHS).map((name, i) => ({ name, value: two(String(i + 1)) }));
   protected readonly day = signal('');
   protected readonly month = signal('');
   protected readonly year = signal('');
@@ -59,8 +62,8 @@ export class DatePartsComponent implements ControlValueAccessor {
   protected readonly problem = computed(() => {
     const d = this.day(), m = this.month(), y = this.noYear() ? '2000' : this.year();
     if (!d && !m && (this.noYear() || !y)) return '';
-    if (!d || !m || y.length < 4) return this.noYear() ? 'Choose day and month.' : 'Fill day, month and year.';
-    return this.build() ? '' : 'There is no such date.';
+    if (!d || !m || y.length < 4) return this.web ? 'நாள், மாதம்' + (this.noYear() ? '' : ', ஆண்டு') + ' தேர்வு செய்யவும்.' : this.noYear() ? 'Choose day and month.' : 'Fill day, month and year.';
+    return this.build() ? '' : this.web ? 'இப்படி ஒரு தேதி இல்லை.' : 'There is no such date.';
   });
 
   /** The date read back in words, with the age, so a slip in the year shows at once. */
@@ -68,8 +71,8 @@ export class DatePartsComponent implements ControlValueAccessor {
     if (this.noYear() || !this.day() || !this.month() || !this.build()) return '';
     const date = new Date(+this.year(), +this.month() - 1, +this.day()), now = new Date();
     const age = now.getFullYear() - date.getFullYear() - (now < new Date(now.getFullYear(), date.getMonth(), date.getDate()) ? 1 : 0);
-    const words = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-    return age > 0 ? `${words} · ${age} year${age > 1 ? 's' : ''} ago` : words;
+    const words = date.toLocaleDateString(this.web ? 'ta-IN' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    return age > 0 ? this.web ? `${words} · ${age} ஆண்டுகளுக்கு முன்` : `${words} · ${age} year${age > 1 ? 's' : ''} ago` : words;
   });
 
   protected clear(): void {

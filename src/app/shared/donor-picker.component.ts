@@ -1,3 +1,4 @@
+import { tamilNameOf, tamilWords } from '../core/tamil';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ContentService } from '../core/content.service';
@@ -24,11 +25,11 @@ type Row = { key: string; family: Family; person: string; photo?: string };
         <ul class="ac-list" role="listbox">
           @for (r of rows(); track r.key; let i = $index) {
             <li role="option" [attr.aria-selected]="i === active()" [class.on]="i === active()" (mousedown)="$event.preventDefault(); pick(r)">
-              <app-avatar [name]="r.person || r.family.name" [photo]="r.photo" />
+              <app-avatar [name]="ta(r, r.person || r.family.name)" [photo]="r.photo" />
               @if (r.person) {
-                <span><b>{{ r.person }}</b><small>Member of {{ r.family.name }}</small></span>
+                <span><b>{{ ta(r, r.person) }}</b><small>Member of {{ ta(r, r.family.name) }}</small></span>
               } @else {
-                <span><b>{{ r.family.name }}</b><small>{{ r.family.kind ?? 'Family' }}@if (r.family.member && r.family.member !== r.family.name) { · {{ r.family.member }} }@if (r.family.place) { · {{ r.family.place }} }</small></span>
+                <span><b>{{ ta(r, r.family.name) }}</b><small>{{ r.family.kind ?? 'Family' }}@if (r.family.member && r.family.member !== r.family.name) { · {{ ta(r, r.family.member) }} }@if (r.family.place) { · {{ r.family.placeTa || r.family.place }} }</small></span>
               }
             </li>
           } @empty { <li class="muted">No match. It will be added as a new donor.</li> }
@@ -46,14 +47,16 @@ export class DonorPickerComponent {
   protected readonly open = signal(false);
   protected readonly active = signal(0);
 
+  protected ta = (r: Row, name: string) => tamilNameOf(r.family, name);
+
   /** Every family; while searching, the members whose names match come first. */
   protected readonly rows = computed<Row[]>(() => {
     const q = this.query().trim().toLowerCase();
     const has = (text: string) => text.toLowerCase().includes(q);
     const families = [...this.content.families()].sort((a, b) => a.name.localeCompare(b.name));
-    const people: Row[] = !q ? [] : families.filter(f => f.kind !== 'Individual').flatMap(f => membersOf(f).filter(has)
+    const people: Row[] = !q ? [] : families.filter(f => f.kind !== 'Individual').flatMap(f => membersOf(f).filter(m => has(`${m} ${tamilNameOf(f, m)}`))
       .map(person => ({ key: `${f.id}:${person}`, family: f, person, photo: f.people?.find(p => p.name.trim() === person)?.photo || (person === f.member.trim() ? f.headPhoto : undefined) })));
-    const whole: Row[] = families.filter(f => has([f.name, f.member, f.place, ...(f.people ?? []).map(p => p.name)].join(' ')))
+    const whole: Row[] = families.filter(f => has([f.name, f.member, f.place, ...(f.people ?? []).map(p => p.name), tamilWords(f)].join(' ')))
       .map(f => ({ key: f.id, family: f, person: '', photo: f.photo }));
     return [...people, ...whole];
   });

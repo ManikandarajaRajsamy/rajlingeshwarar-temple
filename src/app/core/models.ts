@@ -16,6 +16,9 @@ export interface TempleProfile {
   phone: string;
   email: string;
   address: string;
+  /** The website is in Tamil; receipts keep the English address above. */
+  addressTa?: string;
+  locationTa?: string;
   /** Printed on receipts; left blank on the sheet until entered. */
   pan?: string;
   reg12a?: string;
@@ -162,12 +165,16 @@ export type CelebrationKind = (typeof CELEBRATION_KINDS)[number];
 /** A birthday or wedding anniversary to wish a donor family. Only month and day are kept ("MM-DD"). */
 export interface Celebration { who: string; kind: CelebrationKind; md: string; /** Optional WhatsApp number of the person, so visitors can send wishes (only add with their consent). */ phone?: string; }
 
-export interface FamilyMember { name: string; relation?: string; photo?: string; mobile?: string; /** Only when it differs from the mobile. */ whatsapp?: string; rasi?: string; star?: string; birthDate?: string; weddingDate?: string; }
+export interface FamilyMember { name: string; /** As the website shows it. */ nameTa?: string; relation?: string; photo?: string; mobile?: string; /** Only when it differs from the mobile. */ whatsapp?: string; rasi?: string; star?: string; birthDate?: string; weddingDate?: string; }
 
 export interface Family { /** Photo of the head of the family; `photo` is the family as a whole. */ headPhoto?: string;
   id: string;
   name: string;
   member: string;
+  /** The Tamil spellings the website shows. Payments and receipts keep using the names above. */
+  nameTa?: string;
+  memberTa?: string;
+  placeTa?: string;
   year: number;
   consent: boolean;
   /** Contact number, filled into bookings. Never shown on the public site. */

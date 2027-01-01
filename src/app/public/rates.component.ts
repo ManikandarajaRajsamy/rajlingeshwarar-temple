@@ -11,24 +11,24 @@ import { RevealDirective } from '../shared/reveal.directive';
     @if (rates().items.length) {
       <div id="rates" class="rt" appReveal>
         <div class="rt-head">
-          <h3><span class="ta">{{ rates().titleTa }}</span>{{ rates().title }}</h3>
-          <a class="btn btn-gold btn-sm" [href]="'tel:' + phoneDigits()">Call to book · {{ temple().phone }}</a>
+          <h3>{{ rates().titleTa || rates().title }}</h3>
+          <a class="btn btn-gold btn-sm" [href]="'tel:' + phoneDigits()">முன்பதிவுக்கு · {{ temple().phone }}</a>
         </div>
-        <p class="plist-hint">Tap a pooja to book it on WhatsApp</p>
+        <p class="plist-hint">WhatsApp-இல் முன்பதிவு செய்ய பூஜையைத் தொடவும்</p>
         <ul class="plist">
           @for (r of shown(); track $index) {
             <li>
               <span class="plist-name">
-                <b class="ta">{{ r.nameTa }}</b>
-                <small><span>{{ plain(r.nameEn) }}</span>@if (together(r.nameEn)) { <em>Together</em> }</small>
+                <b class="ta">{{ r.nameTa || plain(r.nameEn) }}</b>
+                <small>@if (together(r.nameEn)) { <em>சேர்த்து</em> }</small>
               </span>
-              @if (r.price === null) { <span class="plist-price ask">On request</span> } @else { <span class="plist-price">₹{{ r.price.toLocaleString('en-IN') }}</span> }
-              <a class="plist-book" [href]="book(r)" target="_blank" rel="noopener" [attr.aria-label]="'Book ' + plain(r.nameEn) + ' on WhatsApp'">Book</a>
+              @if (r.price === null) { <span class="plist-price ask">கேட்டறியவும்</span> } @else { <span class="plist-price">₹{{ r.price.toLocaleString('en-IN') }}</span> }
+              <a class="plist-book" [href]="book(r)" target="_blank" rel="noopener" [attr.aria-label]="(r.nameTa || plain(r.nameEn)) + ' – WhatsApp முன்பதிவு'">முன்பதிவு</a>
             </li>
           }
         </ul>
         @if (rates().items.length > shown().length || (all() && rates().items.length > first)) {
-          <p class="cal-more"><button type="button" [attr.aria-expanded]="all()" (click)="all.set(!all())">{{ all() ? 'Show less' : 'Show all (' + rates().items.length + ')' }}</button></p>
+          <p class="cal-more"><button type="button" [attr.aria-expanded]="all()" (click)="all.set(!all())">{{ all() ? 'குறைவாகக் காட்டு' : 'அனைத்தும் (' + rates().items.length + ')' }}</button></p>
         }
         @if (rates().note) { <p class="rt-note">{{ rates().note }}</p> }
       </div>

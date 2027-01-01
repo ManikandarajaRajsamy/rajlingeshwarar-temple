@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ta } from '../core/tamil';
 import { ContentService } from '../core/content.service';
 import { POOJA_TYPES, PoojaType } from '../core/models';
 import { toIsoDate } from '../core/utils';
@@ -14,38 +15,39 @@ import { ScrollService } from '../core/ui.service';
     <section id="events" class="band">
       <div class="wrap">
         <app-section-heading [kickerTa]="v().kickerTa" [kicker]="v().kicker" [titleTa]="v().titleTa" [title]="v().title" />
-        <p class="monthline"><b>{{ monthLabel }}</b> · upcoming poojas from today</p>
-        <div class="tabs" role="group" aria-label="Filter events by pooja type">
+        <p class="monthline"><b>{{ monthLabel }}</b> · இன்று முதல் வரும் பூஜைகள்</p>
+        <div class="tabs" role="group" aria-label="பூஜை வகைத் தேர்வு">
           @for (t of filters; track t) {
-            <button type="button" [attr.aria-pressed]="t === type()" (click)="type.set(t)">{{ t }}</button>
+            <button type="button" [attr.aria-pressed]="t === type()" (click)="type.set(t)">{{ label(t) }}</button>
           }
         </div>
-        <ul class="cal-list" aria-live="polite" aria-label="Upcoming poojas this month">
+        <ul class="cal-list" aria-live="polite" aria-label="இம்மாதம் வரவிருக்கும் பூஜைகள்">
           @for (e of shown(); track e.id) {
             <li>
               <time [attr.datetime]="e.date"><b>{{ day(e.date) }}</b><small>{{ month(e.date) }}</small></time>
               <div class="cal-what">
-                <h4><span class="ta">{{ e.titleTa }}</span><span class="cal-en">{{ e.title }}</span></h4>
-                <p [title]="e.description"><em>{{ e.type }}</em><span class="cal-desc">{{ e.description }}</span></p>
+                <h4><span class="ta">{{ e.titleTa || e.title }}</span></h4>
+                <p [title]="e.description"><em>{{ label(e.type) }}</em><span class="cal-desc">{{ e.description }}</span></p>
                 @if (content.sponsorsOf(e); as by) {
                   @if (by.length) {
-                    <span class="cal-by">@for (f of by; track f.id) { <app-avatar [name]="f.name" [photo]="f.photo" /> }<span><span class="cal-label"><span class="ta">முன்பதிவு</span> · </span>Booked by <b>{{ names(by) }}</b></span></span>
+                    <span class="cal-by">@for (f of by; track f.id) { <app-avatar [name]="f.name" [photo]="f.photo" /> }<span><span class="cal-label"><span class="ta">முன்பதிவு</span> · </span><b>{{ names(by) }}</b></span></span>
                   } @else if (e.special && !e.sponsorIds?.length) {
-                    <span class="cal-by open"><span class="cal-label"><span class="ta">முன்பதிவு</span> · </span>Open for booking</span>
+                    <span class="cal-by open"><span class="cal-label"><span class="ta">முன்பதிவு</span> · </span>செய்யலாம்</span>
                   }
                 }
               </div>
-              <a class="cal-book" [href]="book(e)" target="_blank" rel="noopener" [attr.aria-label]="'Book ' + e.title + ' on WhatsApp'">Book</a>
+              <a class="cal-book" [href]="book(e)" target="_blank" rel="noopener" [attr.aria-label]="(e.titleTa || e.title) + ' – WhatsApp முன்பதிவு'">முன்பதிவு</a>
             </li>
-          } @empty { <li class="cal-none">No more poojas this month for this type.</li> }
+          } @empty { <li class="cal-none">இம்மாதம் இந்த வகையில் வேறு பூஜை இல்லை.</li> }
         </ul>
         @if (events().length > first) {
-          <p class="cal-more"><button type="button" [attr.aria-expanded]="all()" (click)="all.set(!all())">{{ all() ? 'Show less' : 'Show all (' + events().length + ')' }}</button></p>
+          <p class="cal-more"><button type="button" [attr.aria-expanded]="all()" (click)="all.set(!all())">{{ all() ? 'குறைவாகக் காட்டு' : 'அனைத்தும் (' + events().length + ')' }}</button></p>
         }
       </div>
     </section>`,
 })
 export class EventsComponent {
+  protected readonly label = ta;
   protected readonly content = inject(ContentService);
   protected readonly scroll = inject(ScrollService);
   protected book(e: { title: string; titleTa: string; date: string; type: string }): string {
@@ -59,7 +61,7 @@ export class EventsComponent {
 
   private readonly now = new Date();
   private readonly today = toIsoDate(this.now);
-  protected readonly monthLabel = this.now.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  protected readonly monthLabel = this.now.toLocaleDateString('ta-IN', { month: 'long', year: 'numeric' });
   /** Published events in the current month that are still ahead (or today). */
   protected readonly events = computed(() => this.content.upcomingEvents()
     .filter(e => e.date.startsWith(this.today.slice(0, 7)) && e.date >= this.today)
@@ -71,5 +73,5 @@ export class EventsComponent {
   protected readonly shown = computed(() => this.all() ? this.events() : this.events().slice(0, this.first));
   protected names = (by: { name: string }[]) => by.map(f => f.name).join(', ');
   protected day = (iso: string) => iso.slice(8, 10);
-  protected month = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { month: 'short' });
+  protected month = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('ta-IN', { month: 'short' });
 }

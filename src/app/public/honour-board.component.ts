@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ContentService } from '../core/content.service';
 import { FinanceService } from '../core/finance.service';
 import { Family } from '../core/models';
+import { ta, initialsOf } from '../core/tamil';
 import { foldSpelling } from '../core/utils';
 import { ParallaxDirective } from '../shared/parallax.directive';
 import { RevealDirective } from '../shared/reveal.directive';
@@ -27,16 +28,16 @@ const PAGE_SIZE = 10;
         </div>
 
         <div class="dsearch" appReveal>
-          <label class="sr-only" for="donor-q">Search donors</label>
+          <label class="sr-only" for="donor-q">நன்கொடையாளர் தேடல்</label>
           <div class="dsearch-box">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-            <input id="donor-q" type="search" autocomplete="off" [placeholder]="'Search ' + total() + ' donors by name or place'" [value]="q()" (input)="q.set($any($event.target).value); page.set(0)" />
+            <input id="donor-q" type="search" autocomplete="off" [placeholder]="'பெயர் அல்லது ஊர் தேடுக'" [value]="q()" (input)="q.set($any($event.target).value); page.set(0)" />
           </div>
         </div>
 
         <div aria-live="polite">
           <div class="hw-thanks">
-            <p><span class="ta">நன்றியுடன்</span> With heartfelt gratitude <b>{{ matches().length }}</b> {{ matches().length === 1 ? 'family' : 'families and individuals' }}</p>
+            <p><span class="ta">நன்றியுடன்</span>  <b>{{ matches().length }}</b> {{ matches().length === 1 ? 'நன்கொடையாளர்' : 'நன்கொடையாளர்கள்' }}</p>
           </div>
           <!-- all pages sit side by side and slide, so turning a page never moves the screen -->
           <div class="dt-view">
@@ -47,28 +48,29 @@ const PAGE_SIZE = 10;
                     <li>
                       <a class="dt-tile" [routerLink]="['/donor', f.id]">
                         @if (f.photo) { <img [src]="f.photo" [alt]="f.name" [attr.loading]="near(i) ? 'eager' : 'lazy'" decoding="async" /> } @else { <span class="dt-ini" aria-hidden="true">{{ initials(f.name) }}</span> }
-                        <span class="dt-chip">{{ f.kind }}</span>
+                        <span class="dt-chip">{{ ta(f.kind) }}</span>
                         <span class="dt-info">
                           <b>{{ f.name }}</b>
                           <small>{{ f.place }}@if (f.place) { · }{{ memberCount(f) }}</small>
                         </span>
+                        <span class="dt-go" aria-hidden="true">&#8250;</span>
                       </a>
                     </li>
-                  } @empty { <li class="dt-empty">No donors match your search.</li> }
+                  } @empty { <li class="dt-empty">தேடலுக்குப் பொருந்தும் நன்கொடையாளர் இல்லை.</li> }
                 </ul>
               }
             </div>
           </div>
           @if (pages() > 1) {
-            <nav class="hw-pager" aria-label="Donor pages">
-              <button type="button" class="round" aria-label="Previous page" [disabled]="page() === 0" (click)="goPage(page() - 1)">&#10094;</button>
+            <nav class="hw-pager" aria-label="நன்கொடையாளர் பக்கங்கள்">
+              <button type="button" class="round" aria-label="முந்தைய பக்கம்" [disabled]="page() === 0" (click)="goPage(page() - 1)">&#10094;</button>
               <span class="hw-dots">
                 @for (n of pageNumbers(); track n) {
                   <button type="button" [attr.aria-label]="'Page ' + (n + 1)" [attr.aria-current]="n === page()" (click)="goPage(n)"></button>
                 }
               </span>
               <span class="hw-pg">Page {{ page() + 1 }} of {{ pages() }}</span>
-              <button type="button" class="round" aria-label="Next page" [disabled]="page() === pages() - 1" (click)="goPage(page() + 1)">&#10095;</button>
+              <button type="button" class="round" aria-label="அடுத்த பக்கம்" [disabled]="page() === pages() - 1" (click)="goPage(page() + 1)">&#10095;</button>
             </nav>
           }
         </div>
@@ -76,6 +78,7 @@ const PAGE_SIZE = 10;
     </section>`,
 })
 export class HonourBoardComponent {
+  protected readonly ta = ta;
   private readonly content = inject(ContentService);
   private readonly finance = inject(FinanceService);
 
@@ -102,11 +105,11 @@ export class HonourBoardComponent {
     [...this.content.honourFamilies()].reverse());
 
   protected initials = (name: string) =>
-    name.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).slice(-2).map(w => w[0]).join('').toUpperCase();
+    initialsOf(name.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).slice(-2));
   protected memberCount = (f: Family) => {
     const n = f.people?.length ?? 0;
-    if (f.kind === 'Individual') return 'Individual';
-    return n ? `Family · ${n} ${n === 1 ? 'member' : 'members'}` : 'Family';
+    if (f.kind === 'Individual') return 'தனிநபர்';
+    return n ? `குடும்பம் · ${n} பேர்` : 'குடும்பம்';
   };
-  protected fundName = (f: Family) => (f.fundId ? this.finance.fundName(f.fundId) : '');
+  protected fundName = (f: Family) => (f.fundId ? this.finance.fundNameTa(f.fundId) : '');
 }

@@ -1,5 +1,6 @@
 import { celebrantPhoto, comingCelebrations, wishMessage } from '../core/wishes';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { TA_MONTHS, initialsOf } from '../core/tamil';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ContentService } from '../core/content.service';
@@ -10,7 +11,7 @@ import { SectionHeadingComponent } from '../shared/section-heading.component';
 interface Wish { key: string; who: string; kind: CelebrationKind; family: Family; date: Date; days: number; phone: string; }
 
 const WINDOW_DAYS = 30;
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS = TA_MONTHS;
 
 /** Birthday and wedding anniversary wishes for listed donors – the next 30 days, today first. */
 @Component({
@@ -22,7 +23,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
       <div class="wrap">
         <div class="center" appReveal><app-section-heading [kickerTa]="v().kickerTa" [kicker]="v().kicker" [titleTa]="v().titleTa" [title]="v().title" /></div>
         @if (v().text) { <p class="sec-sub">{{ v().text }}</p> }
-        <div class="tabs" role="group" aria-label="Filter wishes">
+        <div class="tabs" role="group" aria-label="வாழ்த்துத் தேர்வு">
           @for (t of tabs; track t.id) { <button type="button" [attr.aria-pressed]="tab() === t.id" (click)="tab.set(t.id)">{{ t.label }}</button> }
         </div>
         @if (today().length) {
@@ -34,20 +35,20 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
                   @if (photo(w); as src) { <img [src]="src" [alt]="w.who" /> } @else { <span class="wh-ini">{{ initials(w.who) }}</span> }
                 </span>
                 <span class="wh-htext">
-                  <small class="wh-tag">Today · {{ w.date.getDate() }} {{ month(w.date) }}</small>
-                  <i class="wh-script">{{ w.kind === 'Birthday' ? 'Happy Birthday' : 'Happy Wedding Anniversary' }}</i>
+                  <small class="wh-tag">இன்று · {{ w.date.getDate() }} {{ month(w.date) }}</small>
+                  <i class="wh-script">{{ w.kind === 'Birthday' ? 'இனிய பிறந்தநாள் வாழ்த்துகள்' : 'இனிய திருமண நாள் வாழ்த்துகள்' }}</i>
                   <b>{{ w.who }}</b>
                   <em>{{ w.family.name }}@if (w.family.place) { · {{ w.family.place }} }</em>
-                  <span class="wh-bless">{{ w.kind === 'Birthday' ? 'Many happy returns of the day. May Lord Raj Lingeshwarar bless you with good health and joy.' : 'May you be blessed with love, harmony and happiness always.' }}</span>
+                  <span class="wh-bless">{{ w.kind === 'Birthday' ? 'ஸ்ரீ ராஜ் லிங்கேஸ்வரர் அருளால் நலமும் மகிழ்ச்சியும் என்றும் நிறைக.' : 'அன்பும் ஒற்றுமையும் ஆனந்தமும் என்றும் நிறைக.' }}</span>
                 </span>
               </a>
-              <div class="wh-acts"><a class="wh-send" [href]="wishUrl(w)" target="_blank" rel="noopener"><ng-container *ngTemplateOutlet="wa" />{{ w.phone ? 'Send wishes on WhatsApp' : 'Send wishes through the temple' }}</a>@if (w.phone) { <a class="wh-send call" [href]="'tel:+' + w.phone" [attr.aria-label]="'Call ' + w.who"><ng-container *ngTemplateOutlet="ph" />Call</a> }</div>
+              <div class="wh-acts"><a class="wh-send" [href]="wishUrl(w)" target="_blank" rel="noopener"><ng-container *ngTemplateOutlet="wa" />{{ w.phone ? 'WhatsApp-இல் வாழ்த்து அனுப்ப' : 'ஆலயம் வழியாக வாழ்த்து அனுப்ப' }}</a>@if (w.phone) { <a class="wh-send call" [href]="'tel:+' + w.phone" [attr.aria-label]="w.who + ' – அழைக்க'"><ng-container *ngTemplateOutlet="ph" />அழைக்க</a> }</div>
               </div>
             }
           </div>
         }
         @if (upcoming().length) {
-          <h3 class="wh-sub">Coming up</h3>
+          <h3 class="wh-sub">வரவிருப்பவை</h3>
           <ul class="wh-grid">
             @for (w of upcoming(); track w.key) {
               <li>
@@ -56,7 +57,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
                     @if (photo(w); as src) { <img [src]="src" [alt]="w.who" loading="lazy" /> } @else { <span class="wh-ini">{{ initials(w.who) }}</span> }
                   </span>
                   <span class="wh-dt"><b>{{ w.date.getDate() }}</b>{{ month(w.date) }}</span>
-                  <span class="wh-kind" [class.ann]="w.kind !== 'Birthday'">{{ w.kind === 'Birthday' ? 'Birthday' : 'Anniversary' }}</span>
+                  <span class="wh-kind" [class.ann]="w.kind !== 'Birthday'">{{ w.kind === 'Birthday' ? 'பிறந்தநாள்' : 'திருமண நாள்' }}</span>
                   <b class="wh-name">{{ w.who }}</b>
                   <small class="wh-fam">{{ w.family.name }}</small>
                   <span class="wh-in">{{ when(w.days) }}</span>
@@ -65,7 +66,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
             }
           </ul>
         } @else if (!today().length) {
-          <p class="wh-empty">No birthdays or anniversaries in the next {{ days }} days.</p>
+          <p class="wh-empty">வரும் {{ days }} நாட்களில் பிறந்தநாள், திருமண நாள் இல்லை.</p>
         }
       </div>
     </section>
@@ -77,7 +78,7 @@ export class WishesComponent {
   protected readonly days = WINDOW_DAYS;
   protected readonly v = computed(() => this.content.site().wishes);
   protected readonly tabs = [
-    { id: 'all', label: 'All' }, { id: 'Birthday', label: 'Birthdays' }, { id: 'Wedding Anniversary', label: 'Anniversaries' },
+    { id: 'all', label: 'அனைத்தும்' }, { id: 'Birthday', label: 'பிறந்தநாள்' }, { id: 'Wedding Anniversary', label: 'திருமண நாள்' },
   ];
   protected readonly tab = signal('all');
 
@@ -105,12 +106,11 @@ export class WishesComponent {
       const who = `${w.who} (${w.family.name})`;
       return this.content.whatsappUrl([
         `வணக்கம் ஐயா / அம்மா,\n${who} அவர்களின் ${occasion} (${day('ta-IN')}) வாழ்த்துகளை அன்புடன் அவர்களிடம் சேர்க்குமாறு பணிவுடன் கேட்டுக்கொள்கிறேன்.\n“இனிய ${occasion} நல்வாழ்த்துகள்! ஸ்ரீ ராஜ் லிங்கேஸ்வரர் அருளால் நலமும் மகிழ்ச்சியும் என்றும் நிறைக.”\nமிக்க நன்றி.`,
-        `Dear Sir / Madam,\nI humbly request you to convey ${birthday ? 'birthday' : 'wedding anniversary'} wishes to ${who} (${day('en-GB')}).\n“${birthday ? 'Happy Birthday' : 'Happy Wedding Anniversary'}! May Lord Raj Lingeshwarar bless you with health and happiness always.”\nThank you.`,
       ].join('\n\n'));
     }
     return this.content.whatsappUrl(wishMessage(w.who, w.kind, temple), w.phone);
   }
   protected month = (d: Date) => MONTHS[d.getMonth()];
-  protected when = (n: number) => n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`;
-  protected initials = (name: string) => name.replace(/\(.*?\)/g, '').split(/[\s&]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  protected when = (n: number) => n === 0 ? 'இன்று' : n === 1 ? 'நாளை' : `${n} நாட்களில்`;
+  protected initials = (name: string) => initialsOf(name.replace(/\(.*?\)/g, '').split(/[\s&]+/).filter(Boolean).slice(0, 2));
 }

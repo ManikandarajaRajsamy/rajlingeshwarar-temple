@@ -6,46 +6,46 @@ export const NOTICE_DEFAULTS: NoticeSettings = { show: true, newsDays: 10, wishD
 export const createSiteContent = (): SiteContent => ({
   about: {
     kickerTa: 'ஆலய வரலாறு', kicker: 'About the Temple', titleTa: 'அமைதியும் பக்தியும் நிறைந்த இடம்', title: 'A Place of Peace and Devotion',
-    text: 'Daily poojas, festivals, annadhanam and community service.',
-    checks: ['Daily poojas and festival abhishekam', 'Annadhanam for all devotees', 'Care of the temple by the community', 'Open to everyone'],
+    text: 'நித்திய பூஜைகள், திருவிழாக்கள், அன்னதானம் மற்றும் சமூக சேவை.',
+    checks: ['நித்திய பூஜைகள் மற்றும் திருவிழா அபிஷேகம்', 'அனைத்து பக்தர்களுக்கும் அன்னதானம்', 'ஊர் மக்களால் ஆலயப் பராமரிப்பு', 'அனைவரும் வரலாம்'],
     // the main card's picture, then one for each highlight
     images: ['images/gallery-1.jpg', 'images/pooja-3.jpg', 'images/fund-annadhanam.jpg', 'images/fund-renovation.jpg', 'images/gallery-2.jpg'],
-    button: 'Learn More',
+    button: 'மேலும் அறிய',
   },
   services: {
     kickerTa: 'சேவைகள்', kicker: 'Service', titleTa: 'நாங்கள் எவ்வாறு உதவுகிறோம்', title: 'How We Can Help', text: '',
     cards: [
-      { titleTa: 'ஆலயம் பற்றி', title: 'About Temple', target: 'about', text: 'A peaceful place where Hindu worship, tradition and community come together.' },
-      { titleTa: 'தரிசனம் & பூஜைகள்', title: 'Darshan & Poojas', target: 'puja', text: 'See darshan timings and the pooja calendar.' },
+      { titleTa: 'ஆலயம் பற்றி', title: 'About Temple', target: 'about', text: 'வழிபாடும் பாரம்பரியமும் ஊர் ஒற்றுமையும் இணையும் அமைதியான இடம்.' },
+      { titleTa: 'தரிசனம் & பூஜைகள்', title: 'Darshan & Poojas', target: 'puja', text: 'தரிசன நேரமும் பூஜை நாட்காட்டியும் காணுங்கள்.' },
     ],
   },
   donors: {
     kickerTa: 'நன்கொடையாளர்கள்', kicker: 'Honouring our donors', titleTa: 'எங்கள் நன்கொடையாளர்களுக்கு நன்றி', title: 'Our Donors',
-    text: 'Thank you to the families and individuals who support the temple. Names are shown only with their permission. Amounts are never shown.',
+    text: 'ஆலயத்திற்கு ஆதரவளிக்கும் குடும்பங்களுக்கும் அன்பர்களுக்கும் நன்றி. அவர்களின் அனுமதியுடன் மட்டுமே பெயர்கள் காட்டப்படுகின்றன. தொகை ஒருபோதும் காட்டப்படாது.',
   },
   wishes: {
     kickerTa: 'வாழ்த்துகள்', kicker: 'Blessings & Wishes', titleTa: 'பிறந்தநாள் & திருமண நாள் வாழ்த்துகள்', title: 'Birthday & Anniversary Wishes',
-    text: 'The temple family wishes our donors a blessed birthday and a happy wedding anniversary. May Lord Raj Lingeshwarar bless you all.',
+    text: 'எங்கள் நன்கொடையாளர்களுக்கு இனிய பிறந்தநாள் மற்றும் திருமண நாள் வாழ்த்துகள். ஸ்ரீ ராஜ் லிங்கேஸ்வரர் அனைவருக்கும் அருள் புரிவாராக.',
   },
   trustees: {
     kickerTa: 'நிறுவனத் தலைவர்', kicker: 'Founder President', titleTa: 'எங்கள் நிறுவனத் தலைவர்', title: 'Our Founder President',
-    text: 'Guiding the temple trust with devotion — from the daily poojas and festivals to annadhanam and the renovation of the temple.',
+    text: 'நித்திய பூஜைகள், திருவிழாக்கள், அன்னதானம் முதல் ஆலயத் திருப்பணி வரை, பக்தியுடன் ஆலய அறக்கட்டளையை வழிநடத்துகிறார்.',
   },
   events: { kickerTa: 'நிகழ்வுகள்', kicker: 'Events', titleTa: 'இந்த மாத பூஜைகள் & நாட்காட்டி', title: "This Month's Poojas & Calendar", text: '' },
   puja: { kickerTa: 'பூஜை', kicker: 'Puja', titleTa: 'பூஜை கட்டணம் & படங்கள்', title: 'Pooja Rates & Gallery', text: '' },
   help: {
     kickerTa: 'உதவும் வழிகள்', kicker: 'Ways we can help', titleTa: 'உங்கள் ஆதரவே எங்கள் பலம்', title: 'Your support is our blessing', text: '',
-    phoneNote: 'Call to donate or book a pooja', newsletterLabel: 'Temple newsletter / enquiry',
+    phoneNote: 'நன்கொடை அல்லது பூஜை முன்பதிவுக்கு அழைக்கவும்', newsletterLabel: 'ஆலயச் செய்தி மடல் / விசாரணை',
   },
   notices: { ...NOTICE_DEFAULTS },
   news: { kickerTa: 'செய்திகள்', kicker: 'News', titleTa: 'செய்தித் தொகுப்பு', title: 'News Feed', text: '' },
-  calendar: { titleTa: 'பூஜை நாட்காட்டி', title: 'Pooja Calendar', dailyNote: 'Kalasanthi 6:00 AM · Uchikala 12:00 PM · Sayaratchai 6:00 PM' },
+  calendar: { titleTa: 'பூஜை நாட்காட்டி', title: 'Pooja Calendar', dailyNote: 'காலசந்தி காலை 6:00 · உச்சிக்காலம் பகல் 12:00 · சாயரட்சை மாலை 6:00' },
   contact: {
-    titleTa: 'நன்கொடையாளர்களே, எங்களுடன் இணையுங்கள்', title: 'Donors, connect with us', button: 'Send to the temple',
+    titleTa: 'நன்கொடையாளர்களே, எங்களுடன் இணையுங்கள்', title: 'Donors, connect with us', button: 'ஆலயத்திற்கு அனுப்பு',
     festival: 'Maha Shivaratri', festivalWish: 'HAPPY', image: 'images/gallery-2.jpg',
   },
   rates: {
-    titleTa: 'பூஜை கட்டணம்', title: 'Pooja Rates', note: 'Rates as of 5 Dec 2026. Prices in ₹.',
+    titleTa: 'பூஜை கட்டணம்', title: 'Pooja Rates', note: '05-12-2026 நிலவரப்படி கட்டணம். தொகை ரூபாயில் (₹).',
     items: [
       { nameTa: 'பிரதோஷ பூஜை', nameEn: 'Pradosham Pooja', price: 5000 },
       { nameTa: 'அன்னதானம்', nameEn: 'Annadhanam', price: 5000 },
@@ -62,7 +62,7 @@ export const createSiteContent = (): SiteContent => ({
     ],
   },
   footer: {
-    copyright: '© 2026 Sri Raj Lingeshwarar Aalayam',
+    copyright: '© 2026 ஸ்ரீ ராஜ் லிங்கேஸ்வரர் ஆலயம்',
     socials: [
       { name: 'Facebook', short: 'f', url: '' }, { name: 'Instagram', short: 'ig', url: '' },
       { name: 'YouTube', short: 'yt', url: '' }, { name: 'WhatsApp', short: 'wa', url: '' },

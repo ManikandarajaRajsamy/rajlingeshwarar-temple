@@ -2,45 +2,45 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ContentService } from '../core/content.service';
 import { ModalService, ScrollService } from '../core/ui.service';
-import { ShortDatePipe } from '../shared/format.pipes';
+import { TaDatePipe } from '../shared/format.pipes';
 import { PhotoComponent } from '../shared/photo.component';
 import { CreditsDialogComponent } from './dialogs';
 
 @Component({
   selector: 'app-site-footer',
-  imports: [RouterLink, PhotoComponent, ShortDatePipe],
+  imports: [RouterLink, PhotoComponent, TaDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <footer id="footer">
       <div class="wrap">
         <div class="fcols">
           <div class="fbrand">
-            <a class="fb-logo" href="/" (click)="scroll.to('home', $event)"><span class="om" aria-hidden="true">ॐ</span><span><b class="ta">{{ temple().nameTa }}</b><small>{{ temple().nameEn }}</small></span></a>
+            <a class="fb-logo" href="/" (click)="scroll.to('home', $event)"><span class="om" aria-hidden="true">ॐ</span><span><b class="ta">{{ temple().nameTa }}</b></span></a>
             <ul class="fb-contact">
               <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><a [href]="'tel:' + phoneDigits()">{{ temple().phone }}</a></li>
               <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg><a [href]="'mailto:' + temple().email">{{ temple().email }}</a></li>
-              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>{{ temple().address }}</span></li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>{{ temple().addressTa || temple().address }}</span></li>
             </ul>
           </div>
           <div>
-            <h4>Information</h4>
+            <h4>தகவல்</h4>
             <ul>@for (l of information; track l.id) { <li><a href="/" (click)="scroll.to(l.id, $event)">{{ l.label }}</a></li> }</ul>
           </div>
           <div>
-            <h4>Other</h4>
+            <h4>மற்றவை</h4>
             <ul>
               @for (l of other; track l.id) { <li><a href="/" (click)="scroll.to(l.id, $event)">{{ l.label }}</a></li> }
-              <li><a routerLink="/privacy">Privacy Notice</a></li>
-              <li><a routerLink="/admin">Admin</a></li>
-              <li><button type="button" class="link plain" (click)="modal.open(credits)">Photo credits</button></li>
+              <li><a routerLink="/privacy">தனியுரிமை அறிவிப்பு</a></li>
+              <li><a routerLink="/admin">நிர்வாகம்</a></li>
+              <li><button type="button" class="link plain" (click)="modal.open(credits)">பட உரிமை</button></li>
             </ul>
           </div>
           <div class="ft-recent">
-            <h4>Recent Posts</h4>
+            <h4>சமீபத்திய செய்திகள்</h4>
             @for (n of news(); track n.id) {
               <a class="rp" [routerLink]="['/news', n.id]">
                 <app-photo [src]="n.image" alt="" />
-                <span><small>{{ n.date | shortDate }}</small>{{ n.title }}</span>
+                <span><small>{{ n.date | taDate }}</small>{{ n.title }}</span>
               </a>
             }
           </div>
@@ -67,10 +67,10 @@ export class SiteFooterComponent {
   protected readonly credits = CreditsDialogComponent;
 
   protected readonly information = [
-    { id: 'about', label: 'About the temple' }, { id: 'trustees', label: 'Founder president' },
-    { id: 'puja', label: 'Puja rates & gallery' }, { id: 'donors', label: 'Donors' }, { id: 'wishes', label: 'Donor wishes' }, { id: 'events', label: 'Poojas & events' },
+    { id: 'about', label: 'ஆலயம் பற்றி' }, { id: 'trustees', label: 'நிறுவனத் தலைவர்' },
+    { id: 'puja', label: 'பூஜை கட்டணம் & படங்கள்' }, { id: 'donors', label: 'நன்கொடையாளர்கள்' }, { id: 'wishes', label: 'வாழ்த்துகள்' }, { id: 'events', label: 'பூஜைகள் & நிகழ்வுகள்' },
   ];
   protected readonly other = [
-    { id: 'news', label: 'News' }, { id: 'contact', label: 'Connect with us' },
+    { id: 'news', label: 'செய்திகள்' }, { id: 'contact', label: 'தொடர்பு கொள்ள' },
   ];
 }

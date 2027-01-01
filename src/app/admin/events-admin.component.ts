@@ -1,3 +1,4 @@
+import { tamilNameOf, tamilWords } from '../core/tamil';
 import { PreviewService } from '../core/preview';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
@@ -298,9 +299,9 @@ export class EventsAdminComponent {
   protected nameOf = (id: string) => this.content.sponsorLabel(id);
   /** Every choosable sponsor: the complete family, or any single member of it. */
   protected readonly options = computed(() => this.content.families().flatMap(f => [
-    { id: f.id, name: f.name, photo: f.photo, sub: `${f.kind ?? 'Family'}${f.place ? ' · ' + f.place : ''}`, text: `${f.name} ${f.member} ${f.place ?? ''} ${(f.people ?? []).map(p => p.name).join(' ')}` },
+    { id: f.id, name: f.nameTa || f.name, photo: f.photo, sub: `${f.kind ?? 'Family'}${f.place ? ' · ' + f.place : ''}`, text: `${f.name} ${f.member} ${f.place ?? ''} ${(f.people ?? []).map(p => p.name).join(' ')} ${tamilWords(f)}` },
     ...this.personsOf(f).map(p => ({
-      id: p.id, name: p.name, photo: p.photo || f.photo, sub: `${p.head ? 'Head' : 'Member'} of ${f.name}`, text: `${p.name} ${f.name} ${f.place ?? ''}`,
+      id: p.id, name: tamilNameOf(f, p.name), photo: p.photo || f.photo, sub: `${p.head ? 'Head' : 'Member'} of ${f.nameTa || f.name}`, text: `${p.name} ${f.name} ${f.place ?? ''} ${tamilWords(f)}`,
     })),
   ]));
   /** People of a family who can sponsor on their own; the head is added when not already listed as a member. */
@@ -315,7 +316,7 @@ export class EventsAdminComponent {
   protected readonly choosers = computed(() => [...new Set(this.picked().map(id => id.split('#')[0]))]
     .map(id => this.content.families().find(f => f.id === id))
     .filter((f): f is Family => !!f)
-    .map(f => ({ id: f.id, name: f.name, photo: f.photo, sub: `${f.kind ?? 'Family'}${f.place ? ' · ' + f.place : ''}`, persons: this.personsOf(f) })));
+    .map(f => ({ id: f.id, name: f.nameTa || f.name, photo: f.photo, sub: `${f.kind ?? 'Family'}${f.place ? ' · ' + f.place : ''}`, persons: this.personsOf(f) })));
   protected removeFamily(id: string): void { this.picked.update(l => l.filter(x => x.split('#')[0] !== id)); }
   /** Choosing a person replaces "whole family"; choosing the whole family replaces its people. */
   protected toggle(id: string): void {

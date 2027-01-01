@@ -22,82 +22,82 @@ type Person = Omit<FamilyMember, 'name' | 'whatsapp'>;
       <div class="rg-banner">
         <span class="rg-om" aria-hidden="true">ॐ</span>
         <h1 class="ta">{{ temple().nameTa }}</h1>
-        <p>{{ temple().nameEn }}</p>
-        <h2><span class="ta">நன்கொடையாளர் பதிவுப் படிவம்</span> · Donor Registration</h2>
+        
+        <h2>நன்கொடையாளர் பதிவுப் படிவம்</h2>
       </div>
 
       @if (!open) {
-        <section><p>This form is not available here. Please contact the temple.</p></section>
+        <section><p>இந்தப் படிவம் இங்கே கிடைக்காது. ஆலயத்தைத் தொடர்பு கொள்ளவும்.</p></section>
       } @else if (sent()) {
         <section class="done" role="status">
-          <h3><span class="ta">நன்றி!</span> Thank you!</h3>
-          <p>Your details have reached the temple. They will be added after the temple checks them.</p>
-          <p><a class="btn btn-maroon" routerLink="/">Visit the temple website</a></p>
+          <h3>நன்றி!</h3>
+          <p>உங்கள் விவரங்கள் ஆலயத்தை அடைந்தன. சரிபார்த்த பின் சேர்க்கப்படும்.</p>
+          <p><a class="btn btn-maroon" routerLink="/">ஆலய இணையதளம்</a></p>
         </section>
       } @else {
         <form (submit)="send($event)" novalidate>
           <section>
-            <h3><i>1</i><span>Your details<small class="ta">அடிப்படை விவரம் · about 2 minutes, * is required</small></span></h3>
-            <div class="kind" role="radiogroup" aria-label="Registering as">
-              @for (k of kinds; track k) { <label><input type="radio" name="kind" [checked]="kind() === k" (change)="kind.set(k)" /> {{ k === 'Family' ? 'Family · குடும்பம்' : 'Individual · தனிநபர்' }}</label> }
+            <h3><i>1</i><span>அடிப்படை விவரம்<small class="ta">சுமார் 2 நிமிடங்கள், * அவசியம்</small></span></h3>
+            <div class="kind" role="radiogroup" aria-label="பதிவு வகை">
+              @for (k of kinds; track k) { <label><input type="radio" name="kind" [checked]="kind() === k" (change)="kind.set(k)" /> {{ k === 'Family' ? 'குடும்பம்' : 'தனிநபர்' }}</label> }
             </div>
-            <label class="f">{{ isFamily() ? 'Family name · குடும்பப் பெயர் *' : 'Full name · பெயர் *' }}<input maxlength="120" autocomplete="name" [value]="name()" (input)="name.set(val($event))" />
-              @if (tried() && !name().trim()) { <small>Please enter the name.</small> }</label>
-            @if (isFamily()) { <label class="f">Head of family · குடும்பத் தலைவர் *<input maxlength="100" [value]="member()" (input)="member.set(val($event))" />
-              @if (tried() && !member().trim()) { <small>Please enter the head of family.</small> }</label> }
+            <label class="f">{{ isFamily() ? 'குடும்பப் பெயர் *' : 'முழுப் பெயர் *' }}<input maxlength="120" autocomplete="name" [value]="name()" (input)="name.set(val($event))" />
+              @if (tried() && !name().trim()) { <small>பெயரை உள்ளிடவும்.</small> }</label>
+            @if (isFamily()) { <label class="f">குடும்பத் தலைவர் *<input maxlength="100" [value]="member()" (input)="member.set(val($event))" />
+              @if (tried() && !member().trim()) { <small>குடும்பத் தலைவர் பெயரை உள்ளிடவும்.</small> }</label> }
             <app-contact-numbers class="two" [mobile]="mobile()" (mobileChange)="mobile.set($event)" [whatsapp]="whatsapp()" (whatsappChange)="whatsapp.set($event)" [showError]="tried()" />
-            <label class="f">Place / village · ஊர்<input maxlength="100" [value]="place()" (input)="place.set(val($event))" /></label>
-            <label class="f">Address · விலாசம்<textarea rows="2" maxlength="300" autocomplete="street-address" [value]="address()" (input)="address.set(val($event))"></textarea></label>
+            <label class="f">ஊர் / கிராமம்<input maxlength="100" [value]="place()" (input)="place.set(val($event))" /></label>
+            <label class="f">விலாசம்<textarea rows="2" maxlength="300" autocomplete="street-address" [value]="address()" (input)="address.set(val($event))"></textarea></label>
           </section>
 
           <section>
-            <h3><i>2</i><span>{{ isFamily() ? 'Head of family' : 'Pooja details' }}<small class="ta">பூஜை விவரங்கள் · optional</small></span></h3>
+            <h3><i>2</i><span>{{ isFamily() ? 'குடும்பத் தலைவர்' : 'பூஜை விவரங்கள்' }}<small class="ta">விருப்பம்</small></span></h3>
             <div class="person">
-            <app-image-upload [value]="head().photo" [maxSize]="320" [label]="isFamily() ? 'Head of family photo' : 'Your photo'" (changed)="setHead({ photo: $event })" />
+            <app-image-upload [value]="head().photo" [maxSize]="320" [label]="isFamily() ? 'குடும்பத் தலைவர் படம்' : 'உங்கள் படம்'" (changed)="setHead({ photo: $event })" />
             <div class="two">
-              <label class="f">Rasi · ராசி<select (change)="setHead({ rasi: val($event), star: keep(val($event), head().star) })"><option value="">—</option>@for (r of rasis; track r) { <option [value]="r" [selected]="head().rasi === r">{{ r }}</option> }</select></label>
+              <label class="f">ராசி<select (change)="setHead({ rasi: val($event), star: keep(val($event), head().star) })"><option value="">—</option>@for (r of rasis; track r) { <option [value]="r" [selected]="head().rasi === r">{{ r }}</option> }</select></label>
               <app-star-picker [rasi]="head().rasi" [value]="head().star" (picked)="setHead({ star: $event })" />
-              <app-date-parts label="Birthday · பிறந்த நாள்" [value]="head().birthDate ?? ''" (valueChange)="setHead({ birthDate: $event })" />
-              <app-date-parts label="Wedding day · திருமண நாள்" [value]="head().weddingDate ?? ''" (valueChange)="setHead({ weddingDate: $event })" />
+              <app-date-parts label="பிறந்த நாள்" [value]="head().birthDate ?? ''" (valueChange)="setHead({ birthDate: $event })" />
+              <app-date-parts label="திருமண நாள்" [value]="head().weddingDate ?? ''" (valueChange)="setHead({ weddingDate: $event })" />
             </div>
             </div>
           </section>
 
           @if (isFamily()) {
             <section>
-              <h3><i>3</i><span>Family members<small class="ta">குடும்ப உறுப்பினர்கள் · optional</small></span></h3>
+              <h3><i>3</i><span>குடும்ப உறுப்பினர்கள்<small class="ta">விருப்பம்</small></span></h3>
               @for (p of people(); track $index) {
                 <fieldset class="person">
-                  <legend>{{ p.name || 'Member ' + ($index + 1) }}</legend>
-                  <button type="button" class="remove" (click)="removePerson($index)">Remove</button>
-                  <app-image-upload [value]="p.photo" [maxSize]="320" label="Member photo" (changed)="setPerson($index, { photo: $event })" />
+                  <legend>{{ p.name || 'உறுப்பினர் ' + ($index + 1) }}</legend>
+                  <button type="button" class="remove" (click)="removePerson($index)">நீக்கு</button>
+                  <app-image-upload [value]="p.photo" [maxSize]="320" label="உறுப்பினர் படம்" (changed)="setPerson($index, { photo: $event })" />
                   <div class="two">
-                    <label class="f">Name · பெயர் *<input maxlength="100" [value]="p.name" (input)="setPerson($index, { name: val($event) })" />
-                      @if (tried() && !p.name.trim()) { <small>Enter the name, or remove this member.</small> }</label>
-                    <label class="f">Relation · உறவு<input maxlength="40" placeholder="Wife, Son, Daughter…" [value]="p.relation ?? ''" (input)="setPerson($index, { relation: val($event) })" /></label>
-                    <app-phone label="Mobile number" [value]="p.mobile ?? ''" (valueChange)="setPerson($index, { mobile: $event })" [showError]="false" />
-                    <label class="f">Rasi · ராசி<select (change)="setPerson($index, { rasi: val($event), star: keep(val($event), p.star) })"><option value="">—</option>@for (r of rasis; track r) { <option [value]="r" [selected]="p.rasi === r">{{ r }}</option> }</select></label>
+                    <label class="f">பெயர் *<input maxlength="100" [value]="p.name" (input)="setPerson($index, { name: val($event) })" />
+                      @if (tried() && !p.name.trim()) { <small>பெயரை உள்ளிடவும், அல்லது இவரை நீக்கவும்.</small> }</label>
+                    <label class="f">உறவு<input maxlength="40" placeholder="மனைவி, மகன், மகள்…" [value]="p.relation ?? ''" (input)="setPerson($index, { relation: val($event) })" /></label>
+                    <app-phone label="கைபேசி எண்" [value]="p.mobile ?? ''" (valueChange)="setPerson($index, { mobile: $event })" [showError]="false" />
+                    <label class="f">ராசி<select (change)="setPerson($index, { rasi: val($event), star: keep(val($event), p.star) })"><option value="">—</option>@for (r of rasis; track r) { <option [value]="r" [selected]="p.rasi === r">{{ r }}</option> }</select></label>
                     <app-star-picker [rasi]="p.rasi" [value]="p.star" (picked)="setPerson($index, { star: $event })" />
-                    <app-date-parts label="Birthday · பிறந்த நாள்" [value]="p.birthDate ?? ''" (valueChange)="setPerson($index, { birthDate: $event })" />
-                    <app-date-parts label="Wedding day · திருமண நாள்" [value]="p.weddingDate ?? ''" (valueChange)="setPerson($index, { weddingDate: $event })" />
+                    <app-date-parts label="பிறந்த நாள்" [value]="p.birthDate ?? ''" (valueChange)="setPerson($index, { birthDate: $event })" />
+                    <app-date-parts label="திருமண நாள்" [value]="p.weddingDate ?? ''" (valueChange)="setPerson($index, { weddingDate: $event })" />
                   </div>
                 </fieldset>
               }
-              @if (people().length < 15) { <button type="button" class="btn btn-line add" (click)="addPerson()">+ Add member · உறுப்பினர் சேர்க்க</button> }
-              <div class="group"><app-image-upload [value]="familyPhoto()" [maxSize]="480" label="Family photo (all together)" (changed)="familyPhoto.set($event)" /><p><b>Family photo</b><span class="ta">குடும்பப் புகைப்படம் · all together, optional</span></p></div>
+              @if (people().length < 15) { <button type="button" class="btn btn-line add" (click)="addPerson()">+ உறுப்பினர் சேர்க்க</button> }
+              <div class="group"><app-image-upload [value]="familyPhoto()" [maxSize]="480" label="குடும்பப் புகைப்படம்" (changed)="familyPhoto.set($event)" /><p><b>குடும்பப் புகைப்படம்</b><span class="ta">அனைவரும் சேர்ந்து, விருப்பம்</span></p></div>
             </section>
           }
 
           <section>
-            <h3><i>{{ isFamily() ? 4 : 3 }}</i><span>Confirm and send<small class="ta">உறுதி செய்து அனுப்பவும்</small></span></h3>
+            <h3><i>{{ isFamily() ? 4 : 3 }}</i><span>உறுதி செய்து அனுப்பவும்</span></h3>
             <label class="tick"><input type="checkbox" [checked]="agreed()" (change)="agreed.set($any($event.target).checked)" />
-              <span>I agree that the temple may keep these details for poojas, receipts and temple news. I have my family's permission to share theirs. *</span></label>
+              <span>பூஜைகள், ரசீதுகள், ஆலயச் செய்திகளுக்காக இவ்விவரங்களை ஆலயம் வைத்துக்கொள்ள ஒப்புக்கொள்கிறேன். குடும்பத்தினரின் விவரங்களைப் பகிர அவர்களின் அனுமதி பெற்றுள்ளேன். *</span></label>
             <label class="tick"><input type="checkbox" [checked]="consent()" (change)="consent.set($any($event.target).checked)" />
-              <span>Also show our names and photos on the temple website's donor board, with birthday and anniversary wishes (day and month only). <em>Optional</em></span></label>
+              <span>ஆலய இணையதள நன்கொடையாளர் பலகையில் எங்கள் பெயர், படங்களையும் பிறந்தநாள், திருமண நாள் வாழ்த்துகளையும் (நாள், மாதம் மட்டும்) காட்டலாம். <em>விருப்பம்</em></span></label>
             <!-- people never see this box; programs that fill every box give themselves away -->
             <input class="trap" tabindex="-1" autocomplete="off" aria-hidden="true" [value]="trap()" (input)="trap.set(val($event))" />
             @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
-            <button type="submit" class="btn btn-maroon send" [disabled]="busy()">{{ busy() ? 'Sending…' : 'Send to the temple · அனுப்பு' }}</button>
+            <button type="submit" class="btn btn-maroon send" [disabled]="busy()">{{ busy() ? 'அனுப்பப்படுகிறது…' : 'ஆலயத்திற்கு அனுப்பு' }}</button>
           </section>
         </form>
       }
@@ -142,7 +142,7 @@ type Person = Omit<FamilyMember, 'name' | 'whatsapp'>;
     :host ::ng-deep .sp-box button { min-height: 36px; padding: 6px 14px; border: 1px solid #d9ccc6; border-radius: 99px; background: #fff; font: inherit; font-size: .84rem; color: var(--ink); cursor: pointer; }
     :host ::ng-deep .sp-box button.on { border-color: var(--maroon); background: var(--maroon); color: #fff; }
     :host ::ng-deep .sp-box.sp-empty { padding: 0 13px; border: 1px dashed #d9ccc6; border-radius: 11px; background: #fbf7f4; }
-    :host ::ng-deep .sp-box.sp-empty::after { content: 'Choose the rasi first'; color: var(--muted); font-size: .84rem; }
+    :host ::ng-deep .sp-box.sp-empty::after { content: 'முதலில் ராசியைத் தேர்வு செய்யவும்'; color: var(--muted); font-size: .84rem; }
     .add { width: 100%; text-transform: none; min-height: 46px; margin-bottom: 16px; border-style: dashed; }
     .group { display: flex; align-items: center; gap: 18px; padding: 14px; border-radius: 14px; background: #fbf7f4; }
     .group p { margin: 0; } .group span { display: block; color: var(--muted); font-size: .8rem; }
@@ -200,10 +200,10 @@ export class RegisterPageComponent {
     const family = this.isFamily();
     const people = family ? this.people() : [];
     const whatsapp = this.whatsapp();
-    const problem = !this.name().trim() || (family && !this.member().trim()) || people.some(p => !p.name.trim()) ? 'Please fill in the names marked *.'
-      : !isPhone(this.mobile()) || (whatsapp !== undefined && !isPhone(whatsapp)) ? 'Please check the mobile and WhatsApp numbers.'
-      : people.some(p => p.mobile && !isPhone(p.mobile)) ? 'Please check the members’ mobile numbers.'
-      : !this.agreed() ? 'Please tick the box to agree.' : '';
+    const problem = !this.name().trim() || (family && !this.member().trim()) || people.some(p => !p.name.trim()) ? '* குறியிட்ட பெயர்களை நிரப்பவும்.'
+      : !isPhone(this.mobile()) || (whatsapp !== undefined && !isPhone(whatsapp)) ? 'கைபேசி, WhatsApp எண்களைச் சரிபார்க்கவும்.'
+      : people.some(p => p.mobile && !isPhone(p.mobile)) ? 'உறுப்பினர்களின் கைபேசி எண்களைச் சரிபார்க்கவும்.'
+      : !this.agreed() ? 'ஒப்புதல் பெட்டியைத் தேர்வு செய்யவும்.' : '';
     this.error.set(problem);
     if (problem) return;
     if (this.trap()) { this.sent.set(true); return; }

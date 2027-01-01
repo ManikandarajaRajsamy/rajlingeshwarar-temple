@@ -13,7 +13,7 @@ import { SiteHeaderComponent } from './site-header.component';
     <app-site-header [solid]="true" />
     <main id="main" class="nf-page">
       <div class="wrap">
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="/" (click)="scroll.to('home', $event)">Home</a><span>/</span><b>News</b></nav>
+        <nav class="crumbs" aria-label="வழித்தடம்"><a href="/" (click)="scroll.to('home', $event)">முகப்பு</a><span>/</span><b>செய்திகள்</b></nav>
       </div>
       <app-news [all]="true" />
     </main>

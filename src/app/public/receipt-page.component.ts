@@ -30,7 +30,7 @@ import { sumBy } from '../core/utils';
           </header>
           <div class="sum">
             <b>{{ total() | inr }}</b>
-            <span>{{ first.donorName.replace(' Family', ' குடும்பம்') }}</span>
+            <span>{{ first.donorName }}</span>
             <small class="ta">ரசீது எண் {{ first.receiptNo }} · {{ taDate(first.date) }}</small>
           </div>
           <button type="button" class="ta" [disabled]="busy() || !canDownload()" (click)="download()">

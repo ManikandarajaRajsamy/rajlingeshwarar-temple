@@ -61,7 +61,8 @@ export class FinanceService {
 
   /** "Member · Family" when one person of a family gave, otherwise the family or donor name. */
   donorLabel(d: Donation): string {
-    return d.donorName && d.family && d.donorName !== d.family ? `${d.donorName} · ${d.family}` : d.family || d.donorName;
+    const show = (name: string) => this.content.tamilName(name, d.family || d.donorName);
+    return d.donorName && d.family && d.donorName !== d.family ? `${show(d.donorName)} · ${show(d.family)}` : show(d.family || d.donorName);
   }
 
   /** Number to fill in for a donor: the member's own, else the family's, else the one used last time. */
@@ -77,6 +78,12 @@ export class FinanceService {
 
   /** Donations to the temple funds only. Pooja and event bookings are not donations. */
   readonly gifts = computed(() => this.donations().filter(d => d.fundId !== POOJA_FUND_ID && d.fundId !== EVENT_FUND_ID));
+
+  /** The fund's Tamil name, as the website shows it. */
+  fundNameTa(id: string): string {
+    const fund = this.store.state().funds.find(f => f.id === id);
+    return fund?.nameTa || fund?.nameEn || '';
+  }
 
   fundName(id: string): string {
     return this.store.state().funds.find(f => f.id === id)?.nameEn ?? '?';

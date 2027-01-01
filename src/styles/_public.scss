@@ -1194,6 +1194,13 @@ section.tight { padding-top: 12px; }
 #hdr:not(.scrolled) .support small, #hdr .support small { color: var(--muted, #6b5a5a); }
 #hdr:not(.scrolled) .support b, #hdr .support b { color: var(--red); }
 #hdr .hdr-cta { padding: 0.6rem 1.3rem; }
+@media (min-width: 901px) {
+  #hdr .hbar { gap: 18px; }
+  #hdr #main-nav { gap: 18px; a { white-space: nowrap; letter-spacing: 0; } }
+  #hdr .logo-tab b, #hdr .support b { white-space: nowrap; }
+  #hdr .hdr-cta { display: none; } /* the menu and the phone number already lead to Contact */
+}
+@media (min-width: 901px) and (max-width: 1180px) { #hdr .support { display: none; } #hdr #main-nav { gap: 12px; } #hdr .logo-tab b { font-size: .86rem; } }
 @media (max-width: 900px) { #hdr .hdr-cta { display: none; } }
 
 /* ---- hero ---- */
@@ -1716,10 +1723,10 @@ footer#footer { background: #fff; padding-top: 64px; border-top: 0;
 @media (max-width: 760px) { .wh-herow .wh-acts { position: static; width: 100%; .wh-send { flex: 1; } .wh-send.call { flex: 0 0 auto; } .wh-send:first-child { border-radius: 0 0 0 10px; } .wh-send.call { border-radius: 0 0 10px 0; } } }
 
 /* donor page: profile card on the left, family and poojas beside it, all on one screen */
-.donor-page:has(.donor-detail) { padding: 104px 0 32px; .wrap > .mt { margin-top: 16px; } }
+.donor-page:has(.donor-detail) { padding: 104px 0 32px; .wrap > .mt { max-width: 340px; margin-top: 16px; .btn { display: flex; justify-content: center; } } }
 .donor-detail { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 18px; align-items: start;
   .dd-hero { padding: 22px; border-radius: var(--radius); background: linear-gradient(165deg, #5a1822, var(--maroon) 55%, #8a2a37); color: #fff; box-shadow: var(--shadow); text-align: center; }
-  .dd-photo { position: relative; aspect-ratio: 1 / 1; max-width: 200px; margin: 0 auto 14px; border-radius: 16px; overflow: hidden; border: 3px solid var(--gold); background: rgba(255, 255, 255, .08); display: grid; place-items: center; font-size: 3.4rem; font-weight: 700;
+  .dd-photo { position: relative; width: 120px; aspect-ratio: 1 / 1; margin: 0 auto 12px; border-radius: 50%; overflow: hidden; border: 3px solid var(--gold); background: rgba(255, 255, 255, .08); display: grid; place-items: center; font-size: 2.2rem; font-weight: 700;
     img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; } }
   .dd-kick { font-size: .74rem; font-weight: 600; letter-spacing: .05em; color: var(--gold); }
   h1 { margin: 6px 0 2px; font-size: 1.45rem; line-height: 1.3; color: #fff; overflow-wrap: anywhere; }
@@ -1731,7 +1738,7 @@ footer#footer { background: #fff; padding-top: 64px; border-top: 0;
   .dd-main { display: grid; gap: 14px; min-width: 0; }
   .dd-sec { padding: 20px 22px; border-radius: var(--radius); background: #fff; box-shadow: var(--shadow);
     h2 { margin: 0 0 14px; font-size: 1.05rem; color: var(--maroon); .ta { margin-left: 8px; font-size: .86rem; font-weight: 500; color: var(--muted); } } }
-  .dd-people, .dd-poojas { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none;
+  .dd-people, .dd-poojas { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none;
     li { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
     li > span { min-width: 0; }
     b { display: block; font-size: .9rem; line-height: 1.35; overflow-wrap: anywhere; }
@@ -1743,6 +1750,23 @@ footer#footer { background: #fff; padding-top: 64px; border-top: 0;
     i { font-size: .66rem; font-style: normal; font-weight: 600; text-transform: uppercase; } }
   .dd-note { margin: 0; font-size: .76rem; color: var(--muted); } }
 @media (max-width: 860px) { .donor-detail { grid-template-columns: minmax(0, 1fr); .dd-sec { padding: 18px 14px; } .dd-people, .dd-poojas { grid-template-columns: minmax(0, 1fr); } } }
+/* phone: the photo sits beside the name, so the family is on the first screen */
+@media (max-width: 720px) {
+  .donor-page:has(.donor-detail) { padding-top: 90px; .wrap > .mt { max-width: none; } }
+  .donor-page .crumbs { flex-wrap: nowrap; white-space: nowrap; b { overflow: hidden; text-overflow: ellipsis; } }
+  .donor-detail { gap: 12px;
+    .dd-hero { display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 14px; align-items: center; padding: 16px; text-align: left; }
+    .dd-intro { display: contents; }
+    .dd-photo { grid-column: 1; grid-row: 1 / span 3; width: 76px; margin: 0; font-size: 1.4rem; }
+    .dd-kick, h1, .dd-place { grid-column: 2; }
+    h1 { margin: 0; font-size: 1.2rem; }
+    .dd-chips, blockquote, .dd-thanks { grid-column: 1 / -1; }
+    .dd-chips { justify-content: flex-start; margin-top: 12px; }
+    .dd-thanks { margin-top: 12px; padding-top: 10px; font-size: .8rem; }
+    .dd-people .avatar-ring { width: 48px; height: 48px; font-size: .95rem; }
+    .dd-people li, .dd-poojas li { padding: 10px 12px; }
+  }
+}
 @media (max-width: 720px) { .donor-page { padding-top: 96px; } }
 
 .np-article .np-video { display: block; width: 100%; max-height: 70vh; border-radius: 10px; background: #000; box-shadow: 0 14px 32px rgba(110, 31, 43, 0.12); }
@@ -2204,10 +2228,32 @@ main app-section-heading .h2 { margin-block: 4px 8px; font-size: 2.1rem !importa
   .ta { font-size: 1.15rem !important; line-height: 1.5 !important; color: var(--red) !important; margin-bottom: 2px; } }
 @media (max-width: 760px) {
   main app-section-heading .kick { font-size: 0.66rem !important; }
-  main app-section-heading .h2 { font-size: 1.4rem !important; margin-block: 2px 6px; .ta { font-size: 0.86rem !important; } }
+  main app-section-heading .h2 { font-size: clamp(1.1rem, 5.6vw, 1.4rem) !important; overflow-wrap: break-word; margin-block: 2px 6px; .ta { font-size: 0.86rem !important; } }
   main .sec-sub { font-size: 0.84rem; line-height: 1.65; }
   main #trustees .fd-title { font-size: 1.4rem; .ta { font-size: 0.86rem; } }
   main .contact h2 { font-size: 1.2rem; .ta { font-size: 0.78rem; } }
 }
 main app-section-heading .kick { margin-bottom: 6px !important; }
 @media (max-width: 760px) { main #donors .wrap > p, main #donors .center > p { font-size: 0.84rem !important; line-height: 1.65; } }
+
+/* Donors: the chevron belongs to the phone row only */
+.dt-grid .dt-go { display: none; }
+@media (max-width: 640px) {
+  main #donors {
+    .hw-thanks { margin: 4px 0 10px; p { font-size: .86rem; .ta { font-size: inherit; } b { font-size: inherit; } } }
+    .dsearch { margin-bottom: 14px; }
+    .dt-view { margin-top: 0; }
+    /* one donor to a row: picture, name, place – readable with one donor or a hundred */
+    .dt-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-block: 6px; }
+    .dt-grid li { width: 100%; aspect-ratio: auto; }
+    .dt-grid .dt-tile { display: grid; grid-template-columns: 56px minmax(0, 1fr) 14px; align-items: center; column-gap: 12px; height: auto; padding: 10px 12px; border: 1px solid rgba(110, 31, 43, .1); border-radius: 12px; background: #fff; color: var(--ink, #3a2a2a); box-shadow: 0 6px 16px rgba(110, 31, 43, .08); }
+    .dt-tile img, .dt-tile .dt-ini { position: static; width: 56px; height: 56px; border-radius: 10px; }
+    .dt-tile .dt-ini { display: grid; place-items: center; background: linear-gradient(135deg, var(--maroon), var(--red)); color: #fff; font-size: 1.15rem; }
+    .dt-tile .dt-chip { display: none; }
+    .dt-tile .dt-info { position: static; padding: 0; background: none; text-align: left;
+      b { color: var(--maroon, #6e1f2b); font-size: .94rem; }
+      small { display: block; color: var(--muted, #6b5a5a); font-size: .76rem; white-space: normal; } }
+    .dt-tile .dt-go { display: block; color: var(--red); font-size: 1.3rem; line-height: 1; }
+  }
+}
+@media (max-width: 420px) { #hdr .logo-tab { gap: 7px; padding-inline: 10px; .om { font-size: 1.35rem; } b { font-size: .72rem; } } }
