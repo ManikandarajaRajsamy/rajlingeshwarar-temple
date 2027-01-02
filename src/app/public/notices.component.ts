@@ -29,9 +29,9 @@ const MONTHS = TA_MONTHS;
           @for (t of tabs; track t.id) { <button type="button" [attr.aria-pressed]="tab() === t.id" (click)="tab.set(t.id); expanded.set(false)">{{ t.label }} <i>{{ count(t.id) }}</i></button> }
         </span>
       </div>
-      <ul class="hx-news-list" [style.--rows]="rowsPerColumn()">
+      <ul class="hx-news-list" [class.split]="split()" [style.--rows]="rowsPerColumn()">
         @for (n of shown(); track n.key) {
-          <li [class.now]="n.kind === 'wish' && n.days === 0">
+          <li [class.now]="n.kind === 'wish' && n.days === 0" [class.wish]="n.kind === 'wish'">
             <a class="hx-news-item" [routerLink]="n.link"><ng-container *ngTemplateOutlet="row; context: { $implicit: n }" /></a>
           </li>
         } @empty { <li class="hx-news-none">{{ tab() === 'news' ? 'கடந்த ' + set().newsDays + ' நாட்களில் செய்தி இல்லை.' : 'வரும் ' + set().wishDays + ' நாட்களில் வாழ்த்து இல்லை.' }}</li> }
@@ -87,16 +87,16 @@ export class NoticesComponent {
     const rows = this.set().rows;
     if (tab !== 'all') return this.all().filter(n => n.kind === tab).slice(0, open ? undefined : rows * 2);
     if (open) return this.all();
-    const news = this.news().slice(0, rows);
-    return [...news, ...this.wishes().slice(0, rows * 2 - news.length)];
+    // each kind has its own column; if one is empty the other may fill both
+    const news = this.news().slice(0, this.wishes().length ? rows : rows * 2);
+    return [...news, ...this.wishes().slice(0, news.length ? rows : rows * 2)];
   });
   protected count = (tab: 'all' | NoticeKind) => tab === 'all' ? this.all().length : tab === 'news' ? this.news().length : this.wishes().length;
   protected readonly hidden = computed(() => this.count(this.tab()) > this.shown().length);
-  /** Two columns, filled downwards. Under All, the news has the first column to itself and the wishes start the second. */
-  protected readonly rowsPerColumn = computed(() => {
-    const half = Math.max(1, Math.ceil(this.shown().length / 2));
-    return this.tab() === 'all' ? Math.max(half, this.shown().filter(n => n.kind === 'news').length) : half;
-  });
+  /** Under All, with both kinds to show: news on the left, wishes on the right. */
+  protected readonly split = computed(() => this.tab() === 'all' && this.news().length > 0 && this.wishes().length > 0);
+  /** Otherwise two columns, filled downwards. */
+  protected readonly rowsPerColumn = computed(() => Math.max(1, Math.ceil(this.shown().length / 2)));
 
   protected month = (d: Date) => MONTHS[d.getMonth()];
   private when(days: number, date: Date): string {

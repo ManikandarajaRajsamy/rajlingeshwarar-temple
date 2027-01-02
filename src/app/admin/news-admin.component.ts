@@ -4,6 +4,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { MAX_VIDEO_MB, serverMode } from '../core/api';
 import { AuthService } from '../core/auth.service';
 import { ContentService } from '../core/content.service';
+import { ReadersService } from '../core/readers';
 import { NewsArticle } from '../core/models';
 import { newsLink, whatsappLink } from '../core/share';
 import { ToastService } from '../core/ui.service';
@@ -52,6 +53,12 @@ function frameOf(video: HTMLVideoElement): string {
           </button>
           <div class="nw-text">
             <p class="nw-meta"><span>{{ n.category }}</span>{{ n.date | shortDate }}</p>
+            @if (canVideo) {
+              <p class="nw-reads">
+                <span title="Different phones and browsers that opened it"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg> <b>{{ readers.counts(n.id).readers }}</b> unique readers</span>
+                <span title="Times those readers opened it again"><b>{{ readers.counts(n.id).repeats }}</b> repeat views</span>
+              </p>
+            }
             <h3>{{ n.title }}</h3>
             <p class="nw-body">{{ n.body }}</p>
             <footer>
@@ -110,6 +117,8 @@ function frameOf(video: HTMLVideoElement): string {
     }`,
 })
 export class NewsAdminComponent {
+  protected readonly readers = inject(ReadersService);
+  private readonly freshReaders = void this.readers.loadCounts();
   protected readonly content = inject(ContentService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);

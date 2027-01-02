@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { ta } from '../core/tamil';
 import { RouterLink } from '@angular/router';
 import { ContentService } from '../core/content.service';
+import { ReadersService } from '../core/readers';
 import { TaDatePipe } from '../shared/format.pipes';
 import { PhotoComponent } from '../shared/photo.component';
 import { RevealDirective } from '../shared/reveal.directive';
@@ -21,7 +22,7 @@ import { SectionHeadingComponent } from '../shared/section-heading.component';
               <a [routerLink]="['/news', n.id]">
                 <span class="nf-pic">@if (!n.image && n.video) { <video [src]="n.video + '#t=1'" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video> } @else { <app-photo [src]="n.image" [alt]="n.title" /> }@if (n.video) { <i aria-label="காணொளி உள்ளது">▶</i> }</span>
                 <span class="nf-text">
-                  <small><em>{{ label(n.category) }}</em> {{ n.date | taDate }}</small>
+                  <small><em>{{ label(n.category) }}</em> {{ n.date | taDate }}@if (readers.ready()) { <span class="nv-eye" title="வாசகர்கள்"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>{{ readers.of(n.id) }}<span class="sr-only"> வாசகர்கள்</span></span> }</small>
                   <b>{{ n.title }}</b>
                   <span class="nf-go">மேலும் படிக்க →</span>
                 </span>
@@ -35,6 +36,7 @@ import { SectionHeadingComponent } from '../shared/section-heading.component';
 })
 export class NewsComponent {
   protected readonly label = ta;
+  protected readonly readers = inject(ReadersService);
   private readonly content = inject(ContentService);
   /** The home page shows the newest eight; the news page shows everything. */
   readonly all = input(false);

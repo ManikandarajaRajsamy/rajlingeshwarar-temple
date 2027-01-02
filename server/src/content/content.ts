@@ -101,6 +101,46 @@ ${Object.entries(tags).map(([k, v]) => `<meta property="${k}" content="${safe(v)
 <body><p><a href="${safe(page)}">Read the article</a></p></body></html>`;
   }
 
+  /** Readers of each article: a number only, nothing about who read it. */
+  @Public() @Get('public/news/views')
+  async views() {
+    return Object.fromEntries((await this.db.query<{ id: string; views: number }>('select id, views from article_views')).map(r => [r.id, r.views]));
+  }
+
+  /** For the admin: readers, and every time the article was opened, so repeat visits can be told apart. */
+  @Get('news/reads')
+  async reads() {
+    return Object.fromEntries((await this.db.query<{ id: string; views: number; opens: number }>('select id, views, opens from article_views'))
+      .map(r => [r.id, { views: r.views, opens: r.opens }]));
+  }
+
+  /** An article was opened. "first" is true the first time a browser opens it: that one is a new reader. */
+  @Public() @Throttle({ default: { limit: 30, ttl: 60_000 } }) @Post('public/news/:id/view') @HttpCode(200)
+  async view(@Param('id') id: string, @Body() body: { first?: unknown }) {
+    const [news] = await this.db.query<{ data: any[] }>(`select data from documents where key = 'news'`);
+    if (!news?.data.some(n => n.id === id)) throw new NotFoundException();
+    const [row] = await this.db.query<{ views: number }>(`insert into article_views values ($1, $2, 1)
+      on conflict (id) do update set views = article_views.views + excluded.views, opens = article_views.opens + 1 returning views`, [id, body?.first === true ? 1 : 0]);
+    await this.db.query(`insert into site_visits (day, readers, reads) values ((now() at time zone 'Asia/Kolkata')::date, $1, 1)
+      on conflict (day) do update set readers = site_visits.readers + excluded.readers, reads = site_visits.reads + 1`, [body?.first === true ? 1 : 0]);
+    return { views: row.views };
+  }
+
+  /** The website was opened. "first" is true the first time a browser opens it that day: that one is a new visitor. */
+  @Public() @Throttle({ default: { limit: 30, ttl: 60_000 } }) @Post('public/visit') @HttpCode(200)
+  async visit(@Body() body: { first?: unknown }) {
+    await this.db.query(`insert into site_visits (day, visitors, visits) values ((now() at time zone 'Asia/Kolkata')::date, $1, 1)
+      on conflict (day) do update set visitors = site_visits.visitors + excluded.visitors, visits = site_visits.visits + 1`, [body?.first === true ? 1 : 0]);
+    return { ok: true };
+  }
+
+  /** For the admin: the last year, day by day. */
+  @Get('visits')
+  async visits() {
+    return this.db.query(`select to_char(day, 'YYYY-MM-DD') as day, visitors, visits, readers, reads from site_visits
+      where day > (now() at time zone 'Asia/Kolkata')::date - 365 order by day`);
+  }
+
   @Public() @Throttle({ default: { limit: 5, ttl: 60_000 } }) @Post('public/enquiries') @HttpCode(201)
   async enquiry(@Body() body: EnquiryDto) {
     const data = { ...body, email: body.email ?? '', id: newId('q'), date: new Date().toISOString().slice(0, 10) };

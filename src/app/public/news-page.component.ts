@@ -1,9 +1,11 @@
 import { ta } from '../core/tamil';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
+import { AuthService } from '../core/auth.service';
 import { ContentService } from '../core/content.service';
+import { ReadersService } from '../core/readers';
 import { NewsArticle } from '../core/models';
 import { newsLink, whatsappLink } from '../core/share';
 import { ScrollService, ToastService } from '../core/ui.service';
@@ -30,7 +32,7 @@ import { SiteHeaderComponent } from './site-header.component';
           <div class="np-layout">
           <article class="np-article">
             <header>
-              <div class="np-meta"><span class="tag">{{ label(n.category) }}</span><span>{{ n.date | taDate }}</span></div>
+              <div class="np-meta"><span class="tag">{{ label(n.category) }}</span><span>{{ n.date | taDate }}</span>@if (readers.ready()) { <span class="nv-eye" title="வாசகர்கள்"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>{{ readers.of(n.id) }}<span class="sr-only"> வாசகர்கள்</span></span> }</div>
               <h1>{{ n.title }}</h1>
               <div class="np-by">
                 <span><b>{{ n.author }}</b></span>
@@ -78,6 +80,15 @@ export class NewsPageComponent {
   protected readonly article = computed(() => this.content.news().find(n => n.id === this.id()) ?? null);
   protected readonly others = computed(() => this.content.news().filter(n => n.id !== this.id()).slice(0, 3));
   private readonly toast = inject(ToastService);
+  protected readonly readers = inject(ReadersService);
+
+  constructor() {
+    const auth = inject(AuthService);
+    // the temple's own staff checking an article are not readers
+    const opened = computed(() => this.article()?.id);
+    // by id, so news arriving again from the server is not counted as another opening
+    effect(() => { const id = opened(); if (id) untracked(() => { if (!auth.session()) void this.readers.read(id); }); });
+  }
 
   protected wa(n: NewsArticle): string { return whatsappLink(n.title, n.id); }
   protected copy(id: string): void {

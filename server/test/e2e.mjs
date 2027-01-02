@@ -158,6 +158,25 @@ try {
     const text = JSON.stringify(site);
     for (const secret of ['900000000', '1980', 'a@example.org', 'goal', 'opening']) assert(!text.includes(secret), secret);
   });
+  await check('each article counts its readers, and only real articles', async () => {
+    assert.equal((await call('PUT', '/content/news', { data: [{ id: 'n1', title: 'T', body: 'B' }] }, admin)).status, 200);
+    assert.equal((await call('POST', '/public/news/nope/view')).status, 404);
+    assert.equal((await call('POST', '/public/news/n1/view', { first: true })).body.views, 1);
+    assert.equal((await call('POST', '/public/news/n1/view', { first: false })).body.views, 1);
+    assert.equal((await call('POST', '/public/news/n1/view', { first: true })).body.views, 2);
+    assert.deepEqual((await call('GET', '/public/news/views')).body, { n1: 2 });
+    assert.equal((await call('GET', '/news/reads')).status, 401);
+    assert.deepEqual((await call('GET', '/news/reads', null, admin)).body, { n1: { views: 2, opens: 3 } });
+  });
+  await check('website visitors are counted by day, and only staff can see the figures', async () => {
+    assert.equal((await call('POST', '/public/visit', { first: true })).status, 200);
+    assert.equal((await call('POST', '/public/visit', { first: false })).status, 200);
+    assert.equal((await call('GET', '/visits')).status, 401);
+    const [today] = (await call('GET', '/visits', null, admin)).body;
+    assert.deepEqual([today.visitors, today.visits], [1, 2]);
+    // the article readings made in the check above are counted on the same day
+    assert.deepEqual([today.readers, today.reads], [2, 3]);
+  });
   await check('a receipt link opens only when signed by the server, and locks the PDF with the mobile number', async () => {
     const [d] = (await call('GET', '/state', null, admin)).body.donations.filter(x => x.id === 'd1');
     const found = (await call('GET', '/public/receipts/' + d.linkToken)).body;

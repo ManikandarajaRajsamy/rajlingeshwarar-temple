@@ -25,19 +25,20 @@ import { PoojaBookingComponent } from './pooja-booking.component';
 import { ReportsComponent } from './reports.component';
 import { SiteAdminComponent } from './site-admin.component';
 import { TrusteesAdminComponent } from './trustees-admin.component';
+import { VisitorsComponent } from './visitors.component';
 import { ReceiptEditComponent } from './receipt-edit.component';
 
-type TabId = 'dash' | 'don' | 'man' | 'book' | 'fund' | 'exp' | 'content' | 'site' | 'hero' | 'gallery' | 'news' | 'events' | 'fam' | 'trust' | 'enq' | 'rep' | 'audit' | 'pwd';
+type TabId = 'dash' | 'don' | 'man' | 'book' | 'fund' | 'exp' | 'content' | 'site' | 'hero' | 'gallery' | 'news' | 'events' | 'fam' | 'trust' | 'enq' | 'visit' | 'rep' | 'audit' | 'pwd';
 
 /** Address of each section under /admin. */
 const PATHS: Record<TabId, string> = {
   dash: '', don: 'donations', man: 'add-donation', book: 'add-donation/pooja', fund: 'funds', exp: 'expenses', content: 'temple', site: 'page-text', hero: 'home-banner',
-  gallery: 'gallery', news: 'news', events: 'events', fam: 'donors', trust: 'trustees', enq: 'enquiries', rep: 'reports', audit: 'audit-log', pwd: 'password',
+  gallery: 'gallery', news: 'news', events: 'events', fam: 'donors', trust: 'trustees', enq: 'enquiries', visit: 'visitors', rep: 'reports', audit: 'audit-log', pwd: 'password',
 };
 
 @Component({
   selector: 'app-admin-shell',
-  imports: [SitePreviewComponent, ReceiptEditComponent, SiteAdminComponent, GalleryAdminComponent, HeroAdminComponent, NewsAdminComponent, AuditLogComponent, ContentAdminComponent, DashboardComponent, DonationsAdminComponent, EnquiriesComponent, EventsAdminComponent,
+  imports: [VisitorsComponent, SitePreviewComponent, ReceiptEditComponent, SiteAdminComponent, GalleryAdminComponent, HeroAdminComponent, NewsAdminComponent, AuditLogComponent, ContentAdminComponent, DashboardComponent, DonationsAdminComponent, EnquiriesComponent, EventsAdminComponent,
     ExpensesComponent, FamiliesComponent, FundsComponent, ManualCollectionComponent, PoojaBookingComponent, ReportsComponent, TrusteesAdminComponent, PasswordAdminComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -102,6 +103,7 @@ const PATHS: Record<TabId, string> = {
             @case ('fam') { <app-families [page]="segments()[2] || ''" /> }
             @case ('trust') { <app-trustees-admin /> }
             @case ('enq') { <app-enquiries /> }
+            @case ('visit') { <app-visitors /> }
             @case ('rep') { <app-reports /> }
             @case ('audit') { <app-audit-log /> }
             @case ('pwd') { <app-password-admin /> }
@@ -133,7 +135,7 @@ export class AdminShellComponent {
   /** The address decides which section is open; an unknown or forbidden one shows the dashboard. */
   protected readonly tab = computed<TabId>(() => this.groups().flatMap(g => g.tabs).find(t => PATHS[t.id] === (this.segments()[1] ?? ''))?.id ?? 'dash');
   private readonly groupsDef: { title: string; tabs: { id: TabId; label: string; founderOnly?: boolean }[] }[] = [
-    { title: 'Overview', tabs: [{ id: 'dash', label: 'Dashboard' }] },
+    { title: 'Overview', tabs: [{ id: 'dash', label: 'Dashboard' }, { id: 'visit', label: 'Visitors' }] },
     { title: 'Bookings', tabs: [{ id: 'man', label: 'New receipt' }] },
     { title: 'Money', tabs: [{ id: 'don', label: 'Donations' }, { id: 'fund', label: 'Funds' }, { id: 'exp', label: 'Expenses' }] },
     { title: 'People', tabs: [{ id: 'fam', label: 'Donors' }, { id: 'trust', label: 'Trustees' }] },
@@ -158,6 +160,7 @@ export class AdminShellComponent {
     fam: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM3 20c0-3.500 2.700-6 6-6s6 2.500 6 6M16 4.500a3.500 3.500 0 0 1 0 6.500M17 14c2.500.600 4 3 4 6',
     trust: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4',
     enq: 'M3 6h18v12H3zM3 7l9 7 9-7',
+    visit: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
     rep: 'M4 20h16M7 20v-7M12 20V5M17 20v-10',
     audit: 'M9 4h6v3H9zM9 5H5v16h14V5h-4M9 12h6M9 16h4',
     pwd: 'M6 11h12v10H6zM9 11V8a3 3 0 0 1 6 0v3',
