@@ -53,3 +53,9 @@ export function rupeesInWords(n: number): string {
   const text = words(whole).replace(/\s+/g, ' ').trim();
   return `${text.charAt(0).toUpperCase()}${text.slice(1)} rupee${whole === 1 ? '' : 's'}`;
 }
+
+/** How many people a donor family has: the members listed, and the head unless already among them. */
+export function familySize(f: { name: string; member?: string; people?: { name: string }[] }): number {
+  const people = f.people ?? [], head = (f.member ?? '').trim();
+  return people.length + (head && head !== f.name && !people.some(p => p.name.trim() === head) ? 1 : 0);
+}

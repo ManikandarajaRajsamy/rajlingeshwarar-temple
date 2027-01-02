@@ -68,7 +68,7 @@ export class SiteFooterComponent {
 
   protected readonly information = [
     { id: 'about', label: 'ஆலயம் பற்றி' }, { id: 'trustees', label: 'நிறுவனத் தலைவர்' },
-    { id: 'puja', label: 'பூஜை கட்டணம் & படங்கள்' }, { id: 'donors', label: 'நன்கொடையாளர்கள்' }, { id: 'wishes', label: 'வாழ்த்துகள்' }, { id: 'events', label: 'பூஜைகள் & நிகழ்வுகள்' },
+    { id: 'puja', label: 'பூஜைகள் & படங்கள்' }, { id: 'donors', label: 'நன்கொடையாளர்கள்' }, { id: 'wishes', label: 'வாழ்த்துகள்' }, { id: 'events', label: 'பூஜைகள் & நிகழ்வுகள்' },
   ];
   protected readonly other = [
     { id: 'news', label: 'செய்திகள்' }, { id: 'contact', label: 'தொடர்பு கொள்ள' },

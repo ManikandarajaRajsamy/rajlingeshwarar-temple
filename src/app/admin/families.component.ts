@@ -7,7 +7,7 @@ import { ContentService } from '../core/content.service';
 import { FinanceService } from '../core/finance.service';
 import { CELEBRATION_KINDS, Celebration, DONOR_KINDS, DonorKind, RASIS, starsOf, Family, FamilyMember } from '../core/models';
 import { ToastService } from '../core/ui.service';
-import { todayIso, sumBy } from '../core/utils';
+import { todayIso, sumBy, familySize } from '../core/utils';
 import { ImageUploadComponent } from '../shared/image-upload.component';
 import { FieldComponent } from '../shared/field.component';
 import { AvatarComponent } from '../shared/avatar.component';
@@ -324,7 +324,7 @@ export class FamiliesComponent {
 
   /** Second line under the name: place, members, and the head of family when the family name does not already say it. */
   protected about(f: Family): string {
-    const members = f.people?.length ?? 0;
+    const members = familySize(f);
     const head = f.member && !f.name.toLowerCase().includes(f.member.toLowerCase()) ? f.memberTa || f.member : '';
     return [head, f.placeTa || f.place, members ? `${members} member${members > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
   }

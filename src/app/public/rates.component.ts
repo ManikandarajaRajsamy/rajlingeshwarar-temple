@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ContentService } from '../core/content.service';
 import { RevealDirective } from '../shared/reveal.directive';
 
-/** Pooja rates (editable in Admin → Page text). Shown inside the Puja section, above the gallery. */
+/** The poojas that can be booked, above the gallery. Their charges are kept in Admin → Page text and are not shown here. */
 @Component({
   selector: 'app-rates',
   imports: [RevealDirective],
@@ -22,7 +22,6 @@ import { RevealDirective } from '../shared/reveal.directive';
                 <b class="ta">{{ r.nameTa || plain(r.nameEn) }}</b>
                 <small>@if (together(r.nameEn)) { <em>சேர்த்து</em> }</small>
               </span>
-              @if (r.price === null) { <span class="plist-price ask">கேட்டறியவும்</span> } @else { <span class="plist-price">₹{{ r.price.toLocaleString('en-IN') }}</span> }
               <a class="plist-book" [href]="book(r)" target="_blank" rel="noopener" [attr.aria-label]="(r.nameTa || plain(r.nameEn)) + ' – WhatsApp முன்பதிவு'">முன்பதிவு</a>
             </li>
           }
@@ -30,7 +29,6 @@ import { RevealDirective } from '../shared/reveal.directive';
         @if (rates().items.length > shown().length || (all() && rates().items.length > first)) {
           <p class="cal-more"><button type="button" [attr.aria-expanded]="all()" (click)="all.set(!all())">{{ all() ? 'குறைவாகக் காட்டு' : 'அனைத்தும் (' + rates().items.length + ')' }}</button></p>
         }
-        @if (rates().note) { <p class="rt-note">{{ rates().note }}</p> }
       </div>
     }`,
 })
@@ -43,9 +41,8 @@ export class RatesComponent {
   protected readonly all = signal(false);
   protected readonly shown = computed(() => this.all() ? this.rates().items : this.rates().items.slice(0, this.first));
   protected phoneDigits = () => this.content.temple().phone.replace(/[^\d+]/g, '');
-  protected book(r: { nameTa: string; nameEn: string; price: number | null }): string {
-    const price = r.price === null ? '' : ` (₹${r.price.toLocaleString('en-IN')})`;
-    return this.content.whatsappUrl(`வணக்கம் ஐயா / அம்மா\n\n${this.temple().nameTa}-இல் கீழ்க்கண்ட பூஜையை முன்பதிவு செய்ய விரும்புகிறேன்:\n\n${r.nameTa || this.plain(r.nameEn)}${price}\n\nதங்களுக்கு வசதியான நேரத்தில், பூஜைக்கு உரிய நாட்களையும் முன்பதிவு செய்யும் முறையையும் அன்புடன் தெரிவிக்குமாறு பணிவுடன் கேட்டுக்கொள்கிறேன்.\n\nமிக்க நன்றி`);
+  protected book(r: { nameTa: string; nameEn: string }): string {
+    return this.content.whatsappUrl(`வணக்கம் ஐயா / அம்மா\n\n${this.temple().nameTa}-இல் கீழ்க்கண்ட பூஜையை முன்பதிவு செய்ய விரும்புகிறேன்:\n\n${r.nameTa || this.plain(r.nameEn)}\n\nதங்களுக்கு வசதியான நேரத்தில், பூஜைக்கு உரிய நாட்களையும் முன்பதிவு செய்யும் முறையையும் அன்புடன் தெரிவிக்குமாறு பணிவுடன் கேட்டுக்கொள்கிறேன்.\n\nமிக்க நன்றி`);
   }
   protected together = (n: string) => /\(together\)/i.test(n);
   protected plain = (n: string) => n.replace(/\s*\(together\)/i, '');

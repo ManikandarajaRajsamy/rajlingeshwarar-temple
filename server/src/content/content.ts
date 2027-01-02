@@ -61,6 +61,9 @@ export class ContentController {
     const families = (await this.db.query<{ data: any }>(`select data from families where data->>'consent' = 'true' order by created_at desc`)).map(r => r.data);
     const events = (await this.db.query<{ data: any }>(`select data from events where data->>'status' = 'Published' order by data->>'date'`)).map(r => r.data);
     const listed = new Set(families.map(f => f.id));
+    // pooja charges are for the temple's own staff: visitors get the names of the poojas only
+    const rates = docs['site']?.rates;
+    if (rates) docs['site'] = { ...docs['site'], rates: { ...rates, note: '', items: (rates.items ?? []).map(({ price, ...r }: any) => r) } };
     return {
       ...Object.fromEntries(PUBLIC_DOCUMENTS.filter(k => docs[k] !== undefined).map(k => [k, docs[k]])),
       funds: await this.db.query(`select id, name_en as "nameEn", name_ta as "nameTa", description, image from funds order by position`),

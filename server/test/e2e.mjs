@@ -177,6 +177,11 @@ try {
     // the article readings made in the check above are counted on the same day
     assert.deepEqual([today.readers, today.reads], [2, 3]);
   });
+  await check('pooja charges stay with the staff', async () => {
+    assert.equal((await call('PUT', '/content/site', { data: { rates: { note: 'in rupees', items: [{ nameEn: 'P', nameTa: 'P', price: 5000 }] } } }, admin)).status, 200);
+    assert.deepEqual((await call('GET', '/public/site')).body.site.rates, { note: '', items: [{ nameEn: 'P', nameTa: 'P' }] });
+    assert.equal((await call('GET', '/content/site', null, admin)).body.rates.items[0].price, 5000);
+  });
   await check('a receipt link opens only when signed by the server, and locks the PDF with the mobile number', async () => {
     const [d] = (await call('GET', '/state', null, admin)).body.donations.filter(x => x.id === 'd1');
     const found = (await call('GET', '/public/receipts/' + d.linkToken)).body;

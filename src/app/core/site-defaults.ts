@@ -7,7 +7,7 @@ export const createSiteContent = (): SiteContent => ({
   about: {
     kickerTa: 'ஆலய வரலாறு', kicker: 'About the Temple', titleTa: 'அமைதியும் பக்தியும் நிறைந்த இடம்', title: 'A Place of Peace and Devotion',
     text: 'நித்திய பூஜைகள், திருவிழாக்கள், அன்னதானம் மற்றும் சமூக சேவை.',
-    checks: ['நித்திய பூஜைகள் மற்றும் திருவிழா அபிஷேகம்', 'அனைத்து பக்தர்களுக்கும் அன்னதானம்', 'ஊர் மக்களால் ஆலயப் பராமரிப்பு', 'அனைவரும் வரலாம்'],
+    checks: ['நித்திய பூஜைகள் மற்றும் திருவிழா அபிஷேகம்', 'அனைத்து பக்தர்களுக்கும் அன்னதானம்', 'அறங்காவலர்களால் ஆலயப் பராமரிப்பு', 'தினசரி பூஜைகள்'],
     // the main card's picture, then one for each highlight
     images: ['images/gallery-1.jpg', 'images/pooja-3.jpg', 'images/fund-annadhanam.jpg', 'images/fund-renovation.jpg', 'images/gallery-2.jpg'],
     button: 'மேலும் அறிய',
@@ -32,7 +32,7 @@ export const createSiteContent = (): SiteContent => ({
     text: 'நித்திய பூஜைகள், திருவிழாக்கள், அன்னதானம் முதல் ஆலயத் திருப்பணி வரை, பக்தியுடன் ஆலய அறக்கட்டளையை வழிநடத்துகிறார்.',
   },
   events: { kickerTa: 'நிகழ்வுகள்', kicker: 'Events', titleTa: 'இந்த மாத பூஜைகள் & நாட்காட்டி', title: "This Month's Poojas & Calendar", text: '' },
-  puja: { kickerTa: 'பூஜை', kicker: 'Puja', titleTa: 'பூஜை கட்டணம் & படங்கள்', title: 'Pooja Rates & Gallery', text: '' },
+  puja: { kickerTa: 'பூஜை', kicker: 'Puja', titleTa: 'பூஜைகள் & படங்கள்', title: 'Poojas & Gallery', text: '' },
   help: {
     kickerTa: 'உதவும் வழிகள்', kicker: 'Ways we can help', titleTa: 'உங்கள் ஆதரவே எங்கள் பலம்', title: 'Your support is our blessing', text: '',
     phoneNote: 'நன்கொடை அல்லது பூஜை முன்பதிவுக்கு அழைக்கவும்', newsletterLabel: 'ஆலயச் செய்தி மடல் / விசாரணை',
@@ -45,7 +45,7 @@ export const createSiteContent = (): SiteContent => ({
     festival: 'Maha Shivaratri', festivalWish: 'HAPPY', image: 'images/gallery-2.jpg',
   },
   rates: {
-    titleTa: 'பூஜை கட்டணம்', title: 'Pooja Rates', note: '05-12-2026 நிலவரப்படி கட்டணம். தொகை ரூபாயில் (₹).',
+    titleTa: 'முன்பதிவு செய்யும் பூஜைகள்', title: 'Pooja Rates', note: '05-12-2026 நிலவரப்படி கட்டணம். தொகை ரூபாயில் (₹).',
     items: [
       { nameTa: 'பிரதோஷ பூஜை', nameEn: 'Pradosham Pooja', price: 5000 },
       { nameTa: 'அன்னதானம்', nameEn: 'Annadhanam', price: 5000 },

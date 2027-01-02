@@ -3,7 +3,7 @@ import { ContentService } from '../core/content.service';
 import { FinanceService } from '../core/finance.service';
 import { Family } from '../core/models';
 import { ta, initialsOf } from '../core/tamil';
-import { foldSpelling } from '../core/utils';
+import { foldSpelling, familySize } from '../core/utils';
 import { ParallaxDirective } from '../shared/parallax.directive';
 import { RevealDirective } from '../shared/reveal.directive';
 import { SectionHeadingComponent } from '../shared/section-heading.component';
@@ -107,7 +107,7 @@ export class HonourBoardComponent {
   protected initials = (name: string) =>
     initialsOf(name.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).slice(-2));
   protected memberCount = (f: Family) => {
-    const n = f.people?.length ?? 0;
+    const n = familySize(f);
     if (f.kind === 'Individual') return 'தனிநபர்';
     return n ? `குடும்பம் · ${n} பேர்` : 'குடும்பம்';
   };
