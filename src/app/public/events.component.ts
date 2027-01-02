@@ -30,7 +30,7 @@ import { ScrollService } from '../core/ui.service';
                 <p [title]="e.description"><em>{{ label(e.type) }}</em><span class="cal-desc">{{ e.description }}</span></p>
                 @if (content.sponsorsOf(e); as by) {
                   @if (by.length) {
-                    <span class="cal-by">@for (f of by; track f.id) { <app-avatar [name]="f.name" [photo]="f.photo" /> }<span><span class="cal-label"><span class="ta">முன்பதிவு</span> · </span><b>{{ names(by) }}</b></span></span>
+                    <span class="cal-by">@for (f of by; track f.id) { <app-avatar [name]="f.name" [photo]="f.photo" [focus]="f.focus" /> }<span><span class="cal-label"><span class="ta">முன்பதிவு</span> · </span><b>{{ names(by) }}</b></span></span>
                   } @else if (e.special && !e.sponsorIds?.length) {
                     <span class="cal-by open"><span class="cal-label"><span class="ta">முன்பதிவு</span> · </span>செய்யலாம்</span>
                   }

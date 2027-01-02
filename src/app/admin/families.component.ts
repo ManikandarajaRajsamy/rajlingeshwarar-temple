@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ContentService } from '../core/content.service';
 import { FinanceService } from '../core/finance.service';
-import { CELEBRATION_KINDS, Celebration, DONOR_KINDS, DonorKind, RASIS, starsOf, Family, FamilyMember } from '../core/models';
+import { CELEBRATION_KINDS, Celebration, DONOR_KINDS, DonorKind, RASIS, starsOf, Family, FamilyMember, Focus } from '../core/models';
 import { ToastService } from '../core/ui.service';
 import { todayIso, sumBy, familySize } from '../core/utils';
 import { ImageUploadComponent } from '../shared/image-upload.component';
@@ -39,7 +39,7 @@ import { BulkUploadComponent } from './bulk-upload.component';
       <div class="df-shell">
       <aside class="panel df-side">
         <div class="df-photo">
-          <app-image-upload [value]="form.controls.photo.value" label="Donor photo" (changed)="form.controls.photo.setValue($event)" />
+          <app-image-upload [value]="form.controls.photo.value" label="Donor photo" [adjust]="true" [maxSize]="640" (changed)="form.controls.photo.setValue($event); form.controls.focus.setValue(undefined)" [focus]="form.controls.focus.value" (focusChanged)="form.controls.focus.setValue($event)" />
           <small>JPG/PNG, with permission</small>
         </div>
         <fieldset class="df-kind"><legend class="sr-only">Donor type</legend>
@@ -76,7 +76,7 @@ import { BulkUploadComponent } from './bulk-upload.component';
         </header>
         <div [class.mc]="isFamily()">
           @if (isFamily()) {
-            <div class="mc-photo"><app-image-upload [value]="form.controls.headPhoto.value" [maxSize]="320" label="Head of family photo" (changed)="form.controls.headPhoto.setValue($event)" /></div>
+            <div class="mc-photo"><app-image-upload [value]="form.controls.headPhoto.value" [maxSize]="320" label="Head of family photo" [adjust]="true" [round]="true" (changed)="form.controls.headPhoto.setValue($event); form.controls.headFocus.setValue(undefined)" [focus]="form.controls.headFocus.value" (focusChanged)="form.controls.headFocus.setValue($event)" /></div>
           }
           <div class="mc-body">
             @if (isFamily()) {
@@ -94,7 +94,7 @@ import { BulkUploadComponent } from './bulk-upload.component';
         @if (isFamily()) {
           @for (p of people(); track $index) {
             <div class="mc">
-              <div class="mc-photo"><app-image-upload [value]="p.photo" [maxSize]="320" label="Member photo" (changed)="setPerson($index, { photo: $event })" /></div>
+              <div class="mc-photo"><app-image-upload [value]="p.photo" [maxSize]="320" label="Member photo" [adjust]="true" [round]="true" (changed)="setPerson($index, { photo: $event, focus: undefined })" [focus]="p.focus" (focusChanged)="setPerson($index, { focus: $event })" /></div>
               <div class="mc-body">
                 <header class="mc-head">
                   <b>{{ p.name || 'Member ' + ($index + 1) }}</b>@if (p.relation) { <span class="mc-tag">{{ p.relation }}</span> }
@@ -199,7 +199,7 @@ import { BulkUploadComponent } from './bulk-upload.component';
         <li class="dr-head" aria-hidden="true"><span>Donor</span><span>Mobile</span><span class="num">Collected</span><span>Honour board</span><span></span></li>
         @for (f of pageRows(); track f.id) {
           <li>
-            <button type="button" class="dl-who" (click)="edit(f)"><app-avatar [name]="f.nameTa || f.name" [photo]="f.photo" /><span><b>{{ f.nameTa || f.name }}@if (f.kind === 'Individual') { <em>Individual</em> }</b><small>{{ about(f) }}</small></span></button>
+            <button type="button" class="dl-who" (click)="edit(f)"><app-avatar [name]="f.nameTa || f.name" [photo]="f.photo" [focus]="f.focus" /><span><b>{{ f.nameTa || f.name }}@if (f.kind === 'Individual') { <em>Individual</em> }</b><small>{{ about(f) }}</small></span></button>
             <div class="dr-tel">
               @if (f.mobile) {
                 <a [href]="'tel:' + f.mobile">{{ f.mobile }}</a>
@@ -332,7 +332,7 @@ export class FamiliesComponent {
   protected readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.pattern(/\S/)]], member: [''], nameTa: [''], memberTa: [''], placeTa: [''],
     kind: this.fb.control<DonorKind>('Family'), year: [new Date().getFullYear(), [Validators.required, Validators.min(1900)]], consent: [false], wishDirect: [false],
-    mobile: [''], rasi: [''], star: [''], birthDate: [''], weddingDate: [''], address: [''], registeredOn: [''], place: [''], dedication: [''], fundId: [''], photo: [''], headPhoto: [''],
+    mobile: [''], rasi: [''], star: [''], birthDate: [''], weddingDate: [''], address: [''], registeredOn: [''], place: [''], dedication: [''], fundId: [''], photo: [''], headPhoto: [''], focus: this.fb.control<Focus | undefined>(undefined), headFocus: this.fb.control<Focus | undefined>(undefined),
   });
 
   protected collected = (f: Family) => sumBy(this.finance.registered().filter(d => d.family.toLowerCase() === f.name.toLowerCase()), d => d.amount);
@@ -365,7 +365,7 @@ export class FamiliesComponent {
     this.celebs.set((family?.celebrations ?? []).map(c => ({ ...c })));
     this.headWhatsapp.set(family?.whatsapp);
     this.tried.set(false);
-    this.form.reset({ wishDirect: false, nameTa: '', memberTa: '', placeTa: '', mobile: '', rasi: '', star: '', birthDate: '', weddingDate: '', address: '', registeredOn: family ? '' : todayIso(), place: '', dedication: '', fundId: '', photo: '', headPhoto: '', ...(family ?? { name: '', member: '', kind: 'Family', year: new Date().getFullYear(), consent: false }) });
+    this.form.reset({ wishDirect: false, nameTa: '', memberTa: '', placeTa: '', mobile: '', rasi: '', star: '', birthDate: '', weddingDate: '', address: '', registeredOn: family ? '' : todayIso(), place: '', dedication: '', fundId: '', photo: '', headPhoto: '', focus: undefined, headFocus: undefined, ...(family ?? { name: '', member: '', kind: 'Family', year: new Date().getFullYear(), consent: false }) });
     this.step.set('basic');
     this.editing.set(family ?? {});
     window.scrollTo({ top: 0 });

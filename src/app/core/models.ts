@@ -165,9 +165,12 @@ export type CelebrationKind = (typeof CELEBRATION_KINDS)[number];
 /** A birthday or wedding anniversary to wish a donor family. Only month and day are kept ("MM-DD"). */
 export interface Celebration { who: string; kind: CelebrationKind; md: string; /** Optional WhatsApp number of the person, so visitors can send wishes (only add with their consent). */ phone?: string; }
 
-export interface FamilyMember { name: string; /** As the website shows it. */ nameTa?: string; relation?: string; photo?: string; mobile?: string; /** Only when it differs from the mobile. */ whatsapp?: string; rasi?: string; star?: string; birthDate?: string; weddingDate?: string; }
+export interface FamilyMember { name: string; /** As the website shows it. */ nameTa?: string; relation?: string; photo?: string; /** Which part of the photo shows. */ focus?: Focus; mobile?: string; /** Only when it differs from the mobile. */ whatsapp?: string; rasi?: string; star?: string; birthDate?: string; weddingDate?: string; }
 
 export interface Family { /** Photo of the head of the family; `photo` is the family as a whole. */ headPhoto?: string;
+  /** Which part of the family photo and of the head's photo shows. */
+  focus?: Focus;
+  headFocus?: Focus;
   id: string;
   name: string;
   member: string;

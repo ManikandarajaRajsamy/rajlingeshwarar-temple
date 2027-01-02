@@ -1,3 +1,4 @@
+import { focusStyle } from '../core/utils';
 import { ta, initialsOf } from '../core/tamil';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { ContentService } from '../core/content.service';
@@ -15,7 +16,7 @@ import { AvatarComponent } from '../shared/avatar.component';
       <article class="donor-detail" id="donor-detail" aria-label="நன்கொடையாளர் விவரம்">
         <header class="dd-hero">
           <div class="dd-photo">
-            @if (f.photo) { <img [src]="f.photo" [alt]="f.name" /> } @else { <span aria-hidden="true">{{ initials(f.name) }}</span> }
+            @if (f.photo) { <img [src]="f.photo" [alt]="f.name" [style]="at(f.focus, '50%')" /> } @else { <span aria-hidden="true">{{ initials(f.name) }}</span> }
           </div>
           <div class="dd-intro">
             <span class="dd-kick"><span class="ta">எங்கள் நன்கொடையாளர்</span></span>
@@ -39,7 +40,7 @@ import { AvatarComponent } from '../shared/avatar.component';
             <ul class="dd-people">
               @for (p of people(); track $index) {
                 <li [class.head]="p.head">
-                  <app-avatar [name]="p.name" [photo]="p.photo" />
+                  <app-avatar [name]="p.name" [photo]="p.photo" [focus]="p.focus" />
                   <span><b>{{ p.name }}</b>@if (p.head) { <em>குடும்பத் தலைவர்</em> } @else if (p.relation) { <small>{{ label(p.relation) }}</small> }</span>
                 </li>
               }
@@ -68,14 +69,15 @@ export class DonorDetailComponent {
   private readonly content = inject(ContentService);
   protected readonly sponsored = computed(() => { const id = this.family()?.id; return id ? this.content.sponsoredBy(id).slice(0, 6) : []; });
   /** The head first, then the members; a member entered with the head's name is not listed twice. */
+  protected readonly at = focusStyle;
   protected readonly people = computed(() => {
     const f = this.family();
     if (!f || f.kind === 'Individual') return [];
     const members = f.people ?? [];
     const headName = (f.member ?? '').trim();
     const same = members.find(p => p.name.trim() === headName);
-    const head = headName && headName !== f.name ? [{ name: headName, relation: '', photo: f.headPhoto || same?.photo, head: true }] : [];
-    return [...head, ...members.filter(p => !head.length || p !== same).map(p => ({ name: p.name, relation: p.relation, photo: p.photo, head: false }))];
+    const head = headName && headName !== f.name ? [{ name: headName, relation: '', photo: f.headPhoto || same?.photo, focus: f.headPhoto ? f.headFocus : same?.focus, head: true }] : [];
+    return [...head, ...members.filter(p => !head.length || p !== same).map(p => ({ name: p.name, relation: p.relation, photo: p.photo, focus: p.focus, head: false }))];
   });
   protected month = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('ta-IN', { month: 'short' });
   protected fundName = () => { const id = this.family()?.fundId; return id ? this.finance.fundNameTa(id) : ''; };

@@ -3,7 +3,7 @@ import { ContentService } from '../core/content.service';
 import { FinanceService } from '../core/finance.service';
 import { Family } from '../core/models';
 import { ta, initialsOf } from '../core/tamil';
-import { foldSpelling, familySize } from '../core/utils';
+import { foldSpelling, familySize, focusStyle } from '../core/utils';
 import { ParallaxDirective } from '../shared/parallax.directive';
 import { RevealDirective } from '../shared/reveal.directive';
 import { SectionHeadingComponent } from '../shared/section-heading.component';
@@ -47,7 +47,7 @@ const PAGE_SIZE = 10;
                   @for (f of list; track f.id) {
                     <li>
                       <a class="dt-tile" [routerLink]="['/donor', f.id]">
-                        @if (f.photo) { <img [src]="f.photo" [alt]="f.name" [attr.loading]="near(i) ? 'eager' : 'lazy'" decoding="async" /> } @else { <span class="dt-ini" aria-hidden="true">{{ initials(f.name) }}</span> }
+                        @if (f.photo) { <img [src]="f.photo" [alt]="f.name" [style]="at(f.focus, 10)" [attr.loading]="near(i) ? 'eager' : 'lazy'" decoding="async" /> } @else { <span class="dt-ini" aria-hidden="true">{{ initials(f.name) }}</span> }
                         <span class="dt-chip">{{ ta(f.kind) }}</span>
                         <span class="dt-info">
                           <b>{{ f.name }}</b>
@@ -106,6 +106,7 @@ export class HonourBoardComponent {
 
   protected initials = (name: string) =>
     initialsOf(name.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).slice(-2));
+  protected readonly at = focusStyle;
   protected memberCount = (f: Family) => {
     const n = familySize(f);
     if (f.kind === 'Individual') return 'தனிநபர்';

@@ -1,4 +1,4 @@
-import { Celebration, CelebrationKind, Family, TempleProfile } from './models';
+import { Celebration, CelebrationKind, Family, TempleProfile, Focus } from './models';
 import { waDigits } from './phone';
 
 /** Registration details of one person. Only the temple's own message uses them; the public site never shows them. */
@@ -111,11 +111,13 @@ export function comingCelebrations(families: Family[], window: number): ComingCe
 }
 
 /** The person's own picture. A family's picture only stands for a couple; an individual's donor photo is their own. */
-export function celebrantPhoto(f: Family, name: string): string {
-  const who = name.trim();
-  if (who.includes('&')) return f.photo ?? '';
-  const own = f.people?.find(p => p.name.trim() === who)?.photo;
+export function celebrantPicture(f: Family, name: string): { src: string; focus?: Focus } {
+  const who = name.trim(), whole = { src: f.photo ?? '', focus: f.focus };
+  if (who.includes('&')) return whole;
+  const person = f.people?.find(p => p.name.trim() === who), own = { src: person?.photo ?? '', focus: person?.focus };
+  const head = { src: f.headPhoto ?? '', focus: f.headFocus };
   const donor = who === (f.member || f.name).trim() || who === f.name.trim();
-  if (f.kind === 'Individual' && donor) return f.photo || f.headPhoto || '';
-  return (who === (f.member || f.name).trim() ? f.headPhoto || own : own) ?? '';
+  if (f.kind === 'Individual' && donor) return f.photo ? whole : head;
+  return who === (f.member || f.name).trim() && head.src ? head : own;
 }
+export const celebrantPhoto = (f: Family, name: string): string => celebrantPicture(f, name).src;

@@ -1,4 +1,5 @@
-import { celebrantPhoto, comingCelebrations } from '../core/wishes';
+import { focusStyle } from '../core/utils';
+import { celebrantPhoto, celebrantPicture, comingCelebrations } from '../core/wishes';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { TA_MONTHS, initialsOf } from '../core/tamil';
 import { NgTemplateOutlet } from '@angular/common';
@@ -32,7 +33,7 @@ const MONTHS = TA_MONTHS;
               <div class="wh-herow">
               <a class="wh-hero" [routerLink]="['/donor', w.family.id]" appReveal>
                 <span class="wh-ph big">
-                  @if (photo(w); as src) { <img [src]="src" [alt]="w.who" /> } @else { <span class="wh-ini">{{ initials(w.who) }}</span> }
+                  @if (photo(w); as src) { <img [src]="src" [alt]="w.who" [style]="at(w)" /> } @else { <span class="wh-ini">{{ initials(w.who) }}</span> }
                 </span>
                 <span class="wh-htext">
                   <small class="wh-tag">இன்று · {{ w.date.getDate() }} {{ month(w.date) }}</small>
@@ -54,7 +55,7 @@ const MONTHS = TA_MONTHS;
               <li>
                 <a class="wh-card" [routerLink]="['/donor', w.family.id]" appReveal>
                   <span class="wh-ph">
-                    @if (photo(w); as src) { <img [src]="src" [alt]="w.who" loading="lazy" /> } @else { <span class="wh-ini">{{ initials(w.who) }}</span> }
+                    @if (photo(w); as src) { <img [src]="src" [alt]="w.who" [style]="at(w)" loading="lazy" /> } @else { <span class="wh-ini">{{ initials(w.who) }}</span> }
                   </span>
                   <span class="wh-dt"><b>{{ w.date.getDate() }}</b>{{ month(w.date) }}</span>
                   <span class="wh-kind" [class.ann]="w.kind !== 'Birthday'">{{ w.kind === 'Birthday' ? 'பிறந்தநாள்' : 'திருமண நாள்' }}</span>
@@ -82,6 +83,7 @@ export class WishesComponent {
   protected readonly tab = signal('all');
 
   protected photo = (w: Wish) => celebrantPhoto(w.family, w.who);
+  protected at = (w: Wish) => focusStyle(celebrantPicture(w.family, w.who).focus, '50%');
 
   private readonly all = computed<Wish[]>(() => comingCelebrations(this.content.honourFamilies(), WINDOW_DAYS)
     .map(c => ({ ...c, phone: this.digits(c.phone) })));

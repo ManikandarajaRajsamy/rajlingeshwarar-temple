@@ -24,7 +24,7 @@ class NewsletterDto {
 }
 
 /** Exactly what a visitor may see of a donor: never numbers, addresses, birth dates or amounts. */
-const PUBLIC_FAMILY = ['id', 'name', 'member', 'kind', 'place', 'photo', 'headPhoto', 'dedication', 'fundId', 'nameTa', 'memberTa', 'placeTa'];
+const PUBLIC_FAMILY = ['id', 'name', 'member', 'kind', 'place', 'photo', 'headPhoto', 'dedication', 'fundId', 'nameTa', 'memberTa', 'placeTa', 'focus', 'headFocus'];
 
 /**
  * The wishes a listed family has: those entered as wishes, and the birthdays and wedding days saved for pooja.
@@ -70,7 +70,7 @@ export class ContentController {
       trustees: (docs['trustees'] ?? []).filter((t: any) => t.status === 'Approved'),
       families: families.map(f => ({
         ...Object.fromEntries(PUBLIC_FAMILY.filter(k => f[k] !== undefined).map(k => [k, f[k]])),
-        people: (f.people ?? []).map((p: any) => ({ name: p.name, nameTa: p.nameTa, relation: p.relation, photo: p.photo })),
+        people: (f.people ?? []).map((p: any) => ({ name: p.name, nameTa: p.nameTa, relation: p.relation, photo: p.photo, focus: p.focus })),
         // month and day only, never the year of birth; a number only where one was entered for the wishes
         celebrations: celebrationsOf(f).map((c: any) => ({ who: c.who, kind: c.kind, md: c.md, ...(c.phone ? { phone: c.phone } : {}) })),
       })),

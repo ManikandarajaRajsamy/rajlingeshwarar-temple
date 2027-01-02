@@ -1,17 +1,18 @@
+import { Focus } from '../core/models';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { TA_MONTHS } from '../core/tamil';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ContentService } from '../core/content.service';
-import { offsetIso } from '../core/utils';
-import { celebrantPhoto, comingCelebrations } from '../core/wishes';
+import { offsetIso, focusStyle } from '../core/utils';
+import { celebrantPhoto, celebrantPicture, comingCelebrations } from '../core/wishes';
 import { NOTICE_DEFAULTS } from '../core/site-defaults';
 
 type NoticeKind = 'news' | 'wish';
 interface Notice {
   key: string; kind: NoticeKind; tag: string; title: string; detail: string;
   /** days until a wish; not used for news */
-  days: number; when: string; date: Date; image?: string; video?: string; link: string[];
+  days: number; when: string; date: Date; image?: string; focus?: Focus; video?: string; link: string[];
 }
 
 const MONTHS = TA_MONTHS;
@@ -42,7 +43,7 @@ const MONTHS = TA_MONTHS;
     }
     <ng-template #row let-n>
       <span class="hx-news-pic">
-        @if (n.image) { <img [src]="n.image" alt="" /> }
+        @if (n.image) { <img [src]="n.image" alt="" [style]="at(n.focus)" /> }
         @else if (n.video) { <video [src]="n.video + '#t=1'" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video> }
         @else { <span class="hx-news-day"><b>{{ n.date.getDate() }}</b>{{ month(n.date) }}</span> }
       </span>
@@ -68,7 +69,7 @@ export class NoticesComponent {
     // the greeting is for the day itself; before that it is only announced
     title: c.days === 0 ? `${c.kind === 'Birthday' ? 'இனிய பிறந்தநாள் வாழ்த்துகள்' : 'இனிய திருமண நாள் வாழ்த்துகள்'}, ${c.who}` : `வரவிருக்கும் ${c.kind === 'Birthday' ? 'பிறந்தநாள்' : 'திருமண நாள்'}: ${c.who}`,
     detail: [c.family.name, c.family.place].filter(Boolean).join(' · '),
-    image: celebrantPhoto(c.family, c.who), link: ['/donor', c.family.id],
+    image: celebrantPhoto(c.family, c.who), focus: celebrantPicture(c.family, c.who).focus, link: ['/donor', c.family.id],
   })));
 
   private readonly news = computed<Notice[]>(() => this.content.news().filter(n => n.date >= offsetIso(-this.set().newsDays)).sort((a, b) => b.date.localeCompare(a.date)).map(n => {
@@ -98,6 +99,7 @@ export class NoticesComponent {
   /** Otherwise two columns, filled downwards. */
   protected readonly rowsPerColumn = computed(() => Math.max(1, Math.ceil(this.shown().length / 2)));
 
+  protected readonly at = focusStyle;
   protected month = (d: Date) => MONTHS[d.getMonth()];
   private when(days: number, date: Date): string {
     return days === 0 ? 'இன்று' : days === 1 ? 'நாளை' : `${date.getDate()} ${MONTHS[date.getMonth()]}`;

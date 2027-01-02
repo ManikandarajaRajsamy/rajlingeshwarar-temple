@@ -1,14 +1,13 @@
 import { inTamil, tamilNameOf } from './tamil';
 import { Injectable, computed, inject } from '@angular/core';
 import {
-  Enquiry, Family, GalleryItem, HeroSlide, NewsArticle, PoojaEvent, PoojaType, SiteContent, TempleProfile, Trustee,
-} from './models';
+  Enquiry, Family, GalleryItem, HeroSlide, NewsArticle, PoojaEvent, PoojaType, SiteContent, TempleProfile, Trustee, Focus } from './models';
 import { api, serverMode } from './api';
 import { StoreService } from './store.service';
 import { parseLines, todayIso } from './utils';
 
 /** A pooja sponsor as shown publicly: the family. */
-export interface Sponsor { id: string; name: string; photo?: string; kind: string; place?: string; }
+export interface Sponsor { id: string; name: string; photo?: string; focus?: Focus; kind: string; place?: string; }
 
 /** Public website content managed from the admin portal. */
 @Injectable({ providedIn: 'root' })
@@ -73,7 +72,7 @@ export class ContentService {
    */
   sponsorOf(id?: string): Sponsor | undefined {
     const f = id ? this.honourFamilies().find(x => x.id === id.split('#')[0]) : undefined;
-    return f && { id: f.id, name: f.name, photo: f.photo, kind: f.kind ?? 'Family', place: f.place };
+    return f && { id: f.id, name: f.name, photo: f.photo, focus: f.focus, kind: f.kind ?? 'Family', place: f.place };
   }
   /** Name of a sponsor id for admin lists (no consent check). */
   sponsorLabel(id: string): string {

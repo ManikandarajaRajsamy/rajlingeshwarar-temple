@@ -1,3 +1,5 @@
+import { Focus } from '../core/models';
+import { FocusPickerComponent } from './focus-picker.component';
 import { onWebsite } from '../core/tamil';
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 
@@ -8,12 +10,17 @@ import { ChangeDetectionStrategy, Component, input, output, signal } from '@angu
  */
 @Component({
   selector: 'app-image-upload',
+  imports: [FocusPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="imgup" [class.square]="shape() === 'square'">
-      <div class="imgup-prev">
-        @if (value()) { <img [src]="value()" [alt]="label()" /> } @else { <span>{{ web ? 'படம் இல்லை' : 'No image' }}</span> }
-      </div>
+      @if (adjust() && value()) {
+        <app-focus-picker class="imgup-adj" [class.circle]="round()" [src]="value()!" [value]="focus() ?? middle" [ratio]="1" [label]="label() + ' position'" (changed)="focusChanged.emit($event)" />
+      } @else {
+        <div class="imgup-prev">
+          @if (value()) { <img [src]="value()" [alt]="label()" /> } @else { <span>{{ web ? 'படம் இல்லை' : 'No image' }}</span> }
+        </div>
+      }
       <div class="imgup-act">
         <label class="btn btn-line btn-sm">
           {{ value() ? (web ? 'படத்தை மாற்று' : 'Change image') : (web ? 'படம் சேர்' : 'Upload image') }}
@@ -31,6 +38,12 @@ export class ImageUploadComponent {
   readonly shape = input<'square' | 'wide'>('square');
   readonly maxSize = input(480);
   readonly changed = output<string>();
+  /** Keeps the whole picture, and lets the shown part be dragged and zoomed. */
+  readonly adjust = input(false);
+  readonly round = input(false);
+  readonly focus = input<Focus | undefined>(undefined);
+  readonly focusChanged = output<Focus>();
+  protected readonly middle: Focus = { x: 50, y: 50, zoom: 1 };
   protected readonly error = signal('');
 
   protected pick(event: Event): void {
@@ -46,12 +59,12 @@ export class ImageUploadComponent {
         const max = this.maxSize();
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
-        if (this.shape() === 'square') {
+        if (this.shape() === 'square' && !this.adjust()) {
           const side = Math.min(img.width, img.height);
           canvas.width = canvas.height = max;
           ctx?.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, max, max);
         } else {
-          const scale = Math.min(1, max / img.width);
+          const scale = Math.min(1, this.adjust() ? max * 1.5 / Math.max(img.width, img.height) : max / img.width);
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
           ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);

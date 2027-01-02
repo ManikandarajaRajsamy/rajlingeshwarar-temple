@@ -1967,3 +1967,7 @@ app-tax-details :is([role=radio], a) { cursor: pointer; }
   button { height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-size: .8rem; font-weight: 500; color: var(--ink); cursor: pointer;
     &.on { background: var(--maroon); color: #fff; } } }
 .vs-tiles > .panel.panel { margin: 0; }
+
+/* donor photos: drag to place the face, and zoom */
+.imgup .imgup-adj { display: block; width: 132px; .pfocus { width: 100%; } em { font-size: .62rem; } }
+.imgup .imgup-adj.circle { width: 112px; .pfocus { border-radius: 50%; } em { left: 50%; top: 6px; transform: translateX(-50%); white-space: nowrap; } .pfocus-zoom { right: 50%; transform: translateX(50%); } }

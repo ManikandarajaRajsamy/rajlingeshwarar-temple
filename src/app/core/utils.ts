@@ -59,3 +59,16 @@ export function familySize(f: { name: string; member?: string; people?: { name: 
   const people = f.people ?? [], head = (f.member ?? '').trim();
   return people.length + (head && head !== f.name && !people.some(p => p.name.trim() === head) ? 1 : 0);
 }
+
+/**
+ * Styles that show the chosen part of a photo. Zoom is done by scaling, and the clip cuts away what would spill
+ * outside the frame, so no frame needs changing. `round` is the frame's corner: '50%' for a circle, or pixels.
+ */
+export function focusStyle(f: { x: number; y: number; zoom: number } | undefined, round: string | number = 0): Record<string, string> | null {
+  if (!f) return null;
+  const at = `${f.x}% ${f.y}%`, style: Record<string, string> = { 'object-position': at };
+  if (f.zoom <= 1) return style;
+  const cut = 1 - 1 / f.zoom, side = (share: number) => `${(share * cut).toFixed(2)}%`;
+  const corner = typeof round === 'number' ? `${(round / f.zoom).toFixed(1)}px` : round;
+  return { ...style, 'transform-origin': at, transform: `scale(${f.zoom})`, 'clip-path': `inset(${side(f.y)} ${side(100 - f.x)} ${side(100 - f.y)} ${side(f.x)} round ${corner})` };
+}
