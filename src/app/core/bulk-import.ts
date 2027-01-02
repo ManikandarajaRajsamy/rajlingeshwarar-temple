@@ -24,10 +24,10 @@ export function blankRecord() {
   const date = () => ({ day: null, month: null, year: null });
   return {
     form_type: 'Pooja registration form', registration_type: null, registration_type_options: ['family', 'individual'],
-    primary_person: { photo_attached: null, name: null, family_name: null, mobile: null, whatsapp_if_different: null, place_village: null, address: null, rasi: null, nakshatram: null, birthday: date(), wedding_day: date(), registration_date: date() },
+    primary_person: { photo_attached: null, name: null, name_tamil: null, family_name: null, family_name_tamil: null, mobile: null, whatsapp_if_different: null, place_village: null, place_village_tamil: null, address: null, rasi: null, nakshatram: null, birthday: date(), wedding_day: date(), registration_date: date() },
     fund_supported: null, dedication_message: null,
     consents: { temple_may_keep_details: null, names_photo_and_wishes_on_website: null, signature_present: null },
-    family_members: [1, 2, 3, 4, 5].map(slot => ({ slot, photo_attached: null, name: null, relation: null, rasi: null, nakshatram: null, birthday: date(), wedding_day: date(), mobile: null, whatsapp: null })),
+    family_members: [1, 2, 3, 4, 5].map(slot => ({ slot, photo_attached: null, name: null, name_tamil: null, relation: null, rasi: null, nakshatram: null, birthday: date(), wedding_day: date(), mobile: null, whatsapp: null })),
     other_occasions: [1, 2, 3].map(() => ({ occasion: null, whose: null, date: { day: null, month: null }, whatsapp_for_online_display: null })),
   };
 }
@@ -116,7 +116,7 @@ function readRecord(record: Json, funds: Fund[], today: string): Omit<ImportRow,
     const who = name || `Member ${text(m['slot']) || i + 1}`;
     const own = phone(m['mobile'], `${who}: mobile`, errors), wa = phone(m['whatsapp'], `${who}: WhatsApp`, errors);
     if (!own) warnings.push(`${who}: no mobile number`);
-    return { name, relation: text(m['relation']), mobile: own, whatsapp: wa && wa !== own ? wa : undefined, ...pooja(m, who, wishes, errors, warnings) };
+    return { name, nameTa: text(m['name_tamil']) || undefined, relation: text(m['relation']), mobile: own, whatsapp: wa && wa !== own ? wa : undefined, ...pooja(m, who, wishes, errors, warnings) };
   });
 
   for (const o of list(record['other_occasions'])) {
@@ -140,6 +140,9 @@ function readRecord(record: Json, funds: Fund[], today: string): Omit<ImportRow,
   const registeredOn = date(main['registration_date'], 'Registration date', errors).iso || today;
   const donor: Omit<Family, 'id'> = {
     kind, name: kind === 'Family' ? familyName || person : person, member: person,
+    // the website shows these; the English names stay for receipts and search
+    nameTa: text(kind === 'Family' ? main['family_name_tamil'] || main['name_tamil'] : main['name_tamil']) || undefined,
+    memberTa: text(main['name_tamil']) || undefined, placeTa: text(main['place_village_tamil']) || undefined,
     mobile, whatsapp: whatsapp && whatsapp !== mobile ? whatsapp : undefined,
     place: text(main['place_village']), address: text(main['address']), ...head, people, celebrations: wishes,
     dedication: text(record['dedication_message']), fundId: fund?.id ?? '',
