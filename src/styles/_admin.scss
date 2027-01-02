@@ -1093,6 +1093,7 @@ app-contact-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 
   .ev-drawer.nw-drawer { width: min(560px, 100%); }
   .nw-pic { margin-bottom: 14px; .imgup { margin: 0; gap: 10px; } .imgup-prev { width: 100%; height: 190px; border-radius: 10px; } .imgup-act { display: flex; flex-direction: row; gap: 8px; } }
   .nw-by { margin: 0; font-size: .8rem; color: var(--muted); }
+  @media (min-width: 1500px) { .nw-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   @media (max-width: 1200px) { .nw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 760px) { .nw-grid { grid-template-columns: minmax(0, 1fr); } .nw-search { flex-basis: 100%; } }
 }
@@ -1126,7 +1127,7 @@ app-contact-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 
   .nw-bar { margin-bottom: 16px; padding: 10px; }
   .nw-search input, .nw-cats button { height: 36px; }
   .nw-grid { gap: 16px; }
-  .nw-img { aspect-ratio: auto; height: 156px; b { left: 10px; top: 10px; padding: 3px 10px; } }
+  .nw-img { aspect-ratio: 1.78; height: auto; b { left: 10px; top: 10px; padding: 3px 10px; } }
   .nw-text { gap: 8px; padding: 12px 14px 10px;
     h3 { min-height: 0; font-size: .92rem; }
     .nw-body { -webkit-line-clamp: 2; min-height: 3.1em; font-size: .8rem; line-height: 1.55; }
@@ -1939,10 +1940,9 @@ app-tax-details :is([role=radio], a) { cursor: pointer; }
   @media (max-width: 800px) { .ow-fields { grid-template-columns: minmax(0, 1fr); } }
 }
 
-.nw-reads svg { vertical-align: -3px; }
-.nw-reads { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px;
-  span { padding: 4px 10px; border-radius: 8px; background: #f6efeb; font-size: .74rem; color: var(--muted, #6b5a5a); white-space: nowrap; }
-  b { color: var(--maroon, #6e1f2b); font-size: .9rem; } }
+/* readers (eye), repeat views (arrows) and likes share the author's line, each an icon and a count */
+.nw-stats { display: inline-flex; flex: none; gap: 10px; font-size: .76rem;
+  em { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-weight: 700; color: var(--maroon, #6e1f2b); svg { opacity: .6; } } }
 
 /* visitors: four totals, one bar a day, then the same days as a table */
 .vs-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px;
@@ -1971,3 +1971,32 @@ app-tax-details :is([role=radio], a) { cursor: pointer; }
 /* donor photos: drag to place the face, and zoom */
 .imgup .imgup-adj { display: block; width: 132px; .pfocus { width: 100%; } em { font-size: .62rem; } }
 .imgup .imgup-adj.circle { width: 112px; .pfocus { border-radius: 50%; } em { left: 50%; top: 6px; transform: translateX(-50%); white-space: nowrap; } .pfocus-zoom { right: 50%; transform: translateX(50%); } }
+/* the author's name stays whole: in a narrow card the buttons move under it */
+/* card foot: who and how many on one line, then the actions as one even strip across the bottom of the card */
+.admin-page .nw-grid article footer { flex-wrap: wrap; row-gap: 10px; small { flex: 1 1 0; min-width: 0; }
+  .nw-acts { flex: 1 0 calc(100% + 28px); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; margin: 0 -14px -10px; padding: 4px 6px; border-top: 1px solid var(--line); background: #fcf8f5;
+    > a, > button { width: 100%; height: 34px; border: 0; border-radius: 8px; background: none; &:hover { background: #f6e7e3; } }
+    > .wa:hover { background: #e4f4ea; } > .del:hover { background: #fbe3e1; }
+    > button.cm-btn i { top: 1px; right: calc(50% - 19px); } } }
+/* the article picture is adjusted in a frame of the article page's shape, as wide as the form */
+.admin-page .nw-pic .imgup .imgup-adj, .nw-pic .imgup .imgup-adj { width: 100%; .pfocus { width: 100%; } }
+/* likes on the card, and the comments button with its count */
+.nw-acts button.cm-btn { position: relative; i { position: absolute; top: -6px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 99px; background: var(--maroon, #6e1f2b); color: #fff; font-size: .62rem; font-style: normal; font-weight: 700; line-height: 17px; text-align: center; } }
+.cm-body { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 22px;
+  .cm-title { margin: 0 0 14px; font-weight: 700; color: var(--maroon); }
+  .cm-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
+    span { display: grid; gap: 2px; } b { font-size: .86rem; } small { font-size: .76rem; color: var(--muted); } input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--maroon); } }
+  ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  li { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; &.off { background: #f6f2f0; .cm-text { color: var(--muted); } }
+    p { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .82rem; } time { color: var(--muted); font-size: .74rem; } em { margin-left: auto; font-size: .72rem; font-style: normal; color: #b3261e; }
+    .cm-text { display: block; margin: 6px 0 10px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+    div { display: flex; gap: 8px; } button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-size: .76rem; font-weight: 600; color: var(--maroon); cursor: pointer; &.del { color: #b3261e; } } }
+  .cm-none { color: var(--muted); font-size: .84rem; } }
+/* one line for each visitor */
+.vs-scroll { overflow-x: auto; }
+.vs-typed { display: block; font-size: .74rem; color: var(--muted); }
+.vs-more { margin-top: 10px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-size: .8rem; font-weight: 600; color: var(--maroon); cursor: pointer; }
+/* a deity picture someone sent as a comment */
+.cm-sticker { display: block; width: 72px; height: 94px; margin: 4px 0 8px; object-fit: cover; border-radius: 10px; }
+/* names a visitor used before */
+.vs-was { display: block; font-size: .72rem; color: var(--muted, #6b5a5a); }

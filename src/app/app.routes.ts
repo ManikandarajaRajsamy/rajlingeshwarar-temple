@@ -9,6 +9,7 @@ export const routes: Routes = [
   { path: 'news', loadComponent: () => import('./public/news-list-page.component').then(m => m.NewsListPageComponent), pathMatch: 'full' },
   { path: 'news/:id', loadComponent: () => import('./public/news-page.component').then(m => m.NewsPageComponent) },
   { path: 'founder/:id', loadComponent: () => import('./public/founder-page.component').then(m => m.FounderPageComponent) },
+  { path: 'credits', loadComponent: () => import('./public/credits-page.component').then(m => m.CreditsPageComponent) },
   { path: 'privacy', loadComponent: () => import('./public/privacy-page.component').then(m => m.PrivacyPageComponent) },
   { path: 'admin/login', canActivate: [signedOut], loadComponent: () => import('./admin/login.component').then(m => m.LoginComponent) },
   // one route for everything under /admin, so the portal is not rebuilt when the section changes

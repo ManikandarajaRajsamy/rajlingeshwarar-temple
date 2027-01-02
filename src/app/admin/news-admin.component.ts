@@ -1,3 +1,4 @@
+import { CommentsDrawerComponent } from './comments-drawer.component';
 import { PreviewService } from '../core/preview';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -5,10 +6,10 @@ import { MAX_VIDEO_MB, serverMode } from '../core/api';
 import { AuthService } from '../core/auth.service';
 import { ContentService } from '../core/content.service';
 import { ReadersService } from '../core/readers';
-import { NewsArticle } from '../core/models';
+import { Focus, NewsArticle } from '../core/models';
 import { newsLink, whatsappLink } from '../core/share';
 import { ToastService } from '../core/ui.service';
-import { todayIso } from '../core/utils';
+import { focusStyle, todayIso } from '../core/utils';
 import { FieldComponent } from '../shared/field.component';
 import { ShortDatePipe } from '../shared/format.pipes';
 import { ImageUploadComponent } from '../shared/image-upload.component';
@@ -26,7 +27,7 @@ function frameOf(video: HTMLVideoElement): string {
 /** News articles, written by the founder or the admin: a list, and one article at a time in a side editor. */
 @Component({
   selector: 'app-news-admin',
-  imports: [ReactiveFormsModule, FieldComponent, ImageUploadComponent, ShortDatePipe],
+  imports: [CommentsDrawerComponent, ReactiveFormsModule, FieldComponent, ImageUploadComponent, ShortDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="pagebar">
@@ -47,23 +48,27 @@ function frameOf(video: HTMLVideoElement): string {
       @for (n of rows(); track n.id) {
         <article>
           <button type="button" class="nw-img" [attr.aria-label]="'Edit ' + n.title" (click)="edit(n)">
-            @if (n.image) { <img [src]="n.image" alt="" /> } @else if (n.video) { <video class="vthumb" [src]="n.video + '#t=1'" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video> } @else { <span>No picture</span> }
+            @if (n.image) { <img [src]="n.image" alt="" [style]="at(n.focus)" /> } @else if (n.video) { <video class="vthumb" [src]="n.video + '#t=1'" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video> } @else { <span>No picture</span> }
             @if (n.id === latest()) { <b>Latest</b> }
             @if (n.video) { <i class="nw-play" aria-label="Has a video">▶</i> }
           </button>
           <div class="nw-text">
-            <p class="nw-meta"><span>{{ n.category }}</span>{{ n.date | shortDate }}</p>
-            @if (canVideo) {
-              <p class="nw-reads">
-                <span title="Different phones and browsers that opened it"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg> <b>{{ readers.counts(n.id).readers }}</b> unique readers</span>
-                <span title="Times those readers opened it again"><b>{{ readers.counts(n.id).repeats }}</b> repeat views</span>
-              </p>
-            }
+            <p class="nw-meta"><span>{{ n.category }}</span><time>{{ n.date | shortDate }}</time></p>
             <h3>{{ n.title }}</h3>
             <p class="nw-body">{{ n.body }}</p>
             <footer>
               <small>By {{ n.author }}</small>
+              @if (canVideo) {
+                <span class="nw-stats">
+                <em title="Unique readers: different phones and browsers that opened it"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>{{ readers.counts(n.id).readers }}<i class="sr-only"> unique readers</i></em>
+                <em title="Repeat views: times those readers opened it again"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg>{{ readers.counts(n.id).repeats }}<i class="sr-only"> repeat views</i></em>
+                <em title="Likes"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-8-4.7-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.3 12 20 12 20z"/></svg>{{ reactions()[n.id]?.likes ?? 0 }}<i class="sr-only"> likes</i></em>
+                </span>
+              }
               <div class="nw-acts">
+                @if (canVideo) {
+                  <button type="button" class="cm-btn" (click)="commenting.set(n.id)" [attr.aria-label]="'Comments on ' + n.title" title="Comments"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/></svg>@if (reactions()[n.id]?.comments; as count) { <i>{{ count }}</i> }</button>
+                }
                 <a [href]="'/news/' + n.id" target="_blank" rel="noopener" [attr.aria-label]="'View ' + n.title" title="View on website"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></a>
                 <a class="wa" [href]="wa(n)" target="_blank" rel="noopener" [attr.aria-label]="'Share on WhatsApp: ' + n.title" title="Share on WhatsApp"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.4-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.6 1.1 2.8c.1.2 1.8 2.8 4.5 3.9 1.7.7 2.3.8 3.1.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.2-.3-.2-.8-.5Z"/></svg></a>
                 <button type="button" (click)="copy(n)" [attr.aria-label]="'Copy link: ' + n.title" title="Copy link"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button>
@@ -76,13 +81,15 @@ function frameOf(video: HTMLVideoElement): string {
       } @empty { <p class="nw-none">No articles match.</p> }
     </div>
 
+    @if (commented(); as n) { <app-comments-drawer [article]="n" (closed)="commenting.set('')" (changed)="loadReactions()" /> }
+
     @if (editing() !== null) {
       <div class="ev-shade"></div>
       <aside class="ev-drawer nw-drawer" role="dialog" aria-modal="true" [attr.aria-label]="(editing()?.id ? 'Edit' : 'Write') + ' article'" (keydown.escape)="close()">
         <header><h3>{{ editing()?.id ? 'Edit' : 'Write' }} article</h3><button type="button" aria-label="Close" (click)="close()">×</button></header>
         <form [formGroup]="form" (ngSubmit)="save()" novalidate>
           <div class="ev-fields">
-            <div class="nw-pic"><app-image-upload [value]="image()" shape="wide" [maxSize]="800" label="Article picture" (changed)="image.set($event)" /></div>
+            <div class="nw-pic"><app-image-upload [value]="image()" shape="wide" [maxSize]="800" label="Article picture" [adjust]="true" [ratio]="1.78" (changed)="image.set($event); focus.set(undefined)" [focus]="focus()" (focusChanged)="focus.set($event)" /></div>
             <div class="nw-video">
               <span class="nw-video-h">Video (what was done today)</span>
               @if (!canVideo) { <p>Videos need the temple server.</p> }
@@ -124,9 +131,15 @@ export class NewsAdminComponent {
   private readonly toast = inject(ToastService);
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly query = signal('');
+  protected readonly reactions = signal<Record<string, { likes: number; comments: number }>>({});
+  private readonly freshReactions = void this.loadReactions();
+  /** The article whose comments are open. */
+  protected readonly commenting = signal('');
+  protected readonly commented = computed(() => this.content.news().find(n => n.id === this.commenting()) ?? null);
   protected readonly category = signal('');
   protected readonly editing = signal<Partial<NewsArticle> | null>(null);
   protected readonly image = signal('');
+  protected readonly focus = signal<Focus | undefined>(undefined);
   protected readonly video = signal('');
   /** Percent sent, or null when no video is on its way. */
   protected readonly progress = signal<number | null>(null);
@@ -148,6 +161,13 @@ export class NewsAdminComponent {
     date: ['', Validators.required], body: ['', [Validators.required, Validators.pattern(/\S/)]],
   });
 
+  protected readonly at = focusStyle;
+
+  protected async loadReactions(): Promise<void> {
+    if (!serverMode()) return;
+    try { this.reactions.set(await this.auth.request('GET', '/news/reactions')); } catch { /* shown as zero */ }
+  }
+
   protected me(): string {
     if (!this.auth.isFounder()) return 'Temple Office';
     return this.content.trustees().find(t => /founder/i.test(t.designation))?.name ?? 'Founder';
@@ -155,12 +175,13 @@ export class NewsAdminComponent {
   protected edit(n?: NewsArticle): void {
     this.form.reset({ title: n?.title ?? '', category: n?.category ?? 'Temple News', date: n?.date ?? todayIso(), body: n?.body ?? '' });
     this.image.set(n?.image ?? '');
+    this.focus.set(n?.focus);
     this.video.set(n?.video ?? '');
     this.stopUpload();
     this.editing.set(n ?? {});
   }
   protected close(): void {
-    const changed = this.form.dirty || this.image() !== (this.editing()?.image ?? '')
+    const changed = this.form.dirty || this.image() !== (this.editing()?.image ?? '') || this.focus() !== this.editing()?.focus
       || this.video() !== (this.editing()?.video ?? '') || this.progress() !== null;
     if (!changed) this.editing.set(null);
     else this.toast.ask('Close without saving this article?', 'Close', () => { this.stopUpload(); this.editing.set(null); });
@@ -187,7 +208,7 @@ export class NewsAdminComponent {
   }
   protected useFrame(): void {
     const player = this.player()?.nativeElement, picture = player ? frameOf(player) : '';
-    if (picture) this.image.set(picture);
+    if (picture) { this.image.set(picture); this.focus.set(undefined); }
     else this.toast.show('The video is not ready yet. Play it for a moment, then try again.');
   }
   protected stopUpload(): void {
@@ -203,7 +224,7 @@ export class NewsAdminComponent {
   /** The article as it would be saved; a new one gets its id here. */
   private draft(id = this.editing()?.id ?? `n${Date.now()}`): NewsArticle {
     const v = this.form.getRawValue(), old = this.editing()!;
-    return { id, author: old.author || this.me(), image: this.image(), title: v.title.trim(), category: v.category.trim(), date: v.date, body: v.body.trim(), ...(this.video() ? { video: this.video() } : {}) };
+    return { id, author: old.author || this.me(), image: this.image(), ...(this.focus() ? { focus: this.focus() } : {}), title: v.title.trim(), category: v.category.trim(), date: v.date, body: v.body.trim(), ...(this.video() ? { video: this.video() } : {}), ...(old.updated ? { updated: old.updated } : {}), ...(old.commentsOff ? { commentsOff: true } : {}) };
   }
   protected openPreview(): void {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }

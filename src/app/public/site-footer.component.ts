@@ -1,10 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ContentService } from '../core/content.service';
-import { ModalService, ScrollService } from '../core/ui.service';
+import { ScrollService } from '../core/ui.service';
 import { TaDatePipe } from '../shared/format.pipes';
 import { PhotoComponent } from '../shared/photo.component';
-import { CreditsDialogComponent } from './dialogs';
 
 @Component({
   selector: 'app-site-footer',
@@ -32,17 +31,18 @@ import { CreditsDialogComponent } from './dialogs';
               @for (l of other; track l.id) { <li><a href="/" (click)="scroll.to(l.id, $event)">{{ l.label }}</a></li> }
               <li><a routerLink="/privacy">தனியுரிமை அறிவிப்பு</a></li>
               <li><a routerLink="/admin">நிர்வாகம்</a></li>
-              <li><button type="button" class="link plain" (click)="modal.open(credits)">பட உரிமை</button></li>
+              <li><a routerLink="/credits">பட உரிமை</a></li>
             </ul>
           </div>
           <div class="ft-recent">
             <h4>சமீபத்திய செய்திகள்</h4>
             @for (n of news(); track n.id) {
               <a class="rp" [routerLink]="['/news', n.id]">
-                <app-photo [src]="n.image" alt="" />
+                <app-photo [src]="n.image" alt="" [focus]="n.focus" />
                 <span><small>{{ n.date | taDate }}</small>{{ n.title }}</span>
               </a>
             }
+            @if (content.news().length > news().length) { <a class="ft-more" routerLink="/news">மேலும் அறிய →</a> }
           </div>
         </div>
         <div class="fbot">
@@ -57,14 +57,13 @@ import { CreditsDialogComponent } from './dialogs';
     </footer>`,
 })
 export class SiteFooterComponent {
-  private readonly content = inject(ContentService);
+  protected readonly content = inject(ContentService);
   protected readonly scroll = inject(ScrollService);
-  protected readonly modal = inject(ModalService);
   protected readonly temple = this.content.temple;
-  protected readonly news = this.content.news;
+  /** Only the latest four; the rest are on the news page. */
+  protected readonly news = computed(() => [...this.content.news()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4));
   protected readonly site = this.content.site;
   protected phoneDigits = () => this.temple().phone.replace(/[^\d+]/g, '');
-  protected readonly credits = CreditsDialogComponent;
 
   protected readonly information = [
     { id: 'about', label: 'ஆலயம் பற்றி' }, { id: 'trustees', label: 'நிறுவனத் தலைவர்' },

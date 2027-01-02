@@ -6,6 +6,7 @@ import { ReadersService } from '../core/readers';
 import { indiaDay } from '../core/visits';
 import { ShortDatePipe } from '../shared/format.pipes';
 
+interface Person { number: number; typedName: string | null; firstSeen: string; lastSeen: string; visits: number; likes: number; comments: number; names?: string[]; }
 interface Day { day: string; visitors: number; visits: number; readers: number; reads: number; }
 
 /** How many people use the website, day by day. */
@@ -42,6 +43,21 @@ interface Day { day: string; visitors: number; visits: number; readers: number; 
         <div class="vs-axis"><span>{{ days()[0].day | shortDate }}</span><span>Today</span></div>
       </div>
       <div class="panel vs-panel">
+        <div class="vs-head"><h3>Each user</h3><span class="vs-sum">{{ people().total }} in all</span></div>
+        <div class="vs-scroll">
+          <table class="vs-table">
+            <thead><tr><th>User</th><th>First visit</th><th>Last visit</th><th>Visits</th><th>Likes</th><th>Comments</th></tr></thead>
+            <tbody>
+              @for (p of shownPeople(); track p.number) {
+                <tr><td><b class="ta">அன்பர் {{ p.number }}</b>@if (p.typedName) { <span class="vs-typed">{{ p.typedName }}</span> }@if (earlier(p); as was) { <small class="vs-was">Earlier: {{ was }}</small> }</td><td>{{ p.firstSeen.slice(0, 10) | shortDate }}</td><td>{{ p.lastSeen.slice(0, 10) | shortDate }}</td><td>{{ p.visits }}</td><td>{{ p.likes }}</td><td>{{ p.comments }}</td></tr>
+              } @empty { <tr><td colspan="6">No one yet.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+        @if (people().list.length > shownPeople().length) { <button type="button" class="vs-more" (click)="allPeople.set(true)">Show more</button> }
+        <p class="vs-note">One record is one phone or browser, numbered in the order it first came. The name under a number is the one that visitor comments under now; earlier names are listed below it. The latest 500 are listed.</p>
+      </div>
+      <div class="panel vs-panel">
         <div class="vs-head"><h3>Article readers</h3><span class="vs-sum">{{ articleTotal().readers }} unique readers · {{ articleTotal().repeats }} repeat views</span></div>
         <table class="vs-table">
           <thead><tr><th>Article</th><th>Unique readers</th><th>Repeat views</th></tr></thead>
@@ -59,7 +75,7 @@ interface Day { day: string; visitors: number; visits: number; readers: number; 
             @for (d of newestFirst(); track d.day) { <tr><td>{{ d.day | shortDate }}</td><td>{{ d.visitors }}</td><td>{{ d.visits }}</td><td>{{ d.readers }}</td><td>{{ d.reads }}</td></tr> }
           </tbody>
         </table>
-        <p class="vs-note">A user is one phone or browser, counted once a day. A visit is each time the website is opened. A new article reader is the first time a browser opens that article. Signed-in temple staff are not counted, and nothing about a visitor is stored.</p>
+        <p class="vs-note">A user is one phone or browser, counted once a day. A visit is each time the website is opened. A new article reader is the first time a browser opens that article. Signed-in temple staff are not counted, and no name, number or address of a visitor is collected.</p>
       </div>
     }`,
 })
@@ -69,6 +85,14 @@ export class VisitorsComponent {
   protected readonly range = signal(30);
   protected readonly failed = signal('');
   private readonly rows = signal<Day[]>([]);
+  protected readonly people = signal<{ total: number; list: Person[] }>({ total: 0, list: [] });
+  protected readonly allPeople = signal(false);
+  protected readonly shownPeople = computed(() => this.people().list.slice(0, this.allPeople() ? undefined : 20));
+
+  /** The names this visitor went by before the present one, oldest first. */
+  protected earlier(p: Person): string {
+    return (p.names ?? []).slice(0, -1).join(' → ');
+  }
 
   private readonly content = inject(ContentService);
   private readonly readers = inject(ReadersService);
@@ -79,6 +103,7 @@ export class VisitorsComponent {
   constructor() {
     const auth = inject(AuthService);
     void this.readers.loadCounts();
+    if (this.onServer) auth.request<{ total: number; list: Person[] }>('GET', '/news/readers').then(r => this.people.set(r), (e: Error) => this.failed.set(e.message));
     if (this.onServer) auth.request<Day[]>('GET', '/visits').then(r => this.rows.set(r), (e: Error) => this.failed.set(e.message));
   }
 

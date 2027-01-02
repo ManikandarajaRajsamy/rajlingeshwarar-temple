@@ -168,6 +168,58 @@ try {
     assert.equal((await call('GET', '/news/reads')).status, 401);
     assert.deepEqual((await call('GET', '/news/reads', null, admin)).body, { n1: { views: 2, opens: 3 } });
   });
+  await check('readers can like and comment, and staff can hide or close comments', async () => {
+    const reader = 'reader-0001';
+    assert.equal((await call('POST', '/public/news/nope/like', { reader, liked: true })).status, 404);
+    const first = (await call('POST', '/public/reader', { reader })).body.name;
+    assert.equal((await call('POST', '/public/reader', { reader })).body.name, first);
+    const other = (await call('POST', '/public/reader', { reader: 'reader-0002' })).body.name;
+    assert.notEqual(other, first);
+    // numbers go up in order, and each browser has a record only the staff can read
+    assert.equal(+other.split(' ')[1], +first.split(' ')[1] + 1);
+    await call('POST', '/public/reader', { reader, visit: true });
+    assert.equal((await call('GET', '/news/readers')).status, 401);
+    const people = (await call('GET', '/news/readers', null, admin)).body;
+    assert.deepEqual([people.total, people.list.find(p => p.number === +first.split(' ')[1]).visits], [2, 1]);
+    // the same newcomer asking several times at once still takes one number, and the next follows it
+    await Promise.all([1, 2, 3, 4].map(() => call('POST', '/public/reader', { reader: 'reader-0003' })));
+    assert.equal(+(await call('POST', '/public/reader', { reader: 'reader-0004' })).body.name.split(' ')[1], +other.split(' ')[1] + 2);
+    await call('POST', '/public/news/n1/like', { reader, liked: true });
+    assert.equal((await call('POST', '/public/news/n1/like', { reader, liked: true })).body.likes, 1);
+    assert.equal((await call('POST', '/public/news/n1/comments', { reader, name: '  ', body: 'x' })).status, 400);
+    assert.equal((await call('POST', '/public/news/n1/comments', { reader, name: 'A', body: 'see www.spam.example' })).status, 400);
+    const { id } = (await call('POST', '/public/news/n1/comments', { reader, name: 'A', body: 'Nandri' })).body;
+    let seen = (await call('GET', `/public/news/n1/reactions?reader=${reader}`)).body;
+    assert.deepEqual([seen.likes, seen.liked, seen.open, seen.comments.map(c => c.body)], [1, true, true, ['Nandri']]);
+    assert.equal((await call('GET', '/news/n1/comments')).status, 401);
+    assert.equal((await call('PUT', `/news/comments/${id}`, { hidden: true })).status, 401);
+    assert.equal((await call('PUT', `/news/comments/${id}`, { hidden: true }, admin)).status, 200);
+    assert.deepEqual((await call('GET', '/public/news/n1/reactions')).body.comments, []);
+    assert.equal((await call('GET', '/news/n1/comments', null, admin)).body[0].hidden, true);
+    assert.deepEqual((await call('GET', '/news/reactions', null, admin)).body, { n1: { likes: 1, comments: 1 } });
+    await call('PUT', `/news/comments/${id}`, { hidden: false }, admin);
+    // a ready-made name belonging to someone else is not accepted as typed
+    const second = (await call('POST', '/public/news/n1/comments', { reader, name: other, body: 'y' })).body.id;
+    assert.deepEqual((await call('GET', '/public/news/n1/reactions')).body.comments.map(c => c.name), [first, first]);
+    assert.deepEqual((await call('GET', '/news/reactions', null, admin)).body, { n1: { likes: 1, comments: 2 } });
+    // only the browser that wrote a comment sees it as its own and can take it back (no extra post: posting is rate limited)
+    assert.deepEqual((await call('GET', `/public/news/n1/reactions?reader=${reader}`)).body.comments.map(c => c.mine), [true, true]);
+    assert.deepEqual((await call('GET', '/public/news/n1/reactions?reader=someone-else-1')).body.comments.map(c => c.mine), [false, false]);
+    assert.equal((await call('POST', `/public/news/n1/comments/${second}/undo`, { reader: 'someone-else-1' })).status, 404);
+    assert.equal((await call('POST', `/public/news/n1/comments/${second}/undo`, { reader })).status, 200);
+    assert.deepEqual((await call('GET', '/news/reactions', null, admin)).body, { n1: { likes: 1, comments: 1 } });
+    // a new name goes onto the earlier comments, and staff can follow the change
+    assert.equal((await call('POST', '/public/reader/name', { reader, name: 'www.spam.example' })).status, 400);
+    assert.equal((await call('POST', '/public/reader/name', { reader, name: 'Mani' })).body.name, 'Mani');
+    assert.deepEqual((await call('GET', '/public/news/n1/reactions')).body.comments.map(c => c.name), ['Mani']);
+    const person = (await call('GET', '/news/readers', null, admin)).body.list.find(p => p.typedName === 'Mani');
+    assert.deepEqual(person.names.slice(-1), ['Mani']);
+    assert.equal((await call('GET', '/news/n1/comments', null, admin)).body[0].number, person.number);
+    await call('PUT', '/content/news', { data: [{ id: 'n1', title: 'T', body: 'B', commentsOff: true }] }, admin);
+    seen = (await call('GET', '/public/news/n1/reactions')).body;
+    assert.deepEqual([seen.open, seen.comments], [false, []]);
+    assert.equal((await call('POST', '/public/news/n1/comments', { reader, name: 'A', body: 'x' })).status, 400);
+  });
   await check('website visitors are counted by day, and only staff can see the figures', async () => {
     assert.equal((await call('POST', '/public/visit', { first: true })).status, 200);
     assert.equal((await call('POST', '/public/visit', { first: false })).status, 200);

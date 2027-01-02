@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { onWebsite } from './core/tamil';
 import { VisitsService } from './core/visits';
+import { GreetingComponent } from './shared/greeting.component';
 import { ModalHostComponent } from './shared/modal-host.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, ModalHostComponent],
+  imports: [RouterOutlet, ModalHostComponent, GreetingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<a class="skip" href="#main" (click)="skip($event)">{{ skipText }}</a><router-outlet /><app-modal-host />`,
+  template: `<a class="skip" href="#main" (click)="skip($event)">{{ skipText }}</a><router-outlet /><app-modal-host /><app-greeting />`,
 })
 export class App {
   constructor() { inject(VisitsService).record(); }

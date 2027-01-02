@@ -7,6 +7,7 @@ import { ContentService } from '../core/content.service';
 import { offsetIso, focusStyle } from '../core/utils';
 import { celebrantPhoto, celebrantPicture, comingCelebrations } from '../core/wishes';
 import { NOTICE_DEFAULTS } from '../core/site-defaults';
+import { isWelcome } from '../core/welcome';
 
 type NoticeKind = 'news' | 'wish';
 interface Notice {
@@ -72,11 +73,11 @@ export class NoticesComponent {
     image: celebrantPhoto(c.family, c.who), focus: celebrantPicture(c.family, c.who).focus, link: ['/donor', c.family.id],
   })));
 
-  private readonly news = computed<Notice[]>(() => this.content.news().filter(n => n.date >= offsetIso(-this.set().newsDays)).sort((a, b) => b.date.localeCompare(a.date)).map(n => {
+  private readonly news = computed<Notice[]>(() => this.content.news().filter(n => !isWelcome(n.id) && n.date >= offsetIso(-this.set().newsDays)).sort((a, b) => b.date.localeCompare(a.date)).map(n => {
     const date = new Date(`${n.date}T00:00:00`);
     return {
       key: `n-${n.id}`, kind: 'news' as const, days: 0, date, when: this.when(-1, date), tag: 'செய்தி', title: n.title,
-      detail: n.body.split('\n')[0], image: n.image, video: n.video, link: ['/news', n.id],
+      detail: n.body.split('\n')[0], image: n.image, focus: n.focus, video: n.video, link: ['/news', n.id],
     };
   }));
 

@@ -211,7 +211,7 @@ export interface Family { /** Photo of the head of the family; `photo` is the fa
 }
 export interface Trustee { id: string; name: string; /** Printed on receipts, which are in English only. */ nameEn?: string; designation: string; year: number; bio: string; status: ApprovalStatus; photo?: string; }
 export interface GalleryItem { id: string; title: string; category: PoojaType; image: string; }
-export interface NewsArticle { id: string; category: string; date: string; title: string; author: string; body: string; image: string; video?: string; }
+export interface NewsArticle { id: string; category: string; date: string; title: string; author: string; body: string; image: string; /** The part of the picture that shows in its frame. */ focus?: Focus; video?: string; /** No comments are shown or taken. Likes stay. */ commentsOff?: boolean; /** Set when an article was rewritten after it was published. */ updated?: string; }
 export interface Enquiry { id: string; date: string; name: string; mobile: string; email: string; subject: string; message: string; }
 export interface AuditEntry { time: string; user: string; action: string; detail: string; }
 

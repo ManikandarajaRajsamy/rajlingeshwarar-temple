@@ -2,7 +2,6 @@ import { ta, tamilRoles } from '../core/tamil';
 import { ChangeDetectionStrategy, Component, HostListener, computed, inject, input, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ContentService } from '../core/content.service';
-import credits from '../core/credits.json';
 import { Family, GalleryItem, NewsArticle, Trustee } from '../core/models';
 import { Router } from '@angular/router';
 import { ModalService, ScrollService } from '../core/ui.service';
@@ -34,7 +33,7 @@ export class TrusteeDialogComponent {
       <span class="tag">{{ label(n.category) }}</span>
       <h3 class="mt">{{ n.title }}</h3>
       <p class="hint">{{ n.date | taDate }} · {{ n.author }}</p>
-      <app-photo class="news-photo" [src]="n.image" [alt]="n.title" />
+      <app-photo class="news-photo" [src]="n.image" [alt]="n.title" [focus]="n.focus" />
       <p class="mt">{{ n.body }}</p>
     }`,
 })
@@ -138,21 +137,4 @@ export class SearchDialogComponent {
     if (r.family) void this.router.navigate(['/donor', r.family.id]);
     else setTimeout(() => this.scroll.to(r.section));
   }
-}
-
-@Component({
-  selector: 'app-credits-dialog',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <h3>பட உரிமை</h3>
-    <p class="hint">படங்கள் Wikimedia Commons-இன் திறந்த உரிமப் படங்கள். மூலத்தையும் உரிமத்தையும் காணத் தலைப்பைத் தொடவும்.</p>
-    <ul class="credits">
-      @for (c of list; track c.file) {
-        <li><a [href]="c.source" target="_blank" rel="noopener">{{ c.title }}</a> — {{ c.author || 'தெரியவில்லை' }}, {{ c.license }} <small>({{ c.file }})</small></li>
-      }
-    </ul>`,
-})
-export class CreditsDialogComponent {
-  protected readonly list = Object.entries(credits as Record<string, { title: string; author: string; license: string; source: string }>)
-    .map(([file, c]) => ({ file, ...c }));
 }

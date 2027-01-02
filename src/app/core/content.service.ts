@@ -5,6 +5,7 @@ import {
 import { api, serverMode } from './api';
 import { StoreService } from './store.service';
 import { parseLines, todayIso } from './utils';
+import { refreshedArticle, wantsWelcome, welcomeArticle, welcomeId } from './welcome';
 
 /** A pooja sponsor as shown publicly: the family. */
 export interface Sponsor { id: string; name: string; photo?: string; focus?: Focus; kind: string; place?: string; }
@@ -114,9 +115,22 @@ export class ContentService {
   // ---- families & trustees ----
   saveFamily(input: Omit<Family, 'id'> & { id?: string }): void {
     const list = this.families();
-    const next = input.id ? list.map(f => f.id === input.id ? { ...f, ...input, id: f.id } : f) : [...list, { ...input, id: this.store.nextId('m') }];
+    const id = input.id || this.store.nextId('m');
+    const next = input.id ? list.map(f => f.id === input.id ? { ...f, ...input, id: f.id } : f) : [...list, { ...input, id }];
     this.store.patch({ families: next, events: this.remapMemberSponsors(input.id, list, next) });
     this.store.log('save-family', input.name);
+    this.welcome(next.find(f => f.id === id)!, list.find(f => f.id === id));
+  }
+  /** Writes the welcome article for a newly listed family, and takes it down when the family leaves the honour board. */
+  welcome(family: Family, before?: Family): void {
+    if (!family.consent) { this.dropWelcome(family.id); return; }
+    const article = this.news().find(n => n.id === welcomeId(family.id));
+    if (!article) { if (wantsWelcome(family, before)) this.saveNews([welcomeArticle(family), ...this.news()]); return; }
+    const next = before && refreshedArticle(article, before, family);
+    if (next) this.saveNews(this.news().map(n => n.id === next.id ? next : n));
+  }
+  private dropWelcome(familyId: string): void {
+    if (this.news().some(n => n.id === welcomeId(familyId))) this.saveNews(this.news().filter(n => n.id !== welcomeId(familyId)));
   }
   deleteFamily(id: string): void {
     const gone = this.families().find(f => f.id === id);
@@ -125,6 +139,7 @@ export class ContentService {
     const events = this.events().map(e => e.sponsorIds?.some(s => s.split('#')[0] === id) ? { ...e, sponsorIds: e.sponsorIds.filter(s => s.split('#')[0] !== id) } : e);
     this.store.patch({ families: this.families().filter(f => f.id !== id), events });
     this.store.removeFamily(id);
+    this.dropWelcome(id);
     this.store.log('delete-family', gone.name);
   }
   /** Member sponsors are stored by position ("m1#1"); keep them on the same person when members are reordered or removed. */
@@ -144,8 +159,10 @@ export class ContentService {
       ? { ...e, sponsorIds: e.sponsorIds.map(remap).filter((x): x is string => !!x) } : e);
   }
   setConsent(id: string, consent: boolean): void {
+    const before = this.families().find(f => f.id === id);
     this.store.patch({ families: this.families().map(f => f.id === id ? { ...f, consent } : f) });
     this.store.log('honour-consent', `${id} → ${consent ? 'listed' : 'not listed'}`);
+    if (before) this.welcome({ ...before, consent }, before);
   }
   saveTrustee(input: Omit<Trustee, 'id'> & { id?: string }): void {
     const list = this.trustees();

@@ -87,7 +87,6 @@ th { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; colo
 .lightbox-photo { height: min(60vh, 460px); }
 .news-photo { height: 220px; border-radius: 12px; }
 .lbn { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 10px; }
-.credits { padding-left: 18px; font-size: 0.8rem; li { margin-bottom: 6px; } }
 
 /* search dialog: no browser-blue clear icon, readable (sentence-case) results */
 input[type='search']::-webkit-search-cancel-button, input[type='search']::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }

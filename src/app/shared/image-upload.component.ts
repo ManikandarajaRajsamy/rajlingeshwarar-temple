@@ -15,7 +15,7 @@ import { ChangeDetectionStrategy, Component, input, output, signal } from '@angu
   template: `
     <div class="imgup" [class.square]="shape() === 'square'">
       @if (adjust() && value()) {
-        <app-focus-picker class="imgup-adj" [class.circle]="round()" [src]="value()!" [value]="focus() ?? middle" [ratio]="1" [label]="label() + ' position'" (changed)="focusChanged.emit($event)" />
+        <app-focus-picker class="imgup-adj" [class.circle]="round()" [src]="value()!" [value]="focus() ?? middle" [ratio]="ratio()" [label]="label() + ' position'" (changed)="focusChanged.emit($event)" />
       } @else {
         <div class="imgup-prev">
           @if (value()) { <img [src]="value()" [alt]="label()" /> } @else { <span>{{ web ? 'படம் இல்லை' : 'No image' }}</span> }
@@ -40,6 +40,8 @@ export class ImageUploadComponent {
   readonly changed = output<string>();
   /** Keeps the whole picture, and lets the shown part be dragged and zoomed. */
   readonly adjust = input(false);
+  /** Width over height of the frame the picture is adjusted in. */
+  readonly ratio = input(1);
   readonly round = input(false);
   readonly focus = input<Focus | undefined>(undefined);
   readonly focusChanged = output<Focus>();

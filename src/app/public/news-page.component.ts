@@ -14,11 +14,12 @@ import { RichTextComponent } from '../shared/rich-text.component';
 import { PhotoComponent } from '../shared/photo.component';
 import { SiteFooterComponent } from './site-footer.component';
 import { SiteHeaderComponent } from './site-header.component';
+import { ReactionsComponent } from './reactions.component';
 
 /** Separate page for one news article. */
 @Component({
   selector: 'app-news-page',
-  imports: [RichTextComponent, PhotoComponent, TaDatePipe, RouterLink, SiteFooterComponent, SiteHeaderComponent],
+  imports: [ReactionsComponent, RichTextComponent, PhotoComponent, TaDatePipe, RouterLink, SiteFooterComponent, SiteHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-site-header [solid]="true" />
@@ -32,7 +33,7 @@ import { SiteHeaderComponent } from './site-header.component';
           <div class="np-layout">
           <article class="np-article">
             <header>
-              <div class="np-meta"><span class="tag">{{ label(n.category) }}</span><span>{{ n.date | taDate }}</span>@if (readers.ready()) { <span class="nv-eye" title="வாசகர்கள்"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>{{ readers.of(n.id) }}<span class="sr-only"> வாசகர்கள்</span></span> }</div>
+              <div class="np-meta"><span class="tag">{{ label(n.category) }}</span><span>{{ n.date | taDate }}</span>@if (n.updated) { <span>புதுப்பிக்கப்பட்டது: {{ n.updated | taDate }}</span> }@if (readers.ready()) { <span class="nv-eye" title="வாசகர்கள்"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>{{ readers.of(n.id) }}<span class="sr-only"> வாசகர்கள்</span></span> }</div>
               <h1>{{ n.title }}</h1>
               <div class="np-by">
                 <span><b>{{ n.author }}</b></span>
@@ -47,8 +48,15 @@ import { SiteHeaderComponent } from './site-header.component';
               </div>
             </header>
             @if (n.video) { <video class="np-video" [src]="n.video" [poster]="n.image || null" controls playsinline preload="metadata"></video> }
-            @else { <app-photo class="np-photo" [src]="n.image" [alt]="n.title" /> }
+            @else { <app-photo class="np-photo" [src]="n.image" [alt]="n.title" [focus]="n.focus" /> }
             <app-rich-text class="np-body" [text]="n.body" />
+            @if (trustees().length) {
+              <footer class="np-trust">
+                <h2>ஆலய அறங்காவலர்கள்</h2>
+                <ul>@for (t of trustees(); track t.id) { <li>{{ t.name }}</li> }</ul>
+              </footer>
+            }
+            <app-reactions [article]="n.id" [title]="n.title" [category]="n.category" />
           </article>
           <aside class="np-side" aria-label="மேலும் செய்திகள்">
             @if (others().length) {
@@ -56,8 +64,8 @@ import { SiteHeaderComponent } from './site-header.component';
               <div class="np-more">
                 @for (o of others(); track o.id) {
                   <a class="np-card" [routerLink]="['/news', o.id]">
-                    @if (!o.image && o.video) { <video class="vthumb" [src]="o.video + '#t=1'" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video> } @else { <app-photo [src]="o.image" [alt]="o.title" /> }
-                    <span><small>{{ label(o.category) }} · {{ o.date | taDate }}</small><b>{{ o.title }}</b></span>
+                    @if (!o.image && o.video) { <video class="vthumb" [src]="o.video + '#t=1'" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video> } @else { <app-photo [src]="o.image" [alt]="o.title" [focus]="o.focus" /> }
+                    <span><b>{{ o.title }}</b><small><em>{{ label(o.category) }}</em>{{ o.date | taDate }}</small></span>
                   </a>
                 }
               </div>
@@ -73,6 +81,7 @@ import { SiteHeaderComponent } from './site-header.component';
     <app-site-footer />`,
 })
 export class NewsPageComponent {
+  protected readonly trustees = inject(ContentService).approvedTrustees;
   protected readonly label = ta;
   protected readonly scroll = inject(ScrollService);
   private readonly content = inject(ContentService);
