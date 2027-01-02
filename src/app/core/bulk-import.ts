@@ -91,14 +91,14 @@ function pooja(p: Json, who: string, wishes: Celebration[], errors: string[], wa
 function readRecord(record: Json, funds: Fund[], today: string): Omit<ImportRow, 'duplicate'> {
   const errors: string[] = [], warnings: string[] = [];
   const main = obj(record['primary_person']), consents = obj(record['consents']);
-  const members = list(record['family_members']).filter(m => ['name', 'relation', 'mobile', 'whatsapp', 'rasi', 'nakshatram'].some(k => text(m[k]))
+  const members = list(record['family_members']).filter(m => ['name', 'name_tamil', 'relation', 'mobile', 'whatsapp', 'rasi', 'nakshatram'].some(k => text(m[k]))
     || [m['birthday'], m['wedding_day']].some(d => Object.values(obj(d)).some(v => text(v))));
 
   const type = text(record['registration_type']).toLowerCase();
   const kind = type === 'individual' ? 'Individual' : type === 'family' || members.length || text(main['family_name']) ? 'Family' : 'Individual';
   if (type !== 'family' && type !== 'individual') warnings.push(`Family / Individual not ticked, taken as ${kind}`);
 
-  const person = text(main['name']), familyName = text(main['family_name']);
+  const person = text(main['name']) || text(main['name_tamil']), familyName = text(main['family_name']) || text(main['family_name_tamil']);
   if (!person) errors.push('Name of the person is missing');
   if (kind === 'Family' && !familyName) warnings.push('Family name is missing, the person’s name is used');
 
@@ -111,7 +111,7 @@ function readRecord(record: Json, funds: Fund[], today: string): Omit<ImportRow,
 
   if (kind === 'Individual' && members.length) warnings.push(`${members.length} family member(s) ignored for an Individual`);
   const people: FamilyMember[] = (kind === 'Family' ? members : []).map((m, i) => {
-    const name = text(m['name']);
+    const name = text(m['name']) || text(m['name_tamil']);
     if (!name) errors.push(`Member ${text(m['slot']) || i + 1}: name is missing`);
     const who = name || `Member ${text(m['slot']) || i + 1}`;
     const own = phone(m['mobile'], `${who}: mobile`, errors), wa = phone(m['whatsapp'], `${who}: WhatsApp`, errors);
@@ -137,6 +137,13 @@ function readRecord(record: Json, funds: Fund[], today: string): Omit<ImportRow,
   if (consents['signature_present'] === false) warnings.push('The form is not signed');
   if ([main, ...members].some(p => p['photo_attached'] === true)) warnings.push('Photos are not in the file, add them after upload');
 
+  const untranslated = [
+    ...(kind === 'Family' && familyName && !text(main['family_name_tamil']) ? ['family name'] : []),
+    ...(person && !text(main['name_tamil']) ? [person] : []),
+    ...people.filter(p => p.name && !p.nameTa).map(p => p.name),
+  ].filter(n => !/[\u0B80-\u0BFF]/.test(n === 'family name' ? familyName : n));
+  if (untranslated.length) warnings.push(`No Tamil name for ${untranslated.join(', ')}: the website will show English`);
+
   const registeredOn = date(main['registration_date'], 'Registration date', errors).iso || today;
   const donor: Omit<Family, 'id'> = {
     kind, name: kind === 'Family' ? familyName || person : person, member: person,
@@ -144,7 +151,7 @@ function readRecord(record: Json, funds: Fund[], today: string): Omit<ImportRow,
     nameTa: text(kind === 'Family' ? main['family_name_tamil'] || main['name_tamil'] : main['name_tamil']) || undefined,
     memberTa: text(main['name_tamil']) || undefined, placeTa: text(main['place_village_tamil']) || undefined,
     mobile, whatsapp: whatsapp && whatsapp !== mobile ? whatsapp : undefined,
-    place: text(main['place_village']), address: text(main['address']), ...head, people, celebrations: wishes,
+    place: text(main['place_village']) || text(main['place_village_tamil']), address: text(main['address']), ...head, people, celebrations: wishes,
     dedication: text(record['dedication_message']), fundId: fund?.id ?? '',
     consent: consents['names_photo_and_wishes_on_website'] === true,
     registeredOn, year: Number(registeredOn.slice(0, 4)), photo: '', headPhoto: '',

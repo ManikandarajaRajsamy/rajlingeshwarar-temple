@@ -23,6 +23,7 @@ interface Row extends ImportRow { from: string; on: boolean; }
         <summary>Or paste the JSON here</summary>
         <textarea rows="6" spellcheck="false" aria-label="JSON records" #box></textarea>
         <button type="button" class="btn btn-line btn-sm" (click)="read([{ from: 'Pasted', text: box.value }])">Check</button>
+        <button type="button" class="btn btn-line btn-sm bu-clear" (click)="box.value = ''; clear()">Clear all</button>
       </details>
 
       @for (e of failed(); track $index) { <p class="bad" role="alert">{{ e }}</p> }
@@ -35,7 +36,9 @@ interface Row extends ImportRow { from: string; on: boolean; }
               <input type="checkbox" [checked]="r.on" [disabled]="!!r.errors.length" (change)="tick($index, $any($event.target).checked)" [attr.aria-label]="'Add ' + (r.donor.name || 'record ' + ($index + 1))" />
               <div>
                 <b>{{ r.donor.name || 'No name' }} <i>{{ r.donor.kind }}</i>@if (r.duplicate) { <em>Already a donor</em> }</b>
+                @if (tamil(r); as ta) { <small class="ta-names">{{ ta }}</small> }
                 <small>{{ about(r) }}</small>
+                @for (m of r.donor.people ?? []; track $index) { <small>+ {{ m.name }}@if (m.nameTa) { · <span class="ta-in">{{ m.nameTa }}</span> }</small> }
                 @for (m of r.errors; track $index) { <span class="x">✕ {{ m }}</span> }
                 @if (r.warnings.length) {
                   <details><summary>{{ r.warnings.length }} to check</summary>@for (m of r.warnings; track $index) { <span>{{ m }}</span> }</details>
@@ -61,6 +64,7 @@ interface Row extends ImportRow { from: string; on: boolean; }
     details { margin-top: 10px; font-size: .82rem; }
     summary { cursor: pointer; color: var(--muted); }
     textarea { display: block; width: 100%; box-sizing: border-box; margin: 8px 0; padding: 10px; border: 1px solid #d9ccc6; border-radius: 10px; font: .8rem/1.5 ui-monospace, Consolas, monospace; }
+    .bu-clear { margin-left: 8px; }
     .bad { margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: #fdeeee; color: #a3262c; }
     .sum { margin-top: 14px; }
     ul { list-style: none; margin: 8px 0 12px; padding: 0; max-height: 420px; overflow: auto; }
@@ -73,6 +77,8 @@ interface Row extends ImportRow { from: string; on: boolean; }
     li em { background: #fff0d9; color: #8a5a00; }
     li small, li span { display: block; font-size: .8rem; color: var(--muted); }
     li .x { color: #a3262c; }
+    li small.ta-names { color: var(--maroon); font-weight: 600; }
+    li small .ta-in { display: inline; color: var(--maroon); }
     li details { margin-top: 4px; }
     .acts { display: flex; justify-content: flex-end; gap: 8px; }`,
 })
@@ -109,6 +115,11 @@ export class BulkUploadComponent {
   protected about(r: Row): string {
     const n = r.donor.people?.length ?? 0;
     return [r.donor.member !== r.donor.name ? r.donor.member : '', r.donor.mobile, r.donor.place, n ? `${n} member${n > 1 ? 's' : ''}` : '', r.from].filter(Boolean).join(' · ');
+  }
+
+  /** The Tamil names as they will be saved, so they can be checked before adding. */
+  protected tamil(r: Row): string {
+    return [...new Set([r.donor.nameTa, r.donor.memberTa, r.donor.placeTa])].filter(Boolean).join(' · ');
   }
 
   protected tick(i: number, on: boolean): void { this.rows.update(l => l.map((r, j) => j === i ? { ...r, on } : r)); }
