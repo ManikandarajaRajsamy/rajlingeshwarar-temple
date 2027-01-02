@@ -5,6 +5,7 @@ import { CurrentUser, FounderOnly, Public, User, audit, newId } from '../common/
 import { config } from '../config';
 import { Db } from '../db/db.service';
 import { Files } from '../files/files';
+import { writeTodaysGreetings } from './celebrations';
 
 /** The single documents of the web app. */
 export const DOCUMENTS = ['temple', 'site', 'hero', 'trustees', 'gallery', 'news', 'expenseCategories', 'timingsText', 'scheduleText', 'dayScheduleText', 'newsletter'];
@@ -30,7 +31,7 @@ const PUBLIC_FAMILY = ['id', 'name', 'member', 'kind', 'place', 'photo', 'headPh
  * The wishes a listed family has: those entered as wishes, and the birthdays and wedding days saved for pooja.
  * Only month and day leave this function; a couple who share a wedding day are wished together.
  */
-const celebrationsOf = (f: any): { who: string; kind: string; md: string; phone?: string }[] => {
+export const celebrationsOf = (f: any): { who: string; kind: string; md: string; phone?: string }[] => {
   const out = [...(f.celebrations ?? [])];
   const md = (date: unknown) => /^\d{4}-(\d{2}-\d{2})$/.exec(String(date ?? ''))?.[1];
   const persons = [{ name: String(f.member || f.name || '').trim(), birthDate: f.birthDate, weddingDate: f.weddingDate },
@@ -57,6 +58,8 @@ export class ContentController {
 
   @Public() @Get('public/site')
   async site() {
+    // never worth losing the website over: a failure here is logged and the page is served without it
+    await writeTodaysGreetings(this.db, celebrationsOf).catch(e => console.error('greetings', e));
     const docs = Object.fromEntries((await this.db.query<{ key: string; data: any }>('select key, data from documents')).map(r => [r.key, r.data]));
     const families = (await this.db.query<{ data: any }>(`select data from families where data->>'consent' = 'true' order by created_at desc`)).map(r => r.data);
     const events = (await this.db.query<{ data: any }>(`select data from events where data->>'status' = 'Published' order by data->>'date'`)).map(r => r.data);
@@ -77,6 +80,16 @@ export class ContentController {
       // a booking is named only when that donor agreed to be listed
       events: events.map(e => ({ ...e, sponsorIds: (e.sponsorIds ?? []).filter((s: string) => listed.has(s.split('#')[0])) })),
     };
+  }
+
+  /** The pages search engines should know about. Articles about one family or person are left out. */
+  @Public() @Get('sitemap.xml') @Header('Content-Type', 'application/xml; charset=utf-8')
+  async sitemap() {
+    const [row] = await this.db.query<{ data: any[] }>(`select data from documents where key = 'news'`);
+    const entry = (path: string, date?: string) => `<url><loc>https://srirajlingeshwarar.com${path}</loc>${/^\d{4}-\d{2}-\d{2}$/.test(date ?? '') ? `<lastmod>${date}</lastmod>` : ''}</url>`;
+    const articles = (row?.data ?? []).filter(n => !/^(birthday|wedding|welcome)-/.test(n.id) && n.category !== 'Birthday' && n.category !== 'Wedding Anniversary')
+      .map(n => entry(`/news/${encodeURIComponent(n.id)}`, n.date));
+    return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[entry('/'), entry('/news'), ...articles].join('')}</urlset>`;
   }
 
   /**

@@ -15,6 +15,7 @@ import { PhotoComponent } from '../shared/photo.component';
         <div class="fcols">
           <div class="fbrand">
             <a class="fb-logo" href="/" (click)="scroll.to('home', $event)"><span class="om" aria-hidden="true">ॐ</span><span><b class="ta">{{ temple().nameTa }}</b></span></a>
+            <p class="fb-about">மதுரை மாவட்டம், அலங்காநல்லூரில் அமைந்துள்ள சிவன் கோவில்.</p>
             <ul class="fb-contact">
               <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><a [href]="'tel:' + phoneDigits()">{{ temple().phone }}</a></li>
               <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg><a [href]="'mailto:' + temple().email">{{ temple().email }}</a></li>

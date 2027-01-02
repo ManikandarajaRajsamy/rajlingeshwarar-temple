@@ -1,5 +1,5 @@
 import { ta } from '../core/tamil';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
@@ -48,7 +48,7 @@ import { ReactionsComponent } from './reactions.component';
               </div>
             </header>
             @if (n.video) { <video class="np-video" [src]="n.video" [poster]="n.image || null" controls playsinline preload="metadata"></video> }
-            @else { <app-photo class="np-photo" [src]="n.image" [alt]="n.title" [focus]="n.focus" /> }
+            @else { <app-photo class="np-photo" [class.whole]="whole(n)" [src]="n.image" [alt]="n.title" [focus]="whole(n) ? undefined : n.focus" (shape)="upright.set($event < 1.3 ? n.image : '')" /> }
             <app-rich-text class="np-body" [text]="n.body" />
             @if (trustees().length) {
               <footer class="np-trust">
@@ -86,6 +86,10 @@ export class NewsPageComponent {
   protected readonly scroll = inject(ScrollService);
   private readonly content = inject(ContentService);
   private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map(p => p.get('id'))), { initialValue: null });
+  /** The picture found to be upright or square: a wide frame would show little but the face, so it keeps its own shape. */
+  protected readonly upright = signal('');
+  /** Unless the staff zoomed in on a part of it. */
+  protected whole(n: NewsArticle): boolean { return this.upright() === n.image && (n.focus?.zoom ?? 1) <= 1; }
   protected readonly article = computed(() => this.content.news().find(n => n.id === this.id()) ?? null);
   protected readonly others = computed(() => this.content.news().filter(n => n.id !== this.id()).slice(0, 3));
   private readonly toast = inject(ToastService);

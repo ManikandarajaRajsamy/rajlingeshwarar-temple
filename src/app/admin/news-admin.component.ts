@@ -1,3 +1,4 @@
+import { AutoArticlesComponent } from './auto-articles.component';
 import { CommentsDrawerComponent } from './comments-drawer.component';
 import { PreviewService } from '../core/preview';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
@@ -27,13 +28,14 @@ function frameOf(video: HTMLVideoElement): string {
 /** News articles, written by the founder or the admin: a list, and one article at a time in a side editor. */
 @Component({
   selector: 'app-news-admin',
-  imports: [CommentsDrawerComponent, ReactiveFormsModule, FieldComponent, ImageUploadComponent, ShortDatePipe],
+  imports: [CommentsDrawerComponent, ReactiveFormsModule, FieldComponent, ImageUploadComponent, ShortDatePipe, AutoArticlesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="pagebar">
       <h2>News <span class="ta">செய்திகள்</span></h2>
       <button type="button" class="btn btn-maroon btn-sm" (click)="edit()">+ Write article</button>
     </div>
+    <app-auto-articles (opened)="edit($event)" />
     <div class="nw-bar">
       <label class="nw-search">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -245,7 +247,7 @@ export class NewsAdminComponent {
   }
   protected remove(n: NewsArticle): void {
     this.toast.ask(`Delete “${n.title}”? It leaves the website at once.`, 'Delete', () => {
-      this.content.saveNews(this.content.news().filter(x => x.id !== n.id));
+      this.content.removeArticle(n.id);
       this.toast.show('Article deleted');
     });
   }

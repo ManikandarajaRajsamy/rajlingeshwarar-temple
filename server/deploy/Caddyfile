@@ -5,6 +5,11 @@
 	handle /api/* {
 		reverse_proxy api:3000
 	}
+	# the list of pages for search engines is written by the server from the current news
+	handle /sitemap.xml {
+		rewrite * /api/sitemap.xml
+		reverse_proxy api:3000
+	}
 	# tells the web app that its server is here
 	handle /config.json {
 		header Content-Type application/json

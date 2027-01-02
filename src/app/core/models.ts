@@ -51,6 +51,10 @@ export type AboutLayout = 'feature' | 'grid' | 'rows' | 'slider' | 'mosaic' | 'c
 export interface SiteContent {
   /** Missing in data saved before the notice list existed: the defaults apply. */
   notices?: NoticeSettings;
+  /** Automatic articles that staff deleted, so they are not written again. */
+  skippedArticles?: string[];
+  /** Which articles the temple writes by itself; missing means on. */
+  autoArticles?: { welcome?: boolean; birthday?: boolean; wedding?: boolean };
   /** Order of the home page sections, which the top menu follows. Missing: the original order. */
   order?: string[];
   /** `details` has the longer words of each highlight card, in the order of `checks`; `layout` is the chosen template. */

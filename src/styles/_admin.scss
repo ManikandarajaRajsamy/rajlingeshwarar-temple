@@ -2000,3 +2000,16 @@ app-tax-details :is([role=radio], a) { cursor: pointer; }
 .cm-sticker { display: block; width: 72px; height: 94px; margin: 4px 0 8px; object-fit: cover; border-radius: 10px; }
 /* names a visitor used before */
 .vs-was { display: block; font-size: .72rem; color: var(--muted, #6b5a5a); }
+/* automatic articles: switches, then the coming greetings */
+.au { margin-bottom: 16px; padding: 0;
+  summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; cursor: pointer; font-size: .9rem; span { font-size: .76rem; font-weight: 600; color: var(--maroon); } }
+  .au-switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; padding: 0 16px; }
+  .au-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
+    span { display: grid; gap: 2px; } b { font-size: .82rem; } small { font-size: .72rem; color: var(--muted); } input { flex: none; width: 18px; height: 18px; accent-color: var(--maroon); } }
+  h4 { margin: 16px 16px 4px; font-size: .8rem; color: var(--maroon); }
+  ul { max-height: 260px; margin: 0; padding: 0 16px 10px; overflow-y: auto; list-style: none; }
+  li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line);
+    time { flex: none; width: 92px; font-size: .76rem; font-weight: 600; } .au-who { display: grid; flex: 1; min-width: 160px; b { font-size: .82rem; } small { font-size: .72rem; color: var(--muted); } }
+    em { font-style: normal; font-size: .74rem; color: var(--muted); }
+    button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--maroon); font: inherit; font-size: .74rem; font-weight: 600; cursor: pointer; } }
+  .au-none { font-size: .78rem; color: var(--muted); } p.au-none { margin: 4px 16px; } }

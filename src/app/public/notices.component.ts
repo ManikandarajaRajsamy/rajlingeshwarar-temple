@@ -7,6 +7,7 @@ import { ContentService } from '../core/content.service';
 import { offsetIso, focusStyle } from '../core/utils';
 import { celebrantPhoto, celebrantPicture, comingCelebrations } from '../core/wishes';
 import { NOTICE_DEFAULTS } from '../core/site-defaults';
+import { isCelebrationOf } from '../core/celebration';
 import { isWelcome } from '../core/welcome';
 
 type NoticeKind = 'news' | 'wish';
@@ -38,9 +39,10 @@ const MONTHS = TA_MONTHS;
           </li>
         } @empty { <li class="hx-news-none">{{ tab() === 'news' ? 'கடந்த ' + set().newsDays + ' நாட்களில் செய்தி இல்லை.' : 'வரும் ' + set().wishDays + ' நாட்களில் வாழ்த்து இல்லை.' }}</li> }
       </ul>
-      @if (hidden() || expanded()) {
-        <div class="hx-news-foot"><button type="button" [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">{{ expanded() ? 'குறைவாகக் காட்டு' : 'அனைத்தும் (' + count(tab()) + ')' }}</button></div>
-      }
+      <div class="hx-news-foot">
+        @if (hidden() || expanded()) { <button type="button" [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">{{ expanded() ? 'குறைவாகக் காட்டு' : 'அனைத்தும் (' + count(tab()) + ')' }}</button> }
+        <a routerLink="/news">மேலும் செய்திகள் <span aria-hidden="true">→</span></a>
+      </div>
     }
     <ng-template #row let-n>
       <span class="hx-news-pic">
@@ -64,19 +66,29 @@ export class NoticesComponent {
 
   protected readonly set = computed(() => ({ ...NOTICE_DEFAULTS, ...this.content.site().notices }));
 
-  private readonly wishes = computed<Notice[]>(() => comingCelebrations(this.content.honourFamilies(), this.set().wishDays).map(c => ({
-    key: `w-${c.key}`, kind: 'wish' as const, days: c.days, date: c.date, when: this.when(c.days, c.date),
-    tag: c.kind === 'Birthday' ? 'பிறந்தநாள்' : 'திருமண நாள்',
-    // the greeting is for the day itself; before that it is only announced
-    title: c.days === 0 ? `${c.kind === 'Birthday' ? 'இனிய பிறந்தநாள் வாழ்த்துகள்' : 'இனிய திருமண நாள் வாழ்த்துகள்'}, ${c.who}` : `வரவிருக்கும் ${c.kind === 'Birthday' ? 'பிறந்தநாள்' : 'திருமண நாள்'}: ${c.who}`,
-    detail: [c.family.name, c.family.place].filter(Boolean).join(' · '),
-    image: celebrantPhoto(c.family, c.who), focus: celebrantPicture(c.family, c.who).focus, link: ['/donor', c.family.id],
-  })));
+  /** Upcoming days; today's is an article in the news column once it has been written. */
+  private readonly wishes = computed<Notice[]>(() => comingCelebrations(this.content.honourFamilies(), this.set().wishDays)
+    .filter(c => c.days > 0 || !this.greeting(c.family.id, c.kind, c.who)).map(c => {
+    return {
+      key: `w-${c.key}`, kind: 'wish' as const, days: c.days, date: c.date, when: this.when(c.days, c.date),
+      tag: c.kind === 'Birthday' ? 'பிறந்தநாள்' : 'திருமண நாள்',
+      // the greeting is for the day itself; before that it is only announced
+      title: c.days === 0 ? `${c.kind === 'Birthday' ? 'இனிய பிறந்தநாள் வாழ்த்துகள்' : 'இனிய திருமண நாள் வாழ்த்துகள்'}, ${c.who}` : `வரவிருக்கும் ${c.kind === 'Birthday' ? 'பிறந்தநாள்' : 'திருமண நாள்'}: ${c.who}`,
+      detail: [c.family.name, c.family.place].filter(Boolean).join(' · '),
+      image: celebrantPhoto(c.family, c.who), focus: celebrantPicture(c.family, c.who).focus, link: ['/donor', c.family.id],
+  };
+  }));
+
+  /** Today's automatic article for one family's birthday or anniversary, if it has been written. */
+  private greeting(familyId: string, kind: string, who: string) {
+    const today = offsetIso(0), theirs = this.content.news().filter(n => isCelebrationOf(n.id, familyId) && n.date === today && n.category === kind);
+    return theirs.find(n => n.title.startsWith(who)) ?? (theirs.length === 1 ? theirs[0] : undefined);
+  }
 
   private readonly news = computed<Notice[]>(() => this.content.news().filter(n => !isWelcome(n.id) && n.date >= offsetIso(-this.set().newsDays)).sort((a, b) => b.date.localeCompare(a.date)).map(n => {
     const date = new Date(`${n.date}T00:00:00`);
     return {
-      key: `n-${n.id}`, kind: 'news' as const, days: 0, date, when: this.when(-1, date), tag: 'செய்தி', title: n.title,
+      key: `n-${n.id}`, kind: 'news' as const, days: 0, date, when: this.when(-1, date), tag: n.category === 'Birthday' ? 'பிறந்தநாள்' : n.category === 'Wedding Anniversary' ? 'திருமண நாள்' : 'செய்தி', title: n.title,
       detail: n.body.split('\n')[0], image: n.image, focus: n.focus, video: n.video, link: ['/news', n.id],
     };
   }));

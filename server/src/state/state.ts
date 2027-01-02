@@ -4,6 +4,8 @@ import { DOCUMENTS } from '../content/content';
 import { Db, Query } from '../db/db.service';
 import { Files } from '../files/files';
 import { EVENT_FUND, POOJA_FUND, donationRow, DONATION } from '../finance/finance';
+import { writeTodaysGreetings } from '../content/celebrations';
+import { celebrationsOf } from '../content/content';
 
 type Row = Record<string, any>;
 const ID = /^[\w.#-]{1,80}$/;
@@ -29,6 +31,7 @@ export class StateController {
 
   @Get('state')
   async state(@CurrentUser() user: User) {
+    await writeTodaysGreetings(this.db, celebrationsOf).catch(e => console.error('greetings', e));
     const q = this.db.query;
     const docs = Object.fromEntries((await q<{ key: string; data: unknown }>('select key, data from documents')).map(r => [r.key, r.data]));
     const data = async (sql: string) => (await q<{ data: unknown }>(sql)).map(r => r.data);

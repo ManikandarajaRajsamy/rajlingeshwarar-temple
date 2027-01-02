@@ -5,6 +5,7 @@ import {
 import { api, serverMode } from './api';
 import { StoreService } from './store.service';
 import { parseLines, todayIso } from './utils';
+import { isCelebration, isCelebrationOf } from './celebration';
 import { refreshedArticle, wantsWelcome, welcomeArticle, welcomeId } from './welcome';
 
 /** A pooja sponsor as shown publicly: the family. */
@@ -121,11 +122,21 @@ export class ContentService {
     this.store.log('save-family', input.name);
     this.welcome(next.find(f => f.id === id)!, list.find(f => f.id === id));
   }
+  /** A family no longer listed is no longer named: their celebration articles come down. */
+  private dropCelebrations(familyId: string): void {
+    const theirs = (n: NewsArticle) => isCelebrationOf(n.id, familyId);
+    if (this.news().some(theirs)) this.saveNews(this.news().filter(n => !theirs(n)));
+  }
+  removeArticle(id: string): void {
+    // an automatic celebration article would otherwise be written again the next time the portal opens
+    if (isCelebration(id)) this.saveSite({ ...this.site(), skippedArticles: [...(this.site().skippedArticles ?? []), id].slice(-200) });
+    this.saveNews(this.news().filter(n => n.id !== id));
+  }
   /** Writes the welcome article for a newly listed family, and takes it down when the family leaves the honour board. */
   welcome(family: Family, before?: Family): void {
-    if (!family.consent) { this.dropWelcome(family.id); return; }
+    if (!family.consent) { this.dropWelcome(family.id); this.dropCelebrations(family.id); return; }
     const article = this.news().find(n => n.id === welcomeId(family.id));
-    if (!article) { if (wantsWelcome(family, before)) this.saveNews([welcomeArticle(family), ...this.news()]); return; }
+    if (!article) { if (this.site().autoArticles?.welcome !== false && wantsWelcome(family, before)) this.saveNews([welcomeArticle(family), ...this.news()]); return; }
     const next = before && refreshedArticle(article, before, family);
     if (next) this.saveNews(this.news().map(n => n.id === next.id ? next : n));
   }
@@ -140,6 +151,7 @@ export class ContentService {
     this.store.patch({ families: this.families().filter(f => f.id !== id), events });
     this.store.removeFamily(id);
     this.dropWelcome(id);
+    this.dropCelebrations(id);
     this.store.log('delete-family', gone.name);
   }
   /** Member sponsors are stored by position ("m1#1"); keep them on the same person when members are reordered or removed. */

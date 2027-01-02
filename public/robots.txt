@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /admin
+Disallow: /r/
+
+Sitemap: https://srirajlingeshwarar.com/sitemap.xml

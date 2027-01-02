@@ -1962,7 +1962,9 @@ footer#footer { background: #fff; padding-top: 64px; border-top: 0;
   .hx-news-tabs button { display: inline-flex; align-items: center; gap: 7px;
     i { min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: rgba(110, 31, 43, 0.1); color: var(--maroon, #6e1f2b); font-style: normal; font-size: 0.68rem; font-weight: 700; line-height: 20px; text-align: center; }
     &[aria-pressed='true'] i { background: #fff; } }
-  .hx-news-foot { display: flex; justify-content: center; padding-top: 12px;
+  .hx-news-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 22px; padding-top: 12px;
+    a { padding: 7px 18px; border: 1px solid rgba(110, 31, 43, .25); border-radius: 30px; font-size: 0.78rem; font-weight: 700; color: var(--maroon, #6e1f2b); text-decoration: none; transition: background .2s, color .2s;
+      &:hover { background: var(--maroon, #6e1f2b); color: #fff; } }
     button { padding: 0; border: 0; background: none; font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--maroon, #6e1f2b); cursor: pointer; &:hover { color: var(--red); } } }
   .hx-news-none { padding: 14px 0; font-size: 0.84rem; color: var(--muted, #6b5a5a); }
   .hx-news-item { display: flex; align-items: center; gap: 14px; padding: 9px 10px; text-decoration: none;
@@ -2454,3 +2456,7 @@ footer#footer .ft-recent { h4 { margin-bottom: 12px; }
 .pv-page .pv-hero:has(+ .wrap .cr-sec) { margin-bottom: 24px; padding-bottom: 22px; }
 .cr-back { margin: 0 0 40px; text-align: center; }
 @media (max-width: 600px) { .cr-grid, .cr-sec.tall .cr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .cr-grid em { top: 6px; right: 6px; } }
+/* an upright or square photo on an article, whole and in its own shape */
+.news-page.np-read .np-article .np-photo.whole { width: fit-content; max-width: 100%; max-height: none; margin-inline: auto; aspect-ratio: auto;
+  img { position: static; display: block; width: auto; height: auto; max-width: 100%; max-height: 460px; } .phl { display: none; } }
+.fbrand .fb-about { margin: 12px 0 16px; font-size: .8rem; color: var(--muted, #6b5a5a); }

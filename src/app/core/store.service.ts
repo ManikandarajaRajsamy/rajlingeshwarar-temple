@@ -91,6 +91,13 @@ export class StoreService {
     }
   }
 
+  /** For a change the server answers with something of its own: sends what is waiting, then reads again. */
+  async saveAndReload(): Promise<void> {
+    await new Promise(done => setTimeout(done));
+    await this.queue;
+    await this.refresh();
+  }
+
   /** Reads the records again, after a change the server made itself. */
   async refresh(): Promise<void> {
     if (this.pending || !this.loaded) return;

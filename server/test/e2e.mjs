@@ -220,6 +220,32 @@ try {
     assert.deepEqual([seen.open, seen.comments], [false, []]);
     assert.equal((await call('POST', '/public/news/n1/comments', { reader, name: 'A', body: 'x' })).status, 400);
   });
+  await check('the sitemap lists public pages and no family greetings', async () => {
+    const res = await fetch(`${base}/sitemap.xml`), xml = await res.text();
+    assert.equal(res.status, 200);
+    assert.match(xml, /<loc>https:\/\/srirajlingeshwarar\.com\/news<\/loc>/);
+    assert.doesNotMatch(xml, /birthday-|wedding-|welcome-/);
+  });
+
+  await check('a birthday or wedding day today gets its article without anyone signing in', async () => {
+    const md = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(5);
+    const family = { id: 'm-born', name: 'Born Today', consent: true, member: 'Kumar', rasi: 'கும்பம்', star: 'சதயம்', birthDate: `1990-${md}`, weddingDate: `2010-${md}` };
+    await call('POST', '/sync', { families: [family], events: [], funds: [], expenses: [], removedEvents: [], documents: {} }, admin);
+    const ours = async () => (await call('GET', '/public/site')).body.news.filter(n => /^(birthday|wedding)-m-born-/.test(n.id));
+    assert.deepEqual((await ours()).map(n => n.category).sort(), ['Birthday', 'Wedding Anniversary']);
+    assert.equal((await ours()).length, 2);
+    assert.match((await ours()).find(n => n.category === 'Birthday').body, /சதயம் நட்சத்திரத்தில், |சதயம் நட்சத்திரம், கும்பம் ராசியில் பிறந்த/);
+    // one the staff deleted is not written again
+    const news = (await call('GET', '/content/news', null, admin)).body, gone = news.find(n => n.id.startsWith('birthday-m-born-'));
+    await call('PUT', '/content/site', { data: { skippedArticles: [gone.id] } }, admin);
+    await call('PUT', '/content/news', { data: news.filter(n => n !== gone && n.id !== gone.id) }, admin);
+    assert.deepEqual((await ours()).map(n => n.category), ['Wedding Anniversary']);
+    // a kind switched off is not written
+    await call('PUT', '/content/site', { data: { autoArticles: { birthday: false, wedding: false } } }, admin);
+    await call('PUT', '/content/news', { data: [] }, admin);
+    assert.deepEqual(await ours(), []);
+    await call('PUT', '/content/site', { data: {} }, admin);
+  });
   await check('website visitors are counted by day, and only staff can see the figures', async () => {
     assert.equal((await call('POST', '/public/visit', { first: true })).status, 200);
     assert.equal((await call('POST', '/public/visit', { first: false })).status, 200);
